@@ -164,13 +164,9 @@ class PlayerManager @Inject constructor(
                         setPlayerVolume(nextPlayer, 1.0f)
                     }
                     if (resumeOnFocusGain) {
-                        if (MusicPlaybackService.isForeground || isAppInForeground()) {
-                            resumeOnFocusGain = false
-                            if (!_isPlaying.value) {
-                                play()
-                            }
-                        } else {
-                            Log.w("PlayerManager", "AUDIOFOCUS_GAIN received in background while service is not foreground. Preserving resumeOnFocusGain.")
+                        resumeOnFocusGain = false
+                        if (!_isPlaying.value) {
+                            play()
                         }
                     }
                 }
