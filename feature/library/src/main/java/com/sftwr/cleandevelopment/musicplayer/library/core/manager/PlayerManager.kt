@@ -164,11 +164,13 @@ class PlayerManager @Inject constructor(
                         setPlayerVolume(nextPlayer, 1.0f)
                     }
                     if (resumeOnFocusGain) {
-                        resumeOnFocusGain = false
-                        if (!_isPlaying.value) {
-                            if (requestAudioFocus()) {
+                        if (MusicPlaybackService.isForeground || isAppInForeground()) {
+                            resumeOnFocusGain = false
+                            if (!_isPlaying.value) {
                                 play()
                             }
+                        } else {
+                            Log.w("PlayerManager", "AUDIOFOCUS_GAIN received in background while service is not foreground. Preserving resumeOnFocusGain.")
                         }
                     }
                 }
@@ -244,29 +246,38 @@ class PlayerManager @Inject constructor(
             Log.e("PlayerManager", "Failed to register becoming noisy receiver", e)
         }
 
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val callback = object : TelephonyCallback(), TelephonyCallback.CallStateListener {
-                    override fun onCallStateChanged(state: Int) {
-                        handleCallStateChange(state)
+        val hasPhoneStatePermission = ContextCompat.checkSelfPermission(
+            context,
+            android.Manifest.permission.READ_PHONE_STATE
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+        if (hasPhoneStatePermission && telephonyManager != null) {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    val callback = object : TelephonyCallback(), TelephonyCallback.CallStateListener {
+                        override fun onCallStateChanged(state: Int) {
+                            handleCallStateChange(state)
+                        }
                     }
-                }
-                telephonyCallback = callback
-                telephonyManager?.registerTelephonyCallback(context.mainExecutor, callback)
-            } else {
-                @Suppress("DEPRECATION")
-                val listener = object : PhoneStateListener() {
-                    @Deprecated("Deprecated in Java")
-                    override fun onCallStateChanged(state: Int, phoneNumber: String?) {
-                        handleCallStateChange(state)
+                    telephonyCallback = callback
+                    telephonyManager.registerTelephonyCallback(context.mainExecutor, callback)
+                } else {
+                    @Suppress("DEPRECATION")
+                    val listener = object : PhoneStateListener() {
+                        @Deprecated("Deprecated in Java")
+                        override fun onCallStateChanged(state: Int, phoneNumber: String?) {
+                            handleCallStateChange(state)
+                        }
                     }
+                    telephonyCallback = listener
+                    @Suppress("DEPRECATION")
+                    telephonyManager.listen(listener, PhoneStateListener.LISTEN_CALL_STATE)
                 }
-                telephonyCallback = listener
-                @Suppress("DEPRECATION")
-                telephonyManager?.listen(listener, PhoneStateListener.LISTEN_CALL_STATE)
+            } catch (e: Throwable) {
+                Log.d("PlayerManager", "Telephony manager call state listener registration skipped: ${e.message}")
             }
-        } catch (e: Exception) {
-            Log.w("PlayerManager", "Telephony manager call state listener not registered: ${e.message}")
+        } else {
+            Log.d("PlayerManager", "Telephony manager call state listener skipped (no READ_PHONE_STATE permission or telephony manager unavailable). Relying on AudioFocus for call state changes.")
         }
     }
 
@@ -289,9 +300,7 @@ class PlayerManager @Inject constructor(
                 TelephonyManager.CALL_STATE_IDLE -> {
                     if (resumeOnFocusGain && !_isPlaying.value) {
                         resumeOnFocusGain = false
-                        if (requestAudioFocus()) {
-                            play()
-                        }
+                        play()
                     }
                 }
             }
@@ -1143,16 +1152,37 @@ class PlayerManager @Inject constructor(
         setSpeedAndPitch(speed, pitch)
     }
 
+    private fun isAppInForeground(): Boolean {
+        return try {
+            val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager ?: return false
+            val appProcesses = activityManager.runningAppProcesses ?: return false
+            val packageName = context.packageName
+            appProcesses.any {
+                it.importance == android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND &&
+                        it.processName == packageName
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun startPlaybackService() {
+        if (MusicPlaybackService.isRunning) {
+            Log.d("PlayerManager", "MusicPlaybackService is already running. Skipping startService call.")
+            return
+        }
+
+        Log.d("PlayerManager", "startPlaybackService called. isAppInForeground=${isAppInForeground()}, SDK=${Build.VERSION.SDK_INT}")
+
         try {
             val intent = Intent(context, MusicPlaybackService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                ContextCompat.startForegroundService(context, intent)
-            } else {
+            try {
                 context.startService(intent)
+            } catch (e: Throwable) {
+                Log.w("PlayerManager", "startService failed: ${e.message}")
             }
-        } catch (e: Exception) {
-            e.printStackTrace()
+        } catch (e: Throwable) {
+            Log.w("PlayerManager", "Failed to start playback service: ${e.message}")
         }
     }
 
