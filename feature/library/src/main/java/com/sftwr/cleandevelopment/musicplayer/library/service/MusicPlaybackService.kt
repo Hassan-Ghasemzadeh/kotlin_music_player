@@ -1,5 +1,7 @@
 package com.sftwr.cleandevelopment.musicplayer.library.service
 
+import android.app.Activity
+import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -11,6 +13,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.core.app.NotificationCompat
@@ -69,14 +72,25 @@ class MusicPlaybackService : MediaSessionService() {
     private var headsetControlsEnabled = true
     private var allowExternalDevicePlayback = true
     private var isAlbumArtworkEnabled = true
+    private var isForegroundService = false
+    private var foregroundStartFailed = false
 
     companion object {
         private const val NOTIFICATION_ID = 1001
         private const val NOTIFICATION_CHANNEL_ID = "music_playback_channel"
+
+        @Volatile
+        var isRunning: Boolean = false
+            private set
+
+        @Volatile
+        var isForeground: Boolean = false
+            internal set
     }
 
     override fun onCreate() {
         super.onCreate()
+        isRunning = true
         createNotificationChannel()
 
         val entryPoint = EntryPointAccessors.fromApplication(
@@ -224,10 +238,140 @@ class MusicPlaybackService : MediaSessionService() {
 
         val notificationProvider = CustomMediaNotificationProvider(this) { lockscreenControlsEnabled }
         setMediaNotificationProvider(notificationProvider)
+
+        try {
+            (applicationContext as? Application)?.registerActivityLifecycleCallbacks(activityLifecycleCallbacks)
+        } catch (_: Throwable) {}
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
         mediaSession
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (isAppInForeground()) {
+            foregroundStartFailed = false
+        }
+        return try {
+            super.onStartCommand(intent, flags, startId)
+        } catch (e: Throwable) {
+            if (isForegroundStartNotAllowedException(e)) {
+                Log.w("MusicPlaybackService", "ForegroundServiceStartNotAllowedException caught in onStartCommand: ${e.message}")
+                foregroundStartFailed = true
+                START_STICKY
+            } else {
+                Log.e("MusicPlaybackService", "Error in onStartCommand: ${e.message}", e)
+                START_STICKY
+            }
+        }
+    }
+
+    private var resumedActivityCount = 0
+
+    private val activityLifecycleCallbacks = object : Application.ActivityLifecycleCallbacks {
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+        override fun onActivityStarted(activity: Activity) {}
+        override fun onActivityResumed(activity: Activity) {
+            resumedActivityCount++
+            foregroundStartFailed = false
+            tryPromoteToForeground()
+        }
+        override fun onActivityPaused(activity: Activity) {
+            resumedActivityCount = (resumedActivityCount - 1).coerceAtLeast(0)
+        }
+        override fun onActivityStopped(activity: Activity) {}
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+        override fun onActivityDestroyed(activity: Activity) {}
+    }
+
+    private fun isAppInForeground(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            return resumedActivityCount > 0
+        }
+        if (resumedActivityCount > 0) return true
+        return try {
+            val activityManager = getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager ?: return false
+            val appProcesses = activityManager.runningAppProcesses ?: return false
+            appProcesses.any {
+                it.importance == android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND &&
+                        it.processName == packageName
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun isForegroundStartNotAllowedException(e: Throwable): Boolean {
+        var current: Throwable? = e
+        while (current != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (current is android.app.ForegroundServiceStartNotAllowedException) return true
+            }
+            val message = current.message ?: ""
+            if (message.contains("ForegroundServiceStartNotAllowedException", ignoreCase = true) ||
+                message.contains("startForegroundService", ignoreCase = true) ||
+                message.contains("mAllowStartForeground", ignoreCase = true) ||
+                message.contains("Not allowed to start service", ignoreCase = true) ||
+                message.contains("foreground service", ignoreCase = true)
+            ) {
+                return true
+            }
+            current = current.cause
+        }
+        return false
+    }
+
+    private var lastNotification: android.app.Notification? = null
+
+    fun onMediaNotificationCreated(notification: android.app.Notification) {
+        lastNotification = notification
+        tryPromoteToForeground()
+    }
+
+    private fun tryPromoteToForeground() {
+        val notification = lastNotification ?: return
+        val inForeground = isAppInForeground()
+        val player = mediaSession?.player
+        val isPlaying = player?.playWhenReady == true && player.playbackState != Player.STATE_ENDED
+
+        if ((isPlaying || isForegroundService) && !foregroundStartFailed) {
+            if (!isForegroundService && inForeground) {
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        startForeground(NOTIFICATION_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+                    } else {
+                        startForeground(NOTIFICATION_ID, notification)
+                    }
+                    isForegroundService = true
+                    isForeground = true
+                    foregroundStartFailed = false
+                } catch (e: Throwable) {
+                    if (isForegroundStartNotAllowedException(e)) {
+                        Log.w("MusicPlaybackService", "ForegroundServiceStartNotAllowedException caught during manual startForeground: ${e.message}")
+                        isForegroundService = false
+                        isForeground = false
+                        foregroundStartFailed = true
+                    } else {
+                        Log.w("MusicPlaybackService", "Failed manual startForeground: ${e.message}")
+                    }
+                }
+            }
+        }
+    }
+
+    @OptIn(UnstableApi::class)
+    override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+        // Always pass startInForegroundRequired = false to super.onUpdateNotification.
+        // This instructs Media3's internal MediaNotificationManager to update notifications using NotificationManager.notify()
+        // and NEVER asynchronously invoke ContextCompat.startForegroundService, which triggers uncaught
+        // ForegroundServiceStartNotAllowedException crashes on the Main Looper when background start limits apply.
+        try {
+            super.onUpdateNotification(session, false)
+        } catch (e: Throwable) {
+            Log.w("MusicPlaybackService", "Error updating notification via super: ${e.message}")
+        }
+
+        tryPromoteToForeground()
+    }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         playerManager?.saveCurrentPlaybackState()
@@ -243,6 +387,10 @@ class MusicPlaybackService : MediaSessionService() {
         playerManager?.release()
         equalizerAudioFxManager?.releaseEffects()
         soundEffectAudioFxManager?.releaseEffects()
+
+        try {
+            (applicationContext as? Application)?.unregisterActivityLifecycleCallbacks(activityLifecycleCallbacks)
+        } catch (_: Throwable) {}
 
         screenOffReceiver?.let {
             try {
@@ -260,6 +408,9 @@ class MusicPlaybackService : MediaSessionService() {
             release()
             mediaSession = null
         }
+        isForegroundService = false
+        isForeground = false
+        isRunning = false
         super.onDestroy()
     }
 
@@ -318,10 +469,10 @@ class MusicPlaybackService : MediaSessionService() {
 
 @OptIn(UnstableApi::class)
 private class CustomMediaNotificationProvider(
-    context: Context,
+    private val service: MusicPlaybackService,
     private val getLockscreenControlsEnabled: () -> Boolean
 ) : MediaNotification.Provider {
-    private val defaultProvider = DefaultMediaNotificationProvider.Builder(context)
+    private val defaultProvider = DefaultMediaNotificationProvider.Builder(service)
         .setNotificationId(1001)
         .setChannelId("music_playback_channel")
         .setChannelName(com.sftwr.cleandevelopment.musicplayer.home.R.string.media_notification_channel_name)
@@ -340,6 +491,7 @@ private class CustomMediaNotificationProvider(
             NotificationCompat.VISIBILITY_SECRET
         }
         mediaNotification.notification.visibility = visibility
+        service.onMediaNotificationCreated(mediaNotification.notification)
         return mediaNotification
     }
 
