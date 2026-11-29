@@ -89,6 +89,24 @@ class SoundEffectViewModelTest {
     }
 
     @Test
+    fun unlockAndSelectEffect_unlocksAndSelectsEffect() = runTest {
+        val fxManager = SoundEffectAudioFxManager(getUseCase)
+        val viewModel = SoundEffectViewModel(getUseCase, saveUseCase, fxManager, fakePlayerController, fakeAdManager)
+
+        val collectJob = launch { viewModel.uiState.collect {} }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.unlockAndSelectEffect(SoundEffect.THREE_D_ROTATE)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(SoundEffect.THREE_D_ROTATE, viewModel.uiState.value.currentEffect)
+        assertEquals(SoundEffect.THREE_D_ROTATE.id, viewModel.uiState.value.unlockedEffectId)
+        assertTrue(viewModel.uiState.value.isEnabled)
+
+        collectJob.cancel()
+    }
+
+    @Test
     fun setVolumeOrBoost_updatesStateAndClamps() = runTest {
         val fxManager = SoundEffectAudioFxManager(getUseCase)
         val viewModel = SoundEffectViewModel(getUseCase, saveUseCase, fxManager, fakePlayerController, fakeAdManager)
