@@ -78,6 +78,9 @@ class SoundEffectRepositoryImpl @Inject constructor(
     override suspend fun setCurrentEffect(effect: SoundEffect) {
         context.soundEffectDataStore.edit { preferences ->
             preferences[Keys.CURRENT_EFFECT_ID] = effect.id
+            if (effect.isFree()) {
+                preferences.remove(Keys.UNLOCKED_EFFECT_ID)
+            }
         }
     }
 
