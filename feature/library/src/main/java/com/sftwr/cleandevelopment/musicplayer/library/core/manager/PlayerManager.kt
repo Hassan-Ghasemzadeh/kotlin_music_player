@@ -53,6 +53,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import com.sftwr.cleandevelopment.musicplayer.domain.player.PlayerControlBridge
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.WidgetMusicRepository
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.isActive
 import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Singleton
@@ -131,75 +132,229 @@ class PlayerManager @Inject constructor(
         player.volume = (volume * userMasterVolume * replayGainMultiplier).coerceIn(0f, 1f)
     }
 
-    private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
-        runOnMainThread {
-            Log.d("PlayerManager", "OnAudioFocusChangeListener focusChange=$focusChange")
-            when (focusChange) {
-                AudioManager.AUDIOFOCUS_LOSS -> {
-                    resumeOnFocusGain = false
-                    if (isPlayerActive(currentPlayer) || (isCrossfading && isPlayerActive(nextPlayer)) || _isPlaying.value) {
-                        currentPlayer.pause()
-                        if (isCrossfading) nextPlayer.pause()
-                        updateIsPlayingState()
-                        saveCurrentPlaybackState()
-                    }
-                    abandonAudioFocus()
+    private fun isCallActive(): Boolean {
+        val mode = audioManager?.mode ?: AudioManager.MODE_NORMAL
+        val isAudioInCall = mode == AudioManager.MODE_RINGTONE ||
+                mode == AudioManager.MODE_IN_CALL ||
+                mode == AudioManager.MODE_IN_COMMUNICATION
+        val isTelephonyCall = try {
+            @Suppress("DEPRECATION")
+            telephonyManager?.callState != TelephonyManager.CALL_STATE_IDLE
+        } catch (_: Exception) {
+            false
+        }
+        return isAudioInCall || isTelephonyCall
+    }
+
+    private fun isExternalMediaPlaying(): Boolean {
+        val isOurPlayerPlaying = _isPlaying.value || isPlayerActive(currentPlayer) || (isCrossfading && isPlayerActive(nextPlayer))
+        if (isOurPlayerPlaying) {
+            return false
+        }
+
+        val isMusicActive = try {
+            @Suppress("DEPRECATION")
+            audioManager?.isMusicActive == true
+        } catch (_: Exception) {
+            false
+        }
+
+        val isExternalPlaybackActive = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                val configs = audioManager?.activePlaybackConfigurations ?: emptyList()
+                configs.any { config ->
+                    val usage = config.audioAttributes?.usage ?: AudioAttributes.USAGE_UNKNOWN
+                    usage == AudioAttributes.USAGE_MEDIA || usage == AudioAttributes.USAGE_GAME
+                }
+            } catch (_: Exception) {
+                false
+            }
+        } else {
+            false
+        }
+
+        val externalActive = isMusicActive || isExternalPlaybackActive
+        Log.d("PlayerManager", "isExternalMediaPlaying: $externalActive (isMusicActive=$isMusicActive, isExternalPlaybackActive=$isExternalPlaybackActive)")
+        return externalActive
+    }
+
+    private var resumeFallbackJob: Job? = null
+
+    private fun setResumeOnFocusGain(value: Boolean, reason: String) {
+        val audioMode = audioManager?.mode ?: AudioManager.MODE_NORMAL
+        val inCall = isCallActive()
+        Log.d("PlayerManager", "setResumeOnFocusGain: $resumeOnFocusGain -> $value | Reason: $reason (isCallActive=$inCall, audioMode=$audioMode)")
+        resumeOnFocusGain = value
+        if (!value) {
+            cancelResumeFallback("resumeOnFocusGain set to false ($reason)")
+        }
+    }
+
+    private fun cancelResumeFallback(reason: String) {
+        if (resumeFallbackJob?.isActive == true) {
+            val audioMode = audioManager?.mode ?: AudioManager.MODE_NORMAL
+            val inCall = isCallActive()
+            Log.d("PlayerManager", "cancelResumeFallback: Reason: $reason (isCallActive=$inCall, audioMode=$audioMode)")
+            resumeFallbackJob?.cancel()
+            resumeFallbackJob = null
+        }
+    }
+
+    private fun startResumeFallback() {
+        cancelResumeFallback("Restarting ResumeFallback")
+        val audioMode = audioManager?.mode ?: AudioManager.MODE_NORMAL
+        val inCall = isCallActive()
+        Log.d("PlayerManager", "startResumeFallback started (resumeOnFocusGain=$resumeOnFocusGain, isCallActive=$inCall, audioMode=$audioMode)")
+        resumeFallbackJob = playerScope.launch {
+            var attempts = 0
+            while (isActive && resumeOnFocusGain) {
+                delay(3000L.milliseconds)
+                attempts++
+                val currentAudioMode = audioManager?.mode ?: AudioManager.MODE_NORMAL
+                val currentInCall = isCallActive()
+                if (currentInCall || currentAudioMode != AudioManager.MODE_NORMAL) {
+                    setResumeOnFocusGain(false, "Call became active during ResumeFallback (audioMode=$currentAudioMode, isCallActive=$currentInCall)")
+                    break
                 }
 
-                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
-                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
-                    val wasPlaying = _isPlaying.value || isPlayerActive(currentPlayer) || (isCrossfading && isPlayerActive(nextPlayer))
-                    if (wasPlaying) {
-                        resumeOnFocusGain = true
-                    }
-                    currentPlayer.pause()
-                    if (isCrossfading) nextPlayer.pause()
-                    updateIsPlayingState()
-                    saveCurrentPlaybackState()
+                val externalActive = isExternalMediaPlaying()
+                if (externalActive) {
+                    Log.d("PlayerManager", "ResumeFallback attempt #$attempts: External video/media is STILL active. Waiting...")
+                    continue
                 }
 
-                AudioManager.AUDIOFOCUS_GAIN -> {
-                    setPlayerVolume(currentPlayer, 1.0f)
-                    if (isCrossfading) {
-                        setPlayerVolume(nextPlayer, 1.0f)
-                    }
-                    if (resumeOnFocusGain) {
-                        resumeOnFocusGain = false
+                val inFg = isAppInForeground()
+                val isServiceAlive = MusicPlaybackService.isRunning
+                if (!isServiceAlive && !inFg && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    Log.w("PlayerManager", "ResumeFallback attempt #$attempts: Service is not running and app is in background on SDK ${Build.VERSION.SDK_INT}. Cannot safely resume without FGS launch violation. Aborting fallback.")
+                    setResumeOnFocusGain(false, "Service dead in background on Android 12+")
+                    break
+                }
+
+                if (resumeOnFocusGain && !isCallActive() && currentAudioMode == AudioManager.MODE_NORMAL) {
+                    val granted = requestAudioFocus(forceRebuild = true)
+                    if (granted) {
+                        Log.d("PlayerManager", "ResumeFallback successfully acquired or queued AudioFocus on attempt #$attempts after external media stopped. Auto-resuming via playInternal(requestFocus=false).")
+                        setResumeOnFocusGain(false, "ResumeFallback focus acquired/queued")
                         if (!_isPlaying.value) {
-                            play()
+                            runCatching {
+                                playInternal(requestFocus = false, reason = "ResumeFallback Focus Granted")
+                            }.onFailure { e ->
+                                Log.e("PlayerManager", "Error auto-resuming playback in ResumeFallback: ${e.message}", e)
+                            }
                         }
+                        break
+                    } else {
+                        Log.d("PlayerManager", "ResumeFallback requestAudioFocus returned 0 (denied) on attempt #$attempts while external media is stopped. Keeping resumeOnFocusGain=true and retrying on next tick...")
                     }
                 }
             }
         }
     }
 
-    fun requestAudioFocus(): Boolean {
-        if (audioManager == null) return true
-        val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            if (audioFocusRequest == null) {
-                val focusAttributes = AudioAttributes.Builder()
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .build()
-                audioFocusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                    .setAudioAttributes(focusAttributes)
-                    .setWillPauseWhenDucked(true)
-                    .setOnAudioFocusChangeListener(audioFocusChangeListener, mainHandler)
-                    .build()
+    private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
+        runOnMainThread {
+            runCatching {
+                val audioMode = audioManager?.mode ?: AudioManager.MODE_NORMAL
+                val inCall = isCallActive()
+                val wasPlaying = _isPlaying.value ||
+                        isPlayerActive(currentPlayer) ||
+                        (isCrossfading && isPlayerActive(nextPlayer)) ||
+                        currentPlayer.playWhenReady ||
+                        nextPlayer.playWhenReady ||
+                        playerA.isPlaying ||
+                        playerB.isPlaying
+
+                Log.d("PlayerManager", "OnAudioFocusChangeListener focusChange=$focusChange (wasPlaying=$wasPlaying, isCallActive=$inCall, audioMode=$audioMode)")
+                when (focusChange) {
+                    AudioManager.AUDIOFOCUS_LOSS,
+                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
+                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                        // 1. Unconditionally stop audio rendering on all players immediately
+                        Log.d("PlayerManager", "Audio focus lost ($focusChange). Pausing all players immediately.")
+                        playerA.playWhenReady = false
+                        playerB.playWhenReady = false
+                        playerA.pause()
+                        playerB.pause()
+                        updateIsPlayingState()
+                        saveCurrentPlaybackState()
+
+                        // 2. Classify interruption: Call vs Video/Media
+                        if (inCall || audioMode != AudioManager.MODE_NORMAL) {
+                            // Phone call interruption: pause and stay PAUSED after call
+                            setResumeOnFocusGain(false, "Phone call active on focus loss (audioMode=$audioMode, isCallActive=true)")
+                            abandonAudioFocus()
+                        } else {
+                            // Video / Movie / Media playback interruption (Instagram, YouTube, etc.)
+                            if (wasPlaying) {
+                                setResumeOnFocusGain(true, "Video/Media interruption while playing (focusChange=$focusChange, audioMode=$audioMode)")
+                                startResumeFallback()
+                            } else {
+                                setResumeOnFocusGain(false, "Video/Media interruption but was not playing (focusChange=$focusChange, audioMode=$audioMode)")
+                            }
+                        }
+                    }
+
+                    AudioManager.AUDIOFOCUS_GAIN -> {
+                        setPlayerVolume(currentPlayer, 1.0f)
+                        if (isCrossfading) {
+                            setPlayerVolume(nextPlayer, 1.0f)
+                        }
+                        if (resumeOnFocusGain && !isCallActive() && audioMode == AudioManager.MODE_NORMAL) {
+                            Log.d("PlayerManager", "AUDIOFOCUS_GAIN received. Auto-resuming video/media playback.")
+                            setResumeOnFocusGain(false, "AUDIOFOCUS_GAIN received")
+                            if (!_isPlaying.value) {
+                                play()
+                            }
+                        }
+                    }
+                }
+            }.onFailure { e ->
+                Log.e("PlayerManager", "Error handling audio focus change ($focusChange): ${e.message}", e)
             }
-            audioManager.requestAudioFocus(audioFocusRequest!!)
-        } else {
-            @Suppress("DEPRECATION")
-            audioManager.requestAudioFocus(
-                audioFocusChangeListener,
-                AudioManager.STREAM_MUSIC,
-                AudioManager.AUDIOFOCUS_GAIN
-            )
         }
-        val granted = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-        Log.d("PlayerManager", "requestAudioFocus granted=$granted")
-        return granted
+    }
+
+    fun requestAudioFocus(forceRebuild: Boolean = false): Boolean {
+        if (audioManager == null) return true
+        return try {
+            val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                if (forceRebuild && audioFocusRequest != null) {
+                    try {
+                        audioManager.abandonAudioFocusRequest(audioFocusRequest!!)
+                    } catch (_: Exception) {}
+                    audioFocusRequest = null
+                }
+                if (audioFocusRequest == null) {
+                    val focusAttributes = AudioAttributes.Builder()
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .build()
+                    audioFocusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                        .setAudioAttributes(focusAttributes)
+                        .setWillPauseWhenDucked(true)
+                        .setAcceptsDelayedFocusGain(true)
+                        .setOnAudioFocusChangeListener(audioFocusChangeListener, mainHandler)
+                        .build()
+                }
+                audioManager.requestAudioFocus(audioFocusRequest!!)
+            } else {
+                @Suppress("DEPRECATION")
+                audioManager.requestAudioFocus(
+                    audioFocusChangeListener,
+                    AudioManager.STREAM_MUSIC,
+                    AudioManager.AUDIOFOCUS_GAIN
+                )
+            }
+            val granted = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+            val delayed = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && result == AudioManager.AUDIOFOCUS_REQUEST_DELAYED
+            Log.d("PlayerManager", "requestAudioFocus result=$result (granted=$granted, delayed=$delayed, forceRebuild=$forceRebuild)")
+            granted || delayed
+            granted || delayed
+        } catch (e: Exception) {
+            Log.e("PlayerManager", "Error in requestAudioFocus: ${e.message}", e)
+            false
+        }
     }
 
     fun abandonAudioFocus() {
@@ -209,12 +364,15 @@ class PlayerManager @Inject constructor(
                 audioFocusRequest?.let {
                     audioManager.abandonAudioFocusRequest(it)
                 }
+                audioFocusRequest = null
             } else {
                 @Suppress("DEPRECATION")
                 audioManager.abandonAudioFocus(audioFocusChangeListener)
             }
+            Log.d("PlayerManager", "abandonAudioFocus executed cleanly")
         } catch (e: Exception) {
-            Log.e("PlayerManager", "Error abandoning audio focus", e)
+            Log.e("PlayerManager", "Error abandoning audio focus: ${e.message}", e)
+            audioFocusRequest = null
         }
     }
 
@@ -224,7 +382,7 @@ class PlayerManager @Inject constructor(
                 if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
                     runOnMainThread {
                         Log.d("PlayerManager", "Audio becoming noisy - pausing playback")
-                        resumeOnFocusGain = false
+                        setResumeOnFocusGain(false, "Audio becoming noisy")
                         pause()
                     }
                 }
@@ -283,21 +441,18 @@ class PlayerManager @Inject constructor(
             when (state) {
                 TelephonyManager.CALL_STATE_RINGING,
                 TelephonyManager.CALL_STATE_OFFHOOK -> {
-                    val wasPlaying = _isPlaying.value || isPlayerActive(currentPlayer) || (isCrossfading && isPlayerActive(nextPlayer))
-                    if (wasPlaying) {
-                        resumeOnFocusGain = true
+                    setResumeOnFocusGain(false, "handleCallStateChange (state=$state)")
+                    if (isPlayerActive(currentPlayer) || (isCrossfading && isPlayerActive(nextPlayer)) || _isPlaying.value) {
+                        currentPlayer.pause()
+                        if (isCrossfading) nextPlayer.pause()
+                        updateIsPlayingState()
+                        saveCurrentPlaybackState()
                     }
-                    currentPlayer.pause()
-                    if (isCrossfading) nextPlayer.pause()
-                    updateIsPlayingState()
-                    saveCurrentPlaybackState()
+                    abandonAudioFocus()
                 }
 
                 TelephonyManager.CALL_STATE_IDLE -> {
-                    if (resumeOnFocusGain && !_isPlaying.value) {
-                        resumeOnFocusGain = false
-                        play()
-                    }
+                    setResumeOnFocusGain(false, "handleCallStateChange (state=IDLE)")
                 }
             }
         }
@@ -580,8 +735,8 @@ class PlayerManager @Inject constructor(
         }
 
         val sleepTimerFilter =
-            android.content.IntentFilter(com.sftwr.cleandevelopment.musicplayer.data.worker.SleepTimerWorker.ACTION_STOP_SLEEP_TIMER_PLAYBACK)
-        val sleepTimerReceiver = object : android.content.BroadcastReceiver() {
+            IntentFilter(com.sftwr.cleandevelopment.musicplayer.data.worker.SleepTimerWorker.ACTION_STOP_SLEEP_TIMER_PLAYBACK)
+        val sleepTimerReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent?.action == com.sftwr.cleandevelopment.musicplayer.data.worker.SleepTimerWorker.ACTION_STOP_SLEEP_TIMER_PLAYBACK) {
                     runOnMainThread {
@@ -603,6 +758,16 @@ class PlayerManager @Inject constructor(
         var lastRecordedId: String? = null
 
         exoPlayer.addListener(object : Player.Listener {
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                Log.e("PlayerManager", "ExoPlayer playback error caught cleanly: ${error.message}", error)
+                runOnMainThread {
+                    _isPlaying.value = false
+                    runCatching {
+                        currentPlayer.prepare()
+                    }
+                }
+            }
+
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
                 if (audioSessionId > 0) {
                     equalizerAudioFxManager.attachAudioSession(audioSessionId)
@@ -975,7 +1140,7 @@ class PlayerManager @Inject constructor(
         cancelCrossfade()
         crossfadeJob?.cancel()
         withContext(Dispatchers.Main) {
-            resumeOnFocusGain = false
+            setResumeOnFocusGain(false, "stopPlayback")
             abandonAudioFocus()
             equalizerAudioFxManager.releaseEffects()
             soundEffectAudioFxManager.releaseEffects()
@@ -1048,7 +1213,7 @@ class PlayerManager @Inject constructor(
     override fun playNext() {
         runOnMainThread {
             if (!hasNext) return@runOnMainThread
-            resumeOnFocusGain = false
+            setResumeOnFocusGain(false, "playNext")
             cancelCrossfade()
             if (exoPlayer.hasNextMediaItem()) {
                 if (!requestAudioFocus()) return@runOnMainThread
@@ -1082,7 +1247,7 @@ class PlayerManager @Inject constructor(
     override fun playPrevious() {
         runOnMainThread {
             if (!hasPrevious) return@runOnMainThread
-            resumeOnFocusGain = false
+            setResumeOnFocusGain(false, "playPrevious")
             cancelCrossfade()
             if (exoPlayer.hasPreviousMediaItem()) {
                 if (!requestAudioFocus()) return@runOnMainThread
@@ -1162,20 +1327,54 @@ class PlayerManager @Inject constructor(
         }
     }
 
+    private fun isForegroundStartNotAllowedException(e: Throwable): Boolean {
+        var current: Throwable? = e
+        while (current != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (current is android.app.ForegroundServiceStartNotAllowedException) return true
+            }
+            val message = current.message ?: ""
+            if (message.contains("ForegroundServiceStartNotAllowedException", ignoreCase = true) ||
+                message.contains("startForegroundService", ignoreCase = true) ||
+                message.contains("mAllowStartForeground", ignoreCase = true) ||
+                message.contains("Not allowed to start service", ignoreCase = true) ||
+                message.contains("foreground service", ignoreCase = true)
+            ) {
+                return true
+            }
+            current = current.cause
+        }
+        return false
+    }
+
     private fun startPlaybackService() {
         if (MusicPlaybackService.isRunning) {
-            Log.d("PlayerManager", "MusicPlaybackService is already running. Skipping startService call.")
+            Log.d("PlayerManager", "MusicPlaybackService is already running (isForeground=${MusicPlaybackService.isForeground}). Skipping startService call.")
             return
         }
 
-        Log.d("PlayerManager", "startPlaybackService called. isAppInForeground=${isAppInForeground()}, SDK=${Build.VERSION.SDK_INT}")
+        val inForeground = isAppInForeground()
+        Log.d("PlayerManager", "startPlaybackService called. isAppInForeground=$inForeground, SDK=${Build.VERSION.SDK_INT}")
+
+        if (!inForeground && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Log.w("PlayerManager", "App is in background on SDK ${Build.VERSION.SDK_INT} and MusicPlaybackService is not running. Skipping startForegroundService to prevent OS process kill (PROCESS ENDED).")
+            return
+        }
 
         try {
             val intent = Intent(context, MusicPlaybackService::class.java)
             try {
-                context.startService(intent)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    ContextCompat.startForegroundService(context, intent)
+                } else {
+                    context.startService(intent)
+                }
             } catch (e: Throwable) {
-                Log.w("PlayerManager", "startService failed: ${e.message}")
+                if (isForegroundStartNotAllowedException(e)) {
+                    Log.w("PlayerManager", "ForegroundServiceStartNotAllowedException in startPlaybackService: ${e.message}")
+                } else {
+                    Log.w("PlayerManager", "Failed to start playback service: ${e.message}")
+                }
             }
         } catch (e: Throwable) {
             Log.w("PlayerManager", "Failed to start playback service: ${e.message}")
@@ -1236,7 +1435,7 @@ class PlayerManager @Inject constructor(
         }
 
         withContext(Dispatchers.Main) {
-            resumeOnFocusGain = false
+            setResumeOnFocusGain(false, "setQueue")
             if (!requestAudioFocus()) {
                 Log.w("PlayerManager", "Audio focus request denied in setQueue.")
                 return@withContext
@@ -1293,7 +1492,7 @@ class PlayerManager @Inject constructor(
 
         val mediaItem = finalSong.toMediaItem()
         runOnMainThread {
-            resumeOnFocusGain = false
+            setResumeOnFocusGain(false, "playSong")
             if (!requestAudioFocus()) return@runOnMainThread
             currentPlayer.setMediaItem(mediaItem)
             currentPlayer.prepare()
@@ -1412,13 +1611,22 @@ class PlayerManager @Inject constructor(
     }
 
     override fun play() {
+        playInternal(requestFocus = true, reason = "play")
+    }
+
+    fun playInternal(requestFocus: Boolean = true, reason: String = "playInternal") {
         runOnMainThread {
-            resumeOnFocusGain = false
+            setResumeOnFocusGain(false, reason)
             val currentlyPlaying = isPlayerActive(currentPlayer) || (isCrossfading && isPlayerActive(nextPlayer))
+            Log.d("PlayerManager", "playInternal ($reason) starting. requestFocus=$requestFocus, currentlyPlaying=$currentlyPlaying, isServiceRunning=${MusicPlaybackService.isRunning}")
             if (!currentlyPlaying) {
-                if (!requestAudioFocus()) {
-                    Log.w("PlayerManager", "Audio focus request denied. Playback not started.")
-                    return@runOnMainThread
+                if (requestFocus) {
+                    if (!requestAudioFocus()) {
+                        Log.w("PlayerManager", "Audio focus request denied. Playback not started ($reason).")
+                        return@runOnMainThread
+                    }
+                } else {
+                    Log.d("PlayerManager", "playInternal ($reason): Skipping requestAudioFocus gate for fallback auto-resume.")
                 }
                 val state = currentPlayer.playbackState
                 if (state == Player.STATE_ENDED) {
@@ -1458,13 +1666,14 @@ class PlayerManager @Inject constructor(
                     equalizerAudioFxManager.attachAudioSession(sessionId)
                     soundEffectAudioFxManager.attachAudioSession(sessionId)
                 }
+                Log.d("PlayerManager", "playInternal ($reason) completed. playWhenReady=${currentPlayer.playWhenReady}, isPlaying=${currentPlayer.isPlaying}, _isPlaying=${_isPlaying.value}, isServiceRunning=${MusicPlaybackService.isRunning}, isServiceForeground=${MusicPlaybackService.isForeground}")
             }
         }
     }
 
     override fun pause() {
         runOnMainThread {
-            resumeOnFocusGain = false
+            setResumeOnFocusGain(false, "pause")
             abandonAudioFocus()
             val currentlyPlaying = isPlayerActive(currentPlayer) || (isCrossfading && isPlayerActive(nextPlayer))
             if (currentlyPlaying) {
@@ -1480,7 +1689,7 @@ class PlayerManager @Inject constructor(
 
     fun release() {
         runOnMainThread {
-            resumeOnFocusGain = false
+            setResumeOnFocusGain(false, "release")
             abandonAudioFocus()
             becomingNoisyReceiver?.let {
                 try {
