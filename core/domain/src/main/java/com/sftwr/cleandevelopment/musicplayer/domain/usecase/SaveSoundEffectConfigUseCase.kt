@@ -17,6 +17,13 @@ class SaveSoundEffectConfigUseCase @Inject constructor(
 
     suspend fun setCurrentEffect(effect: SoundEffect) {
         soundEffectRepository.setCurrentEffect(effect)
+        soundEffectRepository.setEnabled(true)
+    }
+
+    suspend fun unlockAndSelectEffect(effect: SoundEffect) {
+        soundEffectRepository.unlockEffect(effect.id)
+        soundEffectRepository.setCurrentEffect(effect)
+        soundEffectRepository.setEnabled(true)
     }
 
     suspend fun setVolumeOrBoost(value: Float) {
