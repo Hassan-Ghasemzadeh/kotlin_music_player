@@ -27,12 +27,38 @@ android {
         applicationId = "com.sftwr.cleandevelopment.musicplayer.music_player"
         minSdk = 24
         targetSdk = 37
-        versionCode = 37
-        versionName = "3.0.5"
+        versionCode = 38
+        versionName = "3.0.6"
         addManifestPlaceholders(
             mapOf("TapsellMediationAppKey" to "bkmtlebgltcebmnpnlcoqrcraorfjjdjffqefsmrtebidmqakgicbddqojdalabtmeegmr")
         )
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    flavorDimensions += "store"
+
+    productFlavors {
+        create("myket") {
+            dimension = "store"
+            buildConfigField("String", "STORE_NAME", "\"myket\"")
+            buildConfigField("boolean", "IS_MYKET", "true")
+            buildConfigField("boolean", "IS_BAZAAR", "false")
+            buildConfigField("boolean", "SHOW_OTHER_STORES", "false")
+        }
+        create("bazaar") {
+            dimension = "store"
+            buildConfigField("String", "STORE_NAME", "\"bazaar\"")
+            buildConfigField("boolean", "IS_MYKET", "false")
+            buildConfigField("boolean", "IS_BAZAAR", "true")
+            buildConfigField("boolean", "SHOW_OTHER_STORES", "false")
+        }
+        create("standard") {
+            dimension = "store"
+            buildConfigField("String", "STORE_NAME", "\"standard\"")
+            buildConfigField("boolean", "IS_MYKET", "false")
+            buildConfigField("boolean", "IS_BAZAAR", "false")
+            buildConfigField("boolean", "SHOW_OTHER_STORES", "true")
+        }
     }
 
     signingConfigs {
@@ -92,6 +118,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
