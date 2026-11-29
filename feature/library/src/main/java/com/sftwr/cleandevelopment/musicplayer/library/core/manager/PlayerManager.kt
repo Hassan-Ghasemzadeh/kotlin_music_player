@@ -207,8 +207,9 @@ class PlayerManager @Inject constructor(
         Log.d("PlayerManager", "startResumeFallback started (resumeOnFocusGain=$resumeOnFocusGain, isCallActive=$inCall, audioMode=$audioMode)")
         resumeFallbackJob = playerScope.launch {
             var attempts = 0
+            var consecutiveStoppedTicks = 0
             while (isActive && resumeOnFocusGain) {
-                delay(3000L.milliseconds)
+                delay(1500L.milliseconds)
                 attempts++
                 val currentAudioMode = audioManager?.mode ?: AudioManager.MODE_NORMAL
                 val currentInCall = isCallActive()
@@ -219,7 +220,16 @@ class PlayerManager @Inject constructor(
 
                 val externalActive = isExternalMediaPlaying()
                 if (externalActive) {
+                    consecutiveStoppedTicks = 0
                     Log.d("PlayerManager", "ResumeFallback attempt #$attempts: External video/media is STILL active. Waiting...")
+                    continue
+                } else {
+                    consecutiveStoppedTicks++
+                    Log.d("PlayerManager", "ResumeFallback attempt #$attempts: External media stopped (consecutiveStoppedTicks=$consecutiveStoppedTicks).")
+                }
+
+                if (consecutiveStoppedTicks < 2) {
+                    Log.d("PlayerManager", "ResumeFallback attempt #$attempts: External media stopped for $consecutiveStoppedTicks tick(s). Waiting for 2 consecutive stopped ticks...")
                     continue
                 }
 
@@ -234,7 +244,7 @@ class PlayerManager @Inject constructor(
                 if (resumeOnFocusGain && !isCallActive() && currentAudioMode == AudioManager.MODE_NORMAL) {
                     val granted = requestAudioFocus(forceRebuild = true)
                     if (granted) {
-                        Log.d("PlayerManager", "ResumeFallback successfully acquired or queued AudioFocus on attempt #$attempts after external media stopped. Auto-resuming via playInternal(requestFocus=false).")
+                        Log.d("PlayerManager", "ResumeFallback successfully acquired or queued AudioFocus on attempt #$attempts after 2 consecutive stopped ticks. Auto-resuming via playInternal(requestFocus=false).")
                         setResumeOnFocusGain(false, "ResumeFallback focus acquired/queued")
                         if (!_isPlaying.value) {
                             runCatching {
@@ -245,7 +255,7 @@ class PlayerManager @Inject constructor(
                         }
                         break
                     } else {
-                        Log.d("PlayerManager", "ResumeFallback requestAudioFocus returned 0 (denied) on attempt #$attempts while external media is stopped. Keeping resumeOnFocusGain=true and retrying on next tick...")
+                        Log.d("PlayerManager", "ResumeFallback requestAudioFocus returned 0 (denied) on attempt #$attempts while external media is stopped. Keeping resumeOnFocusGain=true and leaving playback safely paused without killing process. Retrying on next tick...")
                     }
                 }
             }
@@ -276,6 +286,10 @@ class PlayerManager @Inject constructor(
                         playerB.playWhenReady = false
                         playerA.pause()
                         playerB.pause()
+                        if (isCrossfading) {
+                            nextPlayer.playWhenReady = false
+                            nextPlayer.pause()
+                        }
                         updateIsPlayingState()
                         saveCurrentPlaybackState()
 
@@ -285,7 +299,7 @@ class PlayerManager @Inject constructor(
                             setResumeOnFocusGain(false, "Phone call active on focus loss (audioMode=$audioMode, isCallActive=true)")
                             abandonAudioFocus()
                         } else {
-                            // Video / Movie / Media playback interruption (Instagram, YouTube, etc.)
+                            // Video / Movie / Media playback interruption (Instagram, YouTube, Chrome, Aparat, etc.)
                             if (wasPlaying) {
                                 setResumeOnFocusGain(true, "Video/Media interruption while playing (focusChange=$focusChange, audioMode=$audioMode)")
                                 startResumeFallback()
@@ -304,7 +318,7 @@ class PlayerManager @Inject constructor(
                             Log.d("PlayerManager", "AUDIOFOCUS_GAIN received. Auto-resuming video/media playback.")
                             setResumeOnFocusGain(false, "AUDIOFOCUS_GAIN received")
                             if (!_isPlaying.value) {
-                                play()
+                                playInternal(requestFocus = false, reason = "AUDIOFOCUS_GAIN auto-resume")
                             }
                         }
                     }
@@ -349,7 +363,6 @@ class PlayerManager @Inject constructor(
             val granted = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
             val delayed = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && result == AudioManager.AUDIOFOCUS_REQUEST_DELAYED
             Log.d("PlayerManager", "requestAudioFocus result=$result (granted=$granted, delayed=$delayed, forceRebuild=$forceRebuild)")
-            granted || delayed
             granted || delayed
         } catch (e: Exception) {
             Log.e("PlayerManager", "Error in requestAudioFocus: ${e.message}", e)
@@ -437,17 +450,23 @@ class PlayerManager @Inject constructor(
 
     private fun handleCallStateChange(state: Int) {
         runOnMainThread {
-            Log.d("PlayerManager", "handleCallStateChange state=$state")
+            val audioMode = audioManager?.mode ?: AudioManager.MODE_NORMAL
+            val inCall = isCallActive()
+            Log.d("PlayerManager", "handleCallStateChange state=$state (isCallActive=$inCall, audioMode=$audioMode)")
             when (state) {
                 TelephonyManager.CALL_STATE_RINGING,
                 TelephonyManager.CALL_STATE_OFFHOOK -> {
                     setResumeOnFocusGain(false, "handleCallStateChange (state=$state)")
-                    if (isPlayerActive(currentPlayer) || (isCrossfading && isPlayerActive(nextPlayer)) || _isPlaying.value) {
-                        currentPlayer.pause()
-                        if (isCrossfading) nextPlayer.pause()
-                        updateIsPlayingState()
-                        saveCurrentPlaybackState()
+                    playerA.playWhenReady = false
+                    playerB.playWhenReady = false
+                    playerA.pause()
+                    playerB.pause()
+                    if (isCrossfading) {
+                        nextPlayer.playWhenReady = false
+                        nextPlayer.pause()
                     }
+                    updateIsPlayingState()
+                    saveCurrentPlaybackState()
                     abandonAudioFocus()
                 }
 
@@ -1614,8 +1633,31 @@ class PlayerManager @Inject constructor(
         playInternal(requestFocus = true, reason = "play")
     }
 
+    fun checkResumeOnForeground() {
+        runOnMainThread {
+            val audioMode = audioManager?.mode ?: AudioManager.MODE_NORMAL
+            val inCall = isCallActive()
+            val externalPlaying = isExternalMediaPlaying()
+            Log.d(
+                "PlayerManager",
+                "checkResumeOnForeground called: resumeOnFocusGain=$resumeOnFocusGain, isCallActive=$inCall, audioMode=$audioMode, isExternalMediaPlaying=$externalPlaying"
+            )
+            if (resumeOnFocusGain && !inCall && audioMode == AudioManager.MODE_NORMAL && !externalPlaying) {
+                setResumeOnFocusGain(false, "App returned to foreground")
+                playInternal(requestFocus = true, reason = "App returned to foreground")
+            }
+        }
+    }
+
     fun playInternal(requestFocus: Boolean = true, reason: String = "playInternal") {
         runOnMainThread {
+            val audioMode = audioManager?.mode ?: AudioManager.MODE_NORMAL
+            if (isCallActive() || audioMode != AudioManager.MODE_NORMAL) {
+                Log.w("PlayerManager", "playInternal blocked: Phone call active or audioMode is not MODE_NORMAL (isCallActive=${isCallActive()}, audioMode=$audioMode).")
+                setResumeOnFocusGain(false, "Call active or non-normal audioMode during playInternal")
+                return@runOnMainThread
+            }
+
             setResumeOnFocusGain(false, reason)
             val currentlyPlaying = isPlayerActive(currentPlayer) || (isCrossfading && isPlayerActive(nextPlayer))
             Log.d("PlayerManager", "playInternal ($reason) starting. requestFocus=$requestFocus, currentlyPlaying=$currentlyPlaying, isServiceRunning=${MusicPlaybackService.isRunning}")
