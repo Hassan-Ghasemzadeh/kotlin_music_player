@@ -17,6 +17,7 @@ import android.os.Bundle
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -91,6 +92,7 @@ class MusicPlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         isRunning = true
+        Log.d("MusicPlaybackService", "onCreate called. isRunning=$isRunning")
         createNotificationChannel()
 
         val entryPoint = EntryPointAccessors.fromApplication(
@@ -248,7 +250,9 @@ class MusicPlaybackService : MediaSessionService() {
         mediaSession
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (isAppInForeground()) {
+        val inFg = isAppInForeground()
+        Log.d("MusicPlaybackService", "onStartCommand called with intent=$intent, flags=$flags, startId=$startId, isAppInForeground=$inFg")
+        if (inFg) {
             foregroundStartFailed = false
         }
         return try {
@@ -327,31 +331,62 @@ class MusicPlaybackService : MediaSessionService() {
         tryPromoteToForeground()
     }
 
+    private fun buildFallbackNotification(): android.app.Notification {
+        val activityIntent = packageManager.getLaunchIntentForPackage(packageName)
+        val pendingIntent = if (activityIntent != null) {
+            PendingIntent.getActivity(
+                this, 0, activityIntent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+        } else null
+
+        val songTitle = playerManager?.currentSong?.value?.title ?: getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.media_notification_channel_name)
+        val songArtist = playerManager?.currentSong?.value?.artist ?: ""
+
+        return NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
+            .setContentTitle(songTitle)
+            .setContentText(songArtist)
+            .setSmallIcon(com.sftwr.cleandevelopment.musicplayer.home.R.drawable.ic_default_album_art)
+            .setOngoing(true)
+            .setContentIntent(pendingIntent)
+            .setVisibility(if (lockscreenControlsEnabled) NotificationCompat.VISIBILITY_PUBLIC else NotificationCompat.VISIBILITY_SECRET)
+            .build()
+    }
+
     private fun tryPromoteToForeground() {
-        val notification = lastNotification ?: return
         val inForeground = isAppInForeground()
         val player = mediaSession?.player
         val isPlaying = player?.playWhenReady == true && player.playbackState != Player.STATE_ENDED
+        val notification = lastNotification ?: buildFallbackNotification()
 
-        if ((isPlaying || isForegroundService) && !foregroundStartFailed) {
-            if (!isForegroundService && inForeground) {
+        Log.d("MusicPlaybackService", "tryPromoteToForeground: isPlaying=$isPlaying, isForegroundService=$isForegroundService, foregroundStartFailed=$foregroundStartFailed, inForeground=$inForeground")
+
+        if ((isPlaying || isForegroundService || !inForeground) && !foregroundStartFailed) {
+            if (!isForegroundService) {
                 try {
+                    Log.d("MusicPlaybackService", "Executing ServiceCompat.startForeground with FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK (inForeground=$inForeground, isPlaying=$isPlaying)...")
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        startForeground(NOTIFICATION_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+                        ServiceCompat.startForeground(
+                            this,
+                            NOTIFICATION_ID,
+                            notification,
+                            android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                        )
                     } else {
                         startForeground(NOTIFICATION_ID, notification)
                     }
                     isForegroundService = true
                     isForeground = true
                     foregroundStartFailed = false
+                    Log.d("MusicPlaybackService", "ServiceCompat.startForeground SUCCESS: isForegroundService=true, isForeground=true")
                 } catch (e: Throwable) {
                     if (isForegroundStartNotAllowedException(e)) {
-                        Log.w("MusicPlaybackService", "ForegroundServiceStartNotAllowedException caught during manual startForeground: ${e.message}")
+                        Log.w("MusicPlaybackService", "ForegroundServiceStartNotAllowedException caught during ServiceCompat.startForeground: ${e.message}")
                         isForegroundService = false
                         isForeground = false
                         foregroundStartFailed = true
                     } else {
-                        Log.w("MusicPlaybackService", "Failed manual startForeground: ${e.message}")
+                        Log.w("MusicPlaybackService", "Failed ServiceCompat.startForeground: ${e.message}", e)
                     }
                 }
             }
@@ -374,15 +409,18 @@ class MusicPlaybackService : MediaSessionService() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
+        Log.d("MusicPlaybackService", "onTaskRemoved called with rootIntent=$rootIntent")
         playerManager?.saveCurrentPlaybackState()
         val player = mediaSession?.player
         if (player == null || !player.playWhenReady || player.playbackState == Player.STATE_ENDED) {
+            Log.d("MusicPlaybackService", "onTaskRemoved stopping service via stopSelf()")
             stopSelf()
         }
         super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
+        Log.d("MusicPlaybackService", "onDestroy called. isRunning=$isRunning, isForeground=$isForeground")
         playerManager?.saveCurrentPlaybackState()
         playerManager?.release()
         equalizerAudioFxManager?.releaseEffects()
