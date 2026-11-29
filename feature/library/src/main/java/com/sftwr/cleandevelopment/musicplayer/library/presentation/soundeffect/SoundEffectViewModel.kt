@@ -47,6 +47,12 @@ class SoundEffectViewModel @Inject constructor(
         }
     }
 
+    fun unlockAndSelectEffect(effect: SoundEffect) {
+        viewModelScope.launch {
+            saveSoundEffectConfigUseCase.unlockAndSelectEffect(effect)
+        }
+    }
+
     fun unlockEffect(effect: SoundEffect) {
         viewModelScope.launch {
             saveSoundEffectConfigUseCase.unlockEffect(effect.id)
