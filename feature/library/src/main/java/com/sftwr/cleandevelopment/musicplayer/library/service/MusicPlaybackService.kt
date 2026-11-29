@@ -278,6 +278,7 @@ class MusicPlaybackService : MediaSessionService() {
             resumedActivityCount++
             foregroundStartFailed = false
             tryPromoteToForeground()
+            playerManager?.checkResumeOnForeground()
         }
         override fun onActivityPaused(activity: Activity) {
             resumedActivityCount = (resumedActivityCount - 1).coerceAtLeast(0)
@@ -361,7 +362,7 @@ class MusicPlaybackService : MediaSessionService() {
 
         Log.d("MusicPlaybackService", "tryPromoteToForeground: isPlaying=$isPlaying, isForegroundService=$isForegroundService, foregroundStartFailed=$foregroundStartFailed, inForeground=$inForeground")
 
-        if ((isPlaying || isForegroundService || !inForeground) && !foregroundStartFailed) {
+        if ((isPlaying || isForegroundService || inForeground) && !foregroundStartFailed) {
             if (!isForegroundService) {
                 try {
                     Log.d("MusicPlaybackService", "Executing ServiceCompat.startForeground with FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK (inForeground=$inForeground, isPlaying=$isPlaying)...")
