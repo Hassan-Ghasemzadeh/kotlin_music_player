@@ -1,6 +1,7 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.soundeffect
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -251,9 +252,6 @@ fun SoundEffectScreen(
                         isUnlocked = isUnlocked,
                         accentColor = accent,
                         onUseClick = {
-                            if (!uiState.isEnabled) {
-                                viewModel.toggleEnabled(true)
-                            }
                             if (isUnlocked) {
                                 viewModel.selectEffect(effect)
                             } else {
@@ -263,9 +261,7 @@ fun SoundEffectScreen(
                                     adManager = viewModel.adManager,
                                     featureName = "Sound Effect: ${effect.displayName}",
                                     onRewardUnlocked = {
-                                        viewModel.toggleEnabled(true)
-                                        viewModel.unlockEffect(effect)
-                                        viewModel.selectEffect(effect)
+                                        viewModel.unlockAndSelectEffect(effect)
                                         viewModel.resumePlaybackIfWasPlaying(wasPlaying)
                                     },
                                     onAdDismissOrError = {
