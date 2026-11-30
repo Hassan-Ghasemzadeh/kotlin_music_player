@@ -32,6 +32,8 @@ class SoundEffectAudioFxManager @Inject constructor(
     private val tag = "SoundEffectAudioFxManager"
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 
+    @Volatile
+    private var lastSessionId: Int = -1
     private var currentSessionId: Int = -1
     private var equalizer: Equalizer? = null
     private var bassBoost: BassBoost? = null
@@ -56,6 +58,12 @@ class SoundEffectAudioFxManager @Inject constructor(
     @Synchronized
     fun attachAudioSession(audioSessionId: Int) {
         if (audioSessionId <= 0) return
+        lastSessionId = audioSessionId
+
+        if (!activeState.isEnabled) {
+            releaseEffectsInternal()
+            return
+        }
 
         if (audioSessionId == currentSessionId && hasActiveEffects()) {
             applyCurrentStateToHardware()
@@ -143,7 +151,12 @@ class SoundEffectAudioFxManager @Inject constructor(
         val effect = state.currentEffect
 
         if (!isEnabled) {
-            disableAllHardwareEffects()
+            releaseEffectsInternal()
+            return
+        }
+
+        if (!hasActiveEffects() && lastSessionId > 0) {
+            attachAudioSession(lastSessionId)
             return
         }
 
@@ -242,14 +255,6 @@ class SoundEffectAudioFxManager @Inject constructor(
         }
     }
 
-    private fun disableAllHardwareEffects() {
-        equalizer?.runCatching { enabled = false }
-        bassBoost?.runCatching { enabled = false }
-        virtualizer?.runCatching { enabled = false }
-        loudnessEnhancer?.runCatching { enabled = false }
-        presetReverb?.runCatching { enabled = false }
-    }
-
     @Synchronized
     fun releaseEffects() {
         releaseEffectsInternal()
@@ -287,7 +292,7 @@ class SoundEffectAudioFxManager @Inject constructor(
         presetReverb = null
 
         currentSessionId = -1
-        Log.d(tag, "Sound effects cleanly released")
+        runCatching { Log.d(tag, "Sound effects cleanly released") }
     }
 
     /**
