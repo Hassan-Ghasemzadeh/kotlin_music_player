@@ -373,8 +373,9 @@ class WidgetMusicRepositoryImpl @Inject constructor(
         val current = _stateFlow.value
         val curSong = current.currentSong
         val resolvedDuration = when {
-            durationMs > 0L -> durationMs
-            curSong != null && curSong.duration > 0L -> curSong.duration
+            durationMs > 1L -> durationMs
+            curSong != null && curSong.duration > 1L -> curSong.duration
+            current.durationMs > 1L -> current.durationMs
             else -> 1L
         }
 
@@ -478,6 +479,7 @@ class WidgetMusicRepositoryImpl @Inject constructor(
 
         tickerJob = scope.launch(Dispatchers.Default) {
             var lastPublishedLyricIndex: Int? = null
+            var lastPublishedPositionSecond: Long? = null
 
             while (isActive) {
                 val current = _stateFlow.value
@@ -485,9 +487,12 @@ class WidgetMusicRepositoryImpl @Inject constructor(
 
                 val currentPos = calculateCurrentPositionMs(current)
                 val newLyricIndex = calculateLyricIndex(current.lyrics, currentPos)
+                val currentSecond = currentPos / 1000
 
-                val hasEnded = currentPos >= current.durationMs && current.durationMs > 0L
+                val hasValidDuration = current.durationMs > 1L
+                val hasEnded = hasValidDuration && currentPos >= current.durationMs
                 val lineChanged = lastPublishedLyricIndex == null || lastPublishedLyricIndex != newLyricIndex
+                val secondChanged = lastPublishedPositionSecond == null || lastPublishedPositionSecond != currentSecond
 
                 if (hasEnded) {
                     val endedState = current.copy(
@@ -499,8 +504,9 @@ class WidgetMusicRepositoryImpl @Inject constructor(
                     _stateFlow.value = endedState
                     persistStateToDataStore(endedState)
                     break
-                } else if (lineChanged) {
+                } else if (lineChanged || secondChanged) {
                     lastPublishedLyricIndex = newLyricIndex
+                    lastPublishedPositionSecond = currentSecond
 
                     val updatedState = current.copy(
                         currentPositionMs = currentPos,
