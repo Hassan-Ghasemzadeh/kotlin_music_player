@@ -5,7 +5,6 @@ import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.action.ActionCallback
 import com.sftwr.cleandevelopment.musicplayer.music_player.widget.di.WidgetEntryPoint
-import com.sftwr.cleandevelopment.musicplayer.music_player.widget.util.WidgetStateUpdater
 import dagger.hilt.android.EntryPointAccessors
 
 /**
@@ -19,7 +18,6 @@ class TogglePlayPauseAction : ActionCallback {
                 WidgetEntryPoint::class.java
             )
             entryPoint.togglePlayPauseUseCase().invoke()
-            WidgetStateUpdater.updateAllWidgets(context)
         }
     }
 }
@@ -38,7 +36,6 @@ class SkipNextAction : ActionCallback {
             if (currentState.hasNext) {
                 entryPoint.skipToNextUseCase().invoke()
             }
-            WidgetStateUpdater.updateAllWidgets(context)
         }
     }
 }
@@ -58,7 +55,6 @@ class SkipPreviousAction : ActionCallback {
             if (currentState.hasPrevious) {
                 entryPoint.skipToPreviousUseCase().invoke()
             }
-            WidgetStateUpdater.updateAllWidgets(context)
         }
     }
 }
@@ -75,7 +71,6 @@ class ToggleShuffleAction : ActionCallback {
                 WidgetEntryPoint::class.java
             )
             entryPoint.toggleShuffleUseCase().invoke()
-            WidgetStateUpdater.updateAllWidgets(context)
         }
     }
 }
@@ -91,7 +86,6 @@ class ToggleLikeAction : ActionCallback {
                 WidgetEntryPoint::class.java
             )
             entryPoint.toggleLikeUseCase().invoke()
-            WidgetStateUpdater.updateAllWidgets(context)
         }
     }
 }
@@ -112,7 +106,6 @@ class SeekToPositionAction : ActionCallback {
                 WidgetEntryPoint::class.java
             )
             entryPoint.seekToUseCase().invoke(positionMs)
-            WidgetStateUpdater.updateAllWidgets(context)
         }
     }
 }
