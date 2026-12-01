@@ -347,7 +347,7 @@ class MusicPlaybackService : MediaSessionService() {
         return NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
             .setContentTitle(songTitle)
             .setContentText(songArtist)
-            .setSmallIcon(com.sftwr.cleandevelopment.musicplayer.home.R.drawable.ic_default_album_art)
+            .setSmallIcon(com.sftwr.cleandevelopment.musicplayer.home.R.drawable.ic_notification)
             .setOngoing(true)
             .setContentIntent(pendingIntent)
             .setVisibility(if (lockscreenControlsEnabled) NotificationCompat.VISIBILITY_PUBLIC else NotificationCompat.VISIBILITY_SECRET)
