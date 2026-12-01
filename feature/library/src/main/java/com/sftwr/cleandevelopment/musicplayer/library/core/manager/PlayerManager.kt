@@ -625,7 +625,7 @@ class PlayerManager @Inject constructor(
                         albumArtUri = song.albumArtUri,
                         isPlaying = isPlayingState,
                         positionMs = positionMs,
-                        durationMs = if (durMs > 0L) durMs else 1L,
+                        durationMs = if (durMs > 1L) durMs else 0L,
                         isShuffle = isShuffleState,
                         isFavorite = song.isFavorite,
                         hasNext = hasNextState,
@@ -1703,6 +1703,7 @@ class PlayerManager @Inject constructor(
                 }
                 startPlaybackService()
                 updateIsPlayingState()
+                saveCurrentPlaybackState()
                 val sessionId = try { currentPlayer.audioSessionId } catch (_: Exception) { 0 }
                 if (sessionId > 0) {
                     equalizerAudioFxManager.attachAudioSession(sessionId)
