@@ -10,36 +10,38 @@ import java.net.URLEncoder
 
 object OnlineLyricFetcher {
 
-    suspend fun fetchLyrics(title: String, artist: String): Result<String> = withContext(Dispatchers.IO) {
-        try {
-            // First attempt: LRCLIB direct get endpoint
-            val lrclibDirectResult = fetchFromLrclibGet(title, artist)
-            if (lrclibDirectResult != null && lrclibDirectResult.isNotBlank()) {
-                return@withContext Result.success(lrclibDirectResult)
-            }
+    suspend fun fetchLyrics(title: String, artist: String): Result<String> =
+        withContext(Dispatchers.IO) {
+            try {
+                // First attempt: LRCLIB direct get endpoint
+                val lrclibDirectResult = fetchFromLrclibGet(title, artist)
+                if (!lrclibDirectResult.isNullOrBlank()) {
+                    return@withContext Result.success(lrclibDirectResult)
+                }
 
-            // Second attempt: LRCLIB search endpoint
-            val lrclibSearchResult = fetchFromLrclibSearch(title, artist)
-            if (lrclibSearchResult != null && lrclibSearchResult.isNotBlank()) {
-                return@withContext Result.success(lrclibSearchResult)
-            }
+                // Second attempt: LRCLIB search endpoint
+                val lrclibSearchResult = fetchFromLrclibSearch(title, artist)
+                if (!lrclibSearchResult.isNullOrBlank()) {
+                    return@withContext Result.success(lrclibSearchResult)
+                }
 
-            // Third attempt: Lyrics.ovh API fallback
-            val lyricsOvhResult = fetchFromLyricsOvh(title, artist)
-            if (lyricsOvhResult != null && lyricsOvhResult.isNotBlank()) {
-                return@withContext Result.success(lyricsOvhResult)
-            }
+                // Third attempt: Lyrics.ovh API fallback
+                val lyricsOvhResult = fetchFromLyricsOvh(title, artist)
+                if (!lyricsOvhResult.isNullOrBlank()) {
+                    return@withContext Result.success(lyricsOvhResult)
+                }
 
-            Result.failure(Exception("No lyrics found online for $title by $artist"))
-        } catch (e: Exception) {
-            Result.failure(e)
+                Result.failure(Exception("No lyrics found online for $title by $artist"))
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
         }
-    }
 
     private fun fetchFromLrclibGet(title: String, artist: String): String? {
         val encodedArtist = URLEncoder.encode(artist, "UTF-8")
         val encodedTrack = URLEncoder.encode(title, "UTF-8")
-        val urlStr = "https://lrclib.net/api/get?artist_name=$encodedArtist&track_name=$encodedTrack"
+        val urlStr =
+            "https://lrclib.net/api/get?artist_name=$encodedArtist&track_name=$encodedTrack"
 
         val jsonStr = httpGet(urlStr) ?: return null
         val json = JSONObject(jsonStr)
