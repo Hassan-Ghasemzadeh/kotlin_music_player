@@ -220,7 +220,7 @@ fun SlantedNavigationDrawerContent(
 
             // Footer version
             Text(
-                text = stringResource(R.string.version, "3.0.6"),
+                text = stringResource(R.string.version, "3.0.7"),
                 color = Color.White.copy(alpha = 0.5f),
                 fontSize = 11.sp,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -250,7 +250,7 @@ fun SettingsDialog(
                 Text("Audio Engine: Native AudioFX & ExoPlayer", color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp)
                 Text("Theme: Dark Glassmorphic (Neon Blue #91D8FB)", color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp)
                 Text("Storage: Local MediaStore & Room Database", color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp)
-                Text(stringResource(R.string.version, "3.0.6"), color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp)
+                Text(stringResource(R.string.version, "3.0.7"), color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp)
             }
         },
         confirmButton = {
