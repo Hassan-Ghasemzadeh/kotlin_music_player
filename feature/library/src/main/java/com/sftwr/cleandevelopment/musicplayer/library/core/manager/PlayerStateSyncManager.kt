@@ -1,0 +1,82 @@
+package com.sftwr.cleandevelopment.musicplayer.library.core.manager
+
+import com.sftwr.cleandevelopment.musicplayer.domain.model.LastPlayedSongState
+import com.sftwr.cleandevelopment.musicplayer.domain.repository.SongPreferencesRepository
+import com.sftwr.cleandevelopment.musicplayer.domain.repository.WidgetMusicRepository
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.SongUiModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Manages persisting playback state to preferences and synchronizing with AppWidget repository.
+ */
+internal class PlayerStateSyncManager(
+    private val songPreferencesRepository: SongPreferencesRepository,
+    private val widgetMusicRepository: WidgetMusicRepository,
+    private val scope: CoroutineScope,
+) {
+    fun saveCurrentPlaybackState(
+        song: SongUiModel?,
+        positionMs: Long,
+        isPlayingState: Boolean,
+        isShuffleState: Boolean,
+        hasNextState: Boolean,
+        hasPreviousState: Boolean,
+    ) {
+        if (song == null) return
+        val songIdLong = song.id.toLongOrNull() ?: -1L
+        val durMs = if (song.durationInMs > 0L) song.durationInMs else 0L
+
+        scope.launch(Dispatchers.IO) {
+            songPreferencesRepository.saveLastPlayedSong(
+                LastPlayedSongState(
+                    songId = song.id,
+                    title = song.title,
+                    artist = song.artist,
+                    uri = song.uri,
+                    duration = song.duration,
+                    durationInMs = song.durationInMs,
+                    positionMs = positionMs,
+                    album = song.album,
+                    albumId = song.albumId,
+                    albumArtUri = song.albumArtUri.orEmpty(),
+                    year = song.year,
+                    genre = song.genre,
+                ),
+            )
+
+            runCatching {
+                widgetMusicRepository.syncPlaybackState(
+                    songId = songIdLong,
+                    title = song.title,
+                    artist = song.artist,
+                    album = song.album,
+                    albumArtUri = song.albumArtUri,
+                    isPlaying = isPlayingState,
+                    positionMs = positionMs,
+                    durationMs = if (durMs > 1L) durMs else 0L,
+                    isShuffle = isShuffleState,
+                    isFavorite = song.isFavorite,
+                    hasNext = hasNextState,
+                    hasPrevious = hasPreviousState,
+                )
+            }
+        }
+    }
+
+    suspend fun getLastPlayedSong(): LastPlayedSongState? {
+        return withContext(Dispatchers.IO) {
+            songPreferencesRepository.getLastPlayedSong()
+        }
+    }
+
+    suspend fun getLastPlayedSongId(): String? {
+        return songPreferencesRepository.getLastPlayedSongId()
+    }
+
+    suspend fun clearLastPlayedSongId() {
+        songPreferencesRepository.clearLastPlayedSongId()
+    }
+}
