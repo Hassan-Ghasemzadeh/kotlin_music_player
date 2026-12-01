@@ -1671,8 +1671,9 @@ class PlayerManager @Inject constructor(
                     currentPlayer.seekTo(index, 0L)
                     currentPlayer.prepare()
                     currentPlayer.play()
-                } else if (currentPlayer.currentMediaItem == null && _currentSong.value != null) {
-                    val song = _currentSong.value!!
+                } else if (currentPlayer.currentMediaItem == null && (_currentSong.value != null || _allSongs.value.isNotEmpty())) {
+                    val song = _currentSong.value ?: _allSongs.value.first()
+                    _currentSong.value = song
                     val targetQueue =
                         if (activeQueue.isNotEmpty()) activeQueue else if (_allSongs.value.isNotEmpty()) _allSongs.value else listOf(
                             song
