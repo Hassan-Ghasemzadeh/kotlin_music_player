@@ -1,13 +1,18 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.equalizer
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -25,11 +30,6 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.SurroundSound
-import androidx.compose.ui.platform.LocalContext
-import com.sftwr.cleandevelopment.musicplayer.domain.ad.AdManager
-import com.sftwr.cleandevelopment.musicplayer.domain.model.isFree
-import com.sftwr.cleandevelopment.musicplayer.domain.model.isPresetUnlocked
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ad.showRewardedAdToUnlockFeature
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,6 +43,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,19 +53,31 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.GlassCard
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
+import com.sftwr.cleandevelopment.musicplayer.domain.ad.AdManager
 import com.sftwr.cleandevelopment.musicplayer.domain.model.EqualizerBand
 import com.sftwr.cleandevelopment.musicplayer.domain.model.EqualizerPreset
+import com.sftwr.cleandevelopment.musicplayer.domain.model.isFree
+import com.sftwr.cleandevelopment.musicplayer.domain.model.isPresetUnlocked
 import com.sftwr.cleandevelopment.musicplayer.home.R
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ad.showRewardedAdToUnlockFeature
 
 /**
  * Custom Bottom Sheet Dialog providing a dark glassmorphic UI for tuning audio equalizer bands,
@@ -353,113 +366,257 @@ private fun FrequencyBandsSection(
     onBandLevelChanged: (bandIndex: Short, levelMb: Short) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.frequency_bands),
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontWeight = FontWeight.SemiBold,
-                color = Color.White.copy(alpha = 0.6f),
-                letterSpacing = 1.5.sp
-            ),
-            modifier = Modifier.padding(bottom = 12.dp)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.frequency_bands),
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White.copy(alpha = 0.6f),
+                    letterSpacing = 1.5.sp
+                )
+            )
+
+            Text(
+                text = "±15 dB",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White.copy(alpha = 0.4f),
+                    fontSize = 10.sp
+                )
+            )
+        }
 
         GlassCard(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp)
         ) {
-            Row(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 16.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 8.dp, vertical = 16.dp)
             ) {
-                bands.forEach { band ->
-                    EqualizerBandItem(
-                        band = band,
-                        isEnabled = isEnabled,
-                        accentColor = accentColor,
-                        onLevelChanged = { levelMb ->
-                            onBandLevelChanged(band.index, levelMb)
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        bands.forEach { band ->
+                            EqualizerBandItem(
+                                band = band,
+                                isEnabled = isEnabled,
+                                accentColor = accentColor,
+                                onLevelChanged = { levelMb ->
+                                    onBandLevelChanged(band.index, levelMb)
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
                         }
-                    )
+                    }
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EqualizerBandItem(
     band: EqualizerBand,
     isEnabled: Boolean,
     accentColor: Color,
-    onLevelChanged: (Short) -> Unit
+    onLevelChanged: (Short) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     var isDragging by remember { mutableStateOf(false) }
     var localLevelMb by remember(band.currentLevelMb) { mutableStateOf(band.currentLevelMb.toFloat()) }
     val displayLevelMb = if (isDragging) localLevelMb.toInt().toShort() else band.currentLevelMb
     val levelDb = displayLevelMb / 100f
-    val formattedDb = if (levelDb > 0) "+%.1f dB".format(levelDb) else "%.1f dB".format(levelDb)
+    val formattedDb = when {
+        levelDb > 0 -> "+%.1f".format(levelDb)
+        levelDb < 0 -> "%.1f".format(levelDb)
+        else -> "0.0"
+    }
+
+    val minLevelMb = band.minLevelMb.toFloat()
+    val maxLevelMb = band.maxLevelMb.toFloat()
+    val faderHeight = 180.dp
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.width(54.dp)
+        modifier = modifier
     ) {
-        Text(
-            text = formattedDb,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (displayLevelMb != 0.toShort()) accentColor else Color.White.copy(alpha = 0.6f)
-            ),
-            maxLines = 1
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Slider(
-            value = if (isDragging) localLevelMb else band.currentLevelMb.toFloat(),
-            onValueChange = { newValue ->
-                isDragging = true
-                localLevelMb = newValue
-                onLevelChanged(newValue.toInt().toShort())
-            },
-            onValueChangeFinished = {
-                isDragging = false
-            },
-            valueRange = band.minLevelMb.toFloat()..band.maxLevelMb.toFloat(),
-            enabled = isEnabled,
-            thumb = {
-                Box(
-                    modifier = Modifier
-                        .size(14.dp)
-                        .background(accentColor, CircleShape)
-                        .border(1.5.dp, Color.Black, CircleShape)
-                )
-            },
-            colors = SliderDefaults.colors(
-                activeTrackColor = accentColor,
-                inactiveTrackColor = Color.White.copy(alpha = 0.2f),
-                disabledActiveTrackColor = accentColor.copy(alpha = 0.3f),
-                disabledInactiveTrackColor = Color.White.copy(alpha = 0.1f)
-            ),
+        // Gain readout text at top
+        Box(
             modifier = Modifier
-                .height(140.dp)
-                .padding(vertical = 4.dp)
-        )
+                .clip(RoundedCornerShape(6.dp))
+                .background(
+                    if (displayLevelMb != 0.toShort() && isEnabled) {
+                        accentColor.copy(alpha = 0.2f)
+                    } else {
+                        Color.Transparent
+                    }
+                )
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "$formattedDb dB",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 10.sp,
+                    fontWeight = if (displayLevelMb != 0.toShort()) FontWeight.Bold else FontWeight.Medium,
+                    color = if (!isEnabled) {
+                        Color.White.copy(alpha = 0.3f)
+                    } else if (displayLevelMb != 0.toShort()) {
+                        accentColor
+                    } else {
+                        Color.White.copy(alpha = 0.5f)
+                    }
+                ),
+                maxLines = 1
+            )
+        }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
+        // Vertical Fader Track & Thumb container with touch drag handling
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(faderHeight)
+                .pointerInput(isEnabled, band.minLevelMb, band.maxLevelMb) {
+                    if (!isEnabled) return@pointerInput
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        down.consume()
+                        isDragging = true
+                        val heightPx = size.height.toFloat()
+                        if (heightPx > 0) {
+                            val fraction = (1f - (down.position.y / heightPx)).coerceIn(0f, 1f)
+                            val level = minLevelMb + fraction * (maxLevelMb - minLevelMb)
+                            localLevelMb = level
+                            onLevelChanged(level.toInt().toShort())
+                        }
+
+                        drag(down.id) { change ->
+                            change.consume()
+                            if (heightPx > 0) {
+                                val fraction = (1f - (change.position.y / heightPx)).coerceIn(0f, 1f)
+                                val level = minLevelMb + fraction * (maxLevelMb - minLevelMb)
+                                localLevelMb = level
+                                onLevelChanged(level.toInt().toShort())
+                            }
+                        }
+                        isDragging = false
+                    }
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            val currentLevel = if (isDragging) localLevelMb else band.currentLevelMb.toFloat()
+            val fraction = ((currentLevel - minLevelMb) / (maxLevelMb - minLevelMb)).coerceIn(0f, 1f)
+
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+            ) {
+                val trackWidth = 8.dp.toPx()
+                val centerX = size.width / 2f
+                val trackLeft = centerX - trackWidth / 2f
+                val trackTop = 0f
+                val trackHeight = size.height
+
+                val centerZeroY = trackHeight * 0.5f
+
+                val activeColor = if (isEnabled) accentColor else accentColor.copy(alpha = 0.3f)
+                val trackBgColor = Color.White.copy(alpha = if (isEnabled) 0.12f else 0.05f)
+                val centerGuideColor = Color.White.copy(alpha = 0.3f)
+
+                // 1. Inactive background track
+                drawRoundRect(
+                    color = trackBgColor,
+                    topLeft = Offset(trackLeft, trackTop),
+                    size = Size(trackWidth, trackHeight),
+                    cornerRadius = CornerRadius(trackWidth / 2f, trackWidth / 2f)
+                )
+
+                // 2. 0 dB reference center tick line
+                drawLine(
+                    color = centerGuideColor,
+                    start = Offset(centerX - 10.dp.toPx(), centerZeroY),
+                    end = Offset(centerX + 10.dp.toPx(), centerZeroY),
+                    strokeWidth = 1.dp.toPx()
+                )
+
+                // 3. Center-origin active fill (from centerZeroY up for boost, down for cut)
+                val thumbY = (1f - fraction) * trackHeight
+                if (thumbY < centerZeroY) {
+                    drawRoundRect(
+                        color = activeColor,
+                        topLeft = Offset(trackLeft, thumbY),
+                        size = Size(trackWidth, centerZeroY - thumbY),
+                        cornerRadius = CornerRadius(trackWidth / 2f, trackWidth / 2f)
+                    )
+                } else if (thumbY > centerZeroY) {
+                    drawRoundRect(
+                        color = activeColor,
+                        topLeft = Offset(trackLeft, centerZeroY),
+                        size = Size(trackWidth, thumbY - centerZeroY),
+                        cornerRadius = CornerRadius(trackWidth / 2f, trackWidth / 2f)
+                    )
+                }
+
+                // 4. Vertical Fader Knob (sleek metallic/dark fader handle with accent indicator)
+                val knobWidth = (size.width * 0.7f).coerceIn(24.dp.toPx(), 36.dp.toPx())
+                val knobHeight = 16.dp.toPx()
+                val knobLeft = centerX - knobWidth / 2f
+                val knobTop = (thumbY - knobHeight / 2f).coerceIn(0f, trackHeight - knobHeight)
+
+                drawRoundRect(
+                    color = if (isEnabled) Color(0xFF1E1E24) else Color(0xFF2A2A30),
+                    topLeft = Offset(knobLeft, knobTop),
+                    size = Size(knobWidth, knobHeight),
+                    cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+                )
+
+                drawRoundRect(
+                    color = if (isEnabled) {
+                        if (isDragging) accentColor else activeColor.copy(alpha = 0.8f)
+                    } else {
+                        Color.White.copy(alpha = 0.2f)
+                    },
+                    topLeft = Offset(knobLeft, knobTop),
+                    size = Size(knobWidth, knobHeight),
+                    cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
+                    style = Stroke(width = 1.5.dp.toPx())
+                )
+
+                drawLine(
+                    color = if (isEnabled) accentColor else Color.White.copy(alpha = 0.4f),
+                    start = Offset(knobLeft + 4.dp.toPx(), knobTop + knobHeight / 2f),
+                    end = Offset(knobLeft + knobWidth - 4.dp.toPx(), knobTop + knobHeight / 2f),
+                    strokeWidth = 2.dp.toPx()
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Frequency Label
         Text(
             text = band.label,
             style = MaterialTheme.typography.labelMedium.copy(
                 fontWeight = FontWeight.SemiBold,
-                color = Color.White.copy(alpha = 0.85f),
+                color = if (isEnabled) Color.White.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.4f),
                 fontSize = 11.sp
             ),
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            maxLines = 1
         )
     }
 }
