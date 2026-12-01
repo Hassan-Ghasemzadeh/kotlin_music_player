@@ -4,31 +4,20 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.media.AudioAttributes
-import android.media.AudioFocusRequest
 import android.media.AudioManager
-import android.media.MediaMetadataRetriever
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.telephony.PhoneStateListener
-import android.telephony.TelephonyCallback
-import android.telephony.TelephonyManager
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
-import androidx.core.net.toUri
-import androidx.media3.common.C
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import com.sftwr.cleandevelopment.musicplayer.data.worker.SleepTimerWorker
-import com.sftwr.cleandevelopment.musicplayer.domain.model.LastPlayedSongState
-import com.sftwr.cleandevelopment.musicplayer.domain.model.ReplayGainMode
-import com.sftwr.cleandevelopment.musicplayer.domain.model.Song
 import com.sftwr.cleandevelopment.musicplayer.domain.player.PlayerControlBridge
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.DeleteResult
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.MusicRepository
@@ -40,7 +29,6 @@ import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetDeviceSongsUseCa
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetSettingsUseCase
 import com.sftwr.cleandevelopment.musicplayer.library.core.equalizer.EqualizerAudioFxManager
 import com.sftwr.cleandevelopment.musicplayer.library.core.soundeffect.SoundEffectAudioFxManager
-import com.sftwr.cleandevelopment.musicplayer.library.core.util.formatTime
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.SongUiModel
 import com.sftwr.cleandevelopment.musicplayer.library.service.MusicPlaybackService
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -48,18 +36,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Singleton
-import kotlin.time.Duration.Companion.milliseconds
 
 @Singleton
 @OptIn(UnstableApi::class)
@@ -68,509 +53,39 @@ class PlayerManager @Inject constructor(
     @param:Named("playerB") private val playerB: ExoPlayer,
     private val deleteSongUseCase: DeleteSongUseCase,
     private val getDeviceSongsUseCase: GetDeviceSongsUseCase,
-    private val songPreferencesRepository: SongPreferencesRepository,
+    songPreferencesRepository: SongPreferencesRepository,
     private val playlistRepository: PlaylistRepository,
     val musicRepository: MusicRepository,
-    val equalizerAudioFxManager: EqualizerAudioFxManager,
-    val soundEffectAudioFxManager: SoundEffectAudioFxManager,
+    equalizerAudioFxManager: EqualizerAudioFxManager,
+    soundEffectAudioFxManager: SoundEffectAudioFxManager,
     private val getSettingsUseCase: GetSettingsUseCase,
-    private val widgetMusicRepository: WidgetMusicRepository,
+    widgetMusicRepository: WidgetMusicRepository,
     @param:ApplicationContext private val context: Context,
 ) : PlayerController, PlayerControlBridge {
 
     companion object {
         private const val TAG = "PlayerManager"
-        private const val DEFAULT_REPLAY_GAIN_MULTIPLIER = 1.0f
-        private const val TRACK_REPLAY_GAIN_MULTIPLIER = 0.90f
-        private const val ALBUM_REPLAY_GAIN_MULTIPLIER = 0.85f
-        private const val RESUME_FALLBACK_DELAY_MS = 1500L
-        private const val CROSSFADE_MONITOR_DELAY_MS = 100L
-        private const val CROSSFADE_RAMP_INTERVAL_MS = 20L
-        private const val DEFAULT_SPEED = 1.0f
-        private const val MIN_SPEED = 0.25f
-        private const val MAX_SPEED = 4.0f
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-    private val telephonyManager = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
+    private val artworkScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val playerScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
 
-    @Volatile
-    private var resumeOnFocusGain = false
-
-    private var audioFocusRequest: AudioFocusRequest? = null
-    private var becomingNoisyReceiver: BroadcastReceiver? = null
-    private var telephonyCallback: Any? = null
+    private val audioFxHelper = PlayerAudioFxHelper(equalizerAudioFxManager, soundEffectAudioFxManager)
+    private val stateSyncManager = PlayerStateSyncManager(songPreferencesRepository, widgetMusicRepository, playerScope)
+    private val artworkManager = PlayerArtworkManager(context, artworkScope)
+    private val crossfadeCoordinator = PlayerCrossfadeCoordinator(playerA, playerB, playerScope) { action -> runOnMainThread(action) }
+    private val audioFocusManager = PlayerAudioFocusManager(context, playerScope, mainHandler) { action -> runOnMainThread(action) }
 
     private var isAlbumArtworkEnabled = true
+    private var isRestoredOnStartup = false
+    private var restoredPositionMs: Long = 0L
+    private var isQueuePreparedForRestoredSong = false
+    private var queueJob: Job? = null
+    private var isSettingQueue = false
+    private var lastRecordedId: String? = null
 
-    @Volatile
-    private var crossfadeDurationSeconds = 0
-
-    private var currentPlayer: ExoPlayer = playerA
-    private var nextPlayer: ExoPlayer = playerB
-
-    val exoPlayer = CrossfadeForwardingPlayer(playerA)
-
-    @Volatile
-    private var isCrossfading = false
-    private var crossfadeJob: Job? = null
-    private var crossfadeRampJob: Job? = null
-
-    private var currentReplayGainMode = ReplayGainMode.OFF
-
-    private val _volume = MutableStateFlow(1.0f)
-    val volume: StateFlow<Float> = _volume.asStateFlow()
-
-    private var userMasterVolume = 1.0f
-
-    fun setVolume(vol: Float) {
-        runOnMainThread {
-            val clamped = vol.coerceIn(0f, 1f)
-            userMasterVolume = clamped
-            _volume.value = clamped
-            setPlayerVolume(currentPlayer, 1.0f)
-            if (isCrossfading) {
-                setPlayerVolume(nextPlayer, 1.0f)
-            }
-        }
-    }
-
-    private val replayGainMultiplier: Float
-        get() = when (currentReplayGainMode) {
-            ReplayGainMode.OFF -> DEFAULT_REPLAY_GAIN_MULTIPLIER
-            ReplayGainMode.TRACK -> TRACK_REPLAY_GAIN_MULTIPLIER
-            ReplayGainMode.ALBUM -> ALBUM_REPLAY_GAIN_MULTIPLIER
-        }
-
-    private fun setPlayerVolume(player: ExoPlayer, volume: Float) {
-        player.volume = (volume * userMasterVolume * replayGainMultiplier).coerceIn(0f, 1f)
-    }
-
-    private fun attachAudioFxSession(sessionId: Int) {
-        if (sessionId > 0) {
-            equalizerAudioFxManager.attachAudioSession(sessionId)
-            soundEffectAudioFxManager.attachAudioSession(sessionId)
-        }
-    }
-
-    private fun attachCurrentPlayerAudioFxSession() {
-        val sessionId = try {
-            currentPlayer.audioSessionId
-        } catch (_: Exception) {
-            0
-        }
-        attachAudioFxSession(sessionId)
-    }
-
-    private fun pauseAllPlayersInternal() {
-        playerA.playWhenReady = false
-        playerB.playWhenReady = false
-        playerA.pause()
-        playerB.pause()
-        if (isCrossfading) {
-            nextPlayer.playWhenReady = false
-            nextPlayer.pause()
-        }
-    }
-
-    private fun Song.toUiModel(): SongUiModel {
-        return SongUiModel(
-            id = id.toString(),
-            title = title,
-            artist = artist,
-            duration = duration.formatTime(),
-            uri = path,
-            year = year,
-            album = album,
-            genre = genre,
-            albumId = albumId,
-            albumArtUri = albumArtUri,
-            isFavorite = isFavorite,
-            durationInMs = duration,
-        )
-    }
-
-    private fun isCallActive(): Boolean {
-        val mode = audioManager?.mode ?: AudioManager.MODE_NORMAL
-        val isAudioInCall = mode == AudioManager.MODE_RINGTONE ||
-                mode == AudioManager.MODE_IN_CALL ||
-                mode == AudioManager.MODE_IN_COMMUNICATION
-        val isTelephonyCall = try {
-            @Suppress("DEPRECATION")
-            telephonyManager?.callState != TelephonyManager.CALL_STATE_IDLE
-        } catch (_: Exception) {
-            false
-        }
-        return isAudioInCall || isTelephonyCall
-    }
-
-    private fun isExternalMediaPlaying(): Boolean {
-        val isOurPlayerPlaying = _isPlaying.value || isPlayerActive(currentPlayer) || (isCrossfading && isPlayerActive(nextPlayer))
-        if (isOurPlayerPlaying) {
-            return false
-        }
-
-        val isMusicActive = try {
-            @Suppress("DEPRECATION")
-            audioManager?.isMusicActive == true
-        } catch (_: Exception) {
-            false
-        }
-
-        val isExternalPlaybackActive = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            try {
-                val configs = audioManager?.activePlaybackConfigurations ?: emptyList()
-                configs.any { config ->
-                    val usage = config.audioAttributes?.usage ?: AudioAttributes.USAGE_UNKNOWN
-                    usage == AudioAttributes.USAGE_MEDIA || usage == AudioAttributes.USAGE_GAME
-                }
-            } catch (_: Exception) {
-                false
-            }
-        } else {
-            false
-        }
-
-        val externalActive = isMusicActive || isExternalPlaybackActive
-        Log.d(TAG, "isExternalMediaPlaying: $externalActive (isMusicActive=$isMusicActive, isExternalPlaybackActive=$isExternalPlaybackActive)")
-        return externalActive
-    }
-
-    private var resumeFallbackJob: Job? = null
-
-    private fun setResumeOnFocusGain(value: Boolean, reason: String) {
-        val audioMode = audioManager?.mode ?: AudioManager.MODE_NORMAL
-        val inCall = isCallActive()
-        Log.d(TAG, "setResumeOnFocusGain: $resumeOnFocusGain -> $value | Reason: $reason (isCallActive=$inCall, audioMode=$audioMode)")
-        resumeOnFocusGain = value
-        if (!value) {
-            cancelResumeFallback("resumeOnFocusGain set to false ($reason)")
-        }
-    }
-
-    private fun cancelResumeFallback(reason: String) {
-        if (resumeFallbackJob?.isActive == true) {
-            val audioMode = audioManager?.mode ?: AudioManager.MODE_NORMAL
-            val inCall = isCallActive()
-            Log.d(TAG, "cancelResumeFallback: Reason: $reason (isCallActive=$inCall, audioMode=$audioMode)")
-            resumeFallbackJob?.cancel()
-            resumeFallbackJob = null
-        }
-    }
-
-    private fun startResumeFallback() {
-        cancelResumeFallback("Restarting ResumeFallback")
-        val audioMode = audioManager?.mode ?: AudioManager.MODE_NORMAL
-        val inCall = isCallActive()
-        Log.d(TAG, "startResumeFallback started (resumeOnFocusGain=$resumeOnFocusGain, isCallActive=$inCall, audioMode=$audioMode)")
-        resumeFallbackJob = playerScope.launch {
-            var attempts = 0
-            var consecutiveStoppedTicks = 0
-            while (isActive && resumeOnFocusGain) {
-                delay(RESUME_FALLBACK_DELAY_MS.milliseconds)
-                attempts++
-                val currentAudioMode = audioManager?.mode ?: AudioManager.MODE_NORMAL
-                val currentInCall = isCallActive()
-                if (currentInCall || currentAudioMode != AudioManager.MODE_NORMAL) {
-                    setResumeOnFocusGain(false, "Call became active during ResumeFallback (audioMode=$currentAudioMode, isCallActive=$currentInCall)")
-                    break
-                }
-
-                val externalActive = isExternalMediaPlaying()
-                if (externalActive) {
-                    consecutiveStoppedTicks = 0
-                    Log.d(TAG, "ResumeFallback attempt #$attempts: External video/media is STILL active. Waiting...")
-                    continue
-                } else {
-                    consecutiveStoppedTicks++
-                    Log.d(TAG, "ResumeFallback attempt #$attempts: External media stopped (consecutiveStoppedTicks=$consecutiveStoppedTicks).")
-                }
-
-                if (consecutiveStoppedTicks < 2) {
-                    Log.d(TAG, "ResumeFallback attempt #$attempts: External media stopped for $consecutiveStoppedTicks tick(s). Waiting for 2 consecutive stopped ticks...")
-                    continue
-                }
-
-                val inFg = isAppInForeground()
-                val isServiceAlive = MusicPlaybackService.isRunning
-                if (!isServiceAlive && !inFg && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    Log.w(TAG, "ResumeFallback attempt #$attempts: Service is not running and app is in background on SDK ${Build.VERSION.SDK_INT}. Cannot safely resume without FGS launch violation. Aborting fallback.")
-                    setResumeOnFocusGain(false, "Service dead in background on Android 12+")
-                    break
-                }
-
-                if (resumeOnFocusGain && !isCallActive() && currentAudioMode == AudioManager.MODE_NORMAL) {
-                    val granted = requestAudioFocus(forceRebuild = true)
-                    if (granted) {
-                        Log.d(TAG, "ResumeFallback successfully acquired or queued AudioFocus on attempt #$attempts after 2 consecutive stopped ticks. Auto-resuming via playInternal(requestFocus=false).")
-                        setResumeOnFocusGain(false, "ResumeFallback focus acquired/queued")
-                        if (!_isPlaying.value) {
-                            runCatching {
-                                playInternal(requestFocus = false, reason = "ResumeFallback Focus Granted")
-                            }.onFailure { e ->
-                                Log.e(TAG, "Error auto-resuming playback in ResumeFallback: ${e.message}", e)
-                            }
-                        }
-                        break
-                    } else {
-                        Log.d(TAG, "ResumeFallback requestAudioFocus returned 0 (denied) on attempt #$attempts while external media is stopped. Keeping resumeOnFocusGain=true and leaving playback safely paused without killing process. Retrying on next tick...")
-                    }
-                }
-            }
-        }
-    }
-
-    private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
-        runOnMainThread {
-            runCatching {
-                val audioMode = audioManager?.mode ?: AudioManager.MODE_NORMAL
-                val inCall = isCallActive()
-                val wasPlaying = _isPlaying.value ||
-                        isPlayerActive(currentPlayer) ||
-                        (isCrossfading && isPlayerActive(nextPlayer)) ||
-                        currentPlayer.playWhenReady ||
-                        nextPlayer.playWhenReady ||
-                        playerA.isPlaying ||
-                        playerB.isPlaying
-
-                Log.d(TAG, "OnAudioFocusChangeListener focusChange=$focusChange (wasPlaying=$wasPlaying, isCallActive=$inCall, audioMode=$audioMode)")
-                when (focusChange) {
-                    AudioManager.AUDIOFOCUS_LOSS,
-                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
-                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
-                        // 1. Unconditionally stop audio rendering on all players immediately
-                        Log.d(TAG, "Audio focus lost ($focusChange). Pausing all players immediately.")
-                        pauseAllPlayersInternal()
-                        updateIsPlayingState()
-                        saveCurrentPlaybackState()
-
-                        // 2. Classify interruption: Call vs Video/Media
-                        if (inCall || audioMode != AudioManager.MODE_NORMAL) {
-                            // Phone call interruption: pause and stay PAUSED after call
-                            setResumeOnFocusGain(false, "Phone call active on focus loss (audioMode=$audioMode, isCallActive=true)")
-                            abandonAudioFocus()
-                        } else {
-                            // Video / Movie / Media playback interruption (Instagram, YouTube, Chrome, Aparat, etc.)
-                            if (wasPlaying) {
-                                setResumeOnFocusGain(true, "Video/Media interruption while playing (focusChange=$focusChange, audioMode=$audioMode)")
-                                startResumeFallback()
-                            } else {
-                                setResumeOnFocusGain(false, "Video/Media interruption but was not playing (focusChange=$focusChange, audioMode=$audioMode)")
-                            }
-                        }
-                    }
-
-                    AudioManager.AUDIOFOCUS_GAIN -> {
-                        setPlayerVolume(currentPlayer, 1.0f)
-                        if (isCrossfading) {
-                            setPlayerVolume(nextPlayer, 1.0f)
-                        }
-                        if (resumeOnFocusGain && !isCallActive() && audioMode == AudioManager.MODE_NORMAL) {
-                            Log.d(TAG, "AUDIOFOCUS_GAIN received. Auto-resuming video/media playback.")
-                            setResumeOnFocusGain(false, "AUDIOFOCUS_GAIN received")
-                            if (!_isPlaying.value) {
-                                playInternal(requestFocus = false, reason = "AUDIOFOCUS_GAIN auto-resume")
-                            }
-                        }
-                    }
-                }
-            }.onFailure { e ->
-                Log.e(TAG, "Error handling audio focus change ($focusChange): ${e.message}", e)
-            }
-        }
-    }
-
-    fun requestAudioFocus(forceRebuild: Boolean = false): Boolean {
-        if (audioManager == null) return true
-        return try {
-            val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                if (forceRebuild && audioFocusRequest != null) {
-                    try {
-                        audioManager.abandonAudioFocusRequest(audioFocusRequest!!)
-                    } catch (_: Exception) {}
-                    audioFocusRequest = null
-                }
-                if (audioFocusRequest == null) {
-                    val focusAttributes = AudioAttributes.Builder()
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .build()
-                    audioFocusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                        .setAudioAttributes(focusAttributes)
-                        .setWillPauseWhenDucked(true)
-                        .setAcceptsDelayedFocusGain(true)
-                        .setOnAudioFocusChangeListener(audioFocusChangeListener, mainHandler)
-                        .build()
-                }
-                audioManager.requestAudioFocus(audioFocusRequest!!)
-            } else {
-                @Suppress("DEPRECATION")
-                audioManager.requestAudioFocus(
-                    audioFocusChangeListener,
-                    AudioManager.STREAM_MUSIC,
-                    AudioManager.AUDIOFOCUS_GAIN
-                )
-            }
-            val granted = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-            val delayed = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && result == AudioManager.AUDIOFOCUS_REQUEST_DELAYED
-            Log.d(TAG, "requestAudioFocus result=$result (granted=$granted, delayed=$delayed, forceRebuild=$forceRebuild)")
-            granted || delayed
-        } catch (e: Exception) {
-            Log.e(TAG, "Error in requestAudioFocus: ${e.message}", e)
-            false
-        }
-    }
-
-    fun abandonAudioFocus() {
-        if (audioManager == null) return
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                audioFocusRequest?.let {
-                    audioManager.abandonAudioFocusRequest(it)
-                }
-                audioFocusRequest = null
-            } else {
-                @Suppress("DEPRECATION")
-                audioManager.abandonAudioFocus(audioFocusChangeListener)
-            }
-            Log.d(TAG, "abandonAudioFocus executed cleanly")
-        } catch (e: Exception) {
-            Log.e(TAG, "Error abandoning audio focus: ${e.message}", e)
-            audioFocusRequest = null
-        }
-    }
-
-    private fun registerTelephonyAndNoisyReceivers() {
-        becomingNoisyReceiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context?, intent: Intent?) {
-                if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
-                    runOnMainThread {
-                        Log.d(TAG, "Audio becoming noisy - pausing playback")
-                        setResumeOnFocusGain(false, "Audio becoming noisy")
-                        pause()
-                    }
-                }
-            }
-        }
-        try {
-            val noisyFilter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
-            ContextCompat.registerReceiver(
-                context,
-                becomingNoisyReceiver!!,
-                noisyFilter,
-                ContextCompat.RECEIVER_NOT_EXPORTED
-            )
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to register becoming noisy receiver", e)
-        }
-
-        val hasPhoneStatePermission = ContextCompat.checkSelfPermission(
-            context,
-            android.Manifest.permission.READ_PHONE_STATE
-        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-
-        if (hasPhoneStatePermission && telephonyManager != null) {
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    val callback = object : TelephonyCallback(), TelephonyCallback.CallStateListener {
-                        override fun onCallStateChanged(state: Int) {
-                            handleCallStateChange(state)
-                        }
-                    }
-                    telephonyCallback = callback
-                    telephonyManager.registerTelephonyCallback(context.mainExecutor, callback)
-                } else {
-                    @Suppress("DEPRECATION")
-                    val listener = object : PhoneStateListener() {
-                        @Deprecated("Deprecated in Java")
-                        override fun onCallStateChanged(state: Int, phoneNumber: String?) {
-                            handleCallStateChange(state)
-                        }
-                    }
-                    telephonyCallback = listener
-                    @Suppress("DEPRECATION")
-                    telephonyManager.listen(listener, PhoneStateListener.LISTEN_CALL_STATE)
-                }
-            } catch (e: Throwable) {
-                Log.d(TAG, "Telephony manager call state listener registration skipped: ${e.message}")
-            }
-        } else {
-            Log.d(TAG, "Telephony manager call state listener skipped (no READ_PHONE_STATE permission or telephony manager unavailable). Relying on AudioFocus for call state changes.")
-        }
-    }
-
-    private fun handleCallStateChange(state: Int) {
-        runOnMainThread {
-            val audioMode = audioManager?.mode ?: AudioManager.MODE_NORMAL
-            val inCall = isCallActive()
-            Log.d(TAG, "handleCallStateChange state=$state (isCallActive=$inCall, audioMode=$audioMode)")
-            when (state) {
-                TelephonyManager.CALL_STATE_RINGING,
-                TelephonyManager.CALL_STATE_OFFHOOK -> {
-                    setResumeOnFocusGain(false, "handleCallStateChange (state=$state)")
-                    pauseAllPlayersInternal()
-                    updateIsPlayingState()
-                    saveCurrentPlaybackState()
-                    abandonAudioFocus()
-                }
-
-                TelephonyManager.CALL_STATE_IDLE -> {
-                    setResumeOnFocusGain(false, "handleCallStateChange (state=IDLE)")
-                }
-            }
-        }
-    }
-
-    private fun isPlayerActive(player: ExoPlayer): Boolean {
-        val state = player.playbackState
-        return player.playWhenReady && state != Player.STATE_ENDED && state != Player.STATE_IDLE
-    }
-
-    private fun updateIsPlayingState() {
-        runOnMainThread {
-            val playing = isPlayerActive(currentPlayer) || (isCrossfading && isPlayerActive(nextPlayer))
-            if (_isPlaying.value != playing) {
-                _isPlaying.value = playing
-            }
-        }
-    }
-
-    init {
-        registerTelephonyAndNoisyReceivers()
-        CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
-            getSettingsUseCase().collect { settings ->
-                val prev = isAlbumArtworkEnabled
-                isAlbumArtworkEnabled = settings.isAlbumArtworkEnabled
-                if (prev != isAlbumArtworkEnabled) {
-                    runOnMainThread {
-                        val count = exoPlayer.mediaItemCount
-                        if (count > 0) {
-                            val currentItems = (0 until count).map { exoPlayer.getMediaItemAt(it) }
-                            val newItems = currentItems.map { item ->
-                                val id = item.mediaId
-                                val song = activeQueue.find { it.id == id }
-                                    ?: _allSongs.value.find { it.id == id }
-                                song?.toMediaItem(artworkCache[song.id]) ?: item
-                            }
-                            val idx = exoPlayer.currentMediaItemIndex
-                            val pos = exoPlayer.currentPosition
-                            exoPlayer.setMediaItems(newItems.toMutableList(), idx, pos)
-                            exoPlayer.prepare()
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private inline fun runOnMainThread(crossinline action: () -> Unit) {
-        if (Looper.myLooper() == Looper.getMainLooper()) {
-            action()
-        } else {
-            mainHandler.post { action() }
-        }
-    }
+    private val editedSongsCache = mutableMapOf<String, SongUiModel>()
 
     private val _currentSong = MutableStateFlow<SongUiModel?>(null)
     override val currentSong: StateFlow<SongUiModel?> = _currentSong.asStateFlow()
@@ -584,7 +99,40 @@ class PlayerManager @Inject constructor(
     private val _queue = MutableStateFlow<List<SongUiModel>>(emptyList())
     override val queue: StateFlow<List<SongUiModel>> = _queue.asStateFlow()
 
+    private val _allSongs = MutableStateFlow<List<SongUiModel>>(emptyList())
+    val allSongs: StateFlow<List<SongUiModel>> = _allSongs.asStateFlow()
+
     private var activeQueue: List<SongUiModel> = emptyList()
+
+    val volume: StateFlow<Float> = crossfadeCoordinator.volume
+    val exoPlayer: CrossfadeForwardingPlayer = crossfadeCoordinator.exoPlayer
+
+    fun setVolume(vol: Float) {
+        crossfadeCoordinator.setVolume(vol)
+    }
+
+    private fun pauseAllPlayersInternal() {
+        crossfadeCoordinator.pauseAllPlayersInternal()
+    }
+
+    private fun updateIsPlayingState() {
+        runOnMainThread {
+            val playing = crossfadeCoordinator.isPlayerActive(crossfadeCoordinator.currentPlayer) ||
+                    (crossfadeCoordinator.isCrossfading && crossfadeCoordinator.isPlayerActive(crossfadeCoordinator.nextPlayer))
+            if (_isPlaying.value != playing) {
+                _isPlaying.value = playing
+            }
+        }
+    }
+
+    private inline fun runOnMainThread(crossinline action: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            action()
+        } else {
+            mainHandler.post { action() }
+        }
+    }
+
     val hasNext: Boolean
         get() {
             if (Looper.myLooper() == Looper.getMainLooper()) {
@@ -597,12 +145,13 @@ class PlayerManager @Inject constructor(
             val songs = if (activeQueue.isNotEmpty()) activeQueue else _allSongs.value
             val current = _currentSong.value ?: return false
             val index = songs.indexOfFirst { it.id == current.id }
-            if (currentPlayer.repeatMode == Player.REPEAT_MODE_ALL || currentPlayer.repeatMode == Player.REPEAT_MODE_ONE) {
+            if (crossfadeCoordinator.currentPlayer.repeatMode == Player.REPEAT_MODE_ALL || crossfadeCoordinator.currentPlayer.repeatMode == Player.REPEAT_MODE_ONE) {
                 return songs.isNotEmpty()
             }
             if (_isShuffleEnabled.value && songs.size > 1) return true
             return index != -1 && index < songs.size - 1
         }
+
     val hasPrevious: Boolean
         get() {
             if (Looper.myLooper() == Looper.getMainLooper()) {
@@ -615,73 +164,86 @@ class PlayerManager @Inject constructor(
             val songs = if (activeQueue.isNotEmpty()) activeQueue else _allSongs.value
             val current = _currentSong.value ?: return false
             val index = songs.indexOfFirst { it.id == current.id }
-            if (currentPlayer.repeatMode == Player.REPEAT_MODE_ALL || currentPlayer.repeatMode == Player.REPEAT_MODE_ONE) {
+            if (crossfadeCoordinator.currentPlayer.repeatMode == Player.REPEAT_MODE_ALL || crossfadeCoordinator.currentPlayer.repeatMode == Player.REPEAT_MODE_ONE) {
                 return songs.isNotEmpty()
             }
             if (_isShuffleEnabled.value && songs.size > 1) return true
             return index > 0
         }
 
-    private val editedSongsCache = mutableMapOf<String, SongUiModel>()
-    private val artworkScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-    private val playerScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
-    private var isRestoredOnStartup = false
-    private var restoredPositionMs: Long = 0L
-    private var isQueuePreparedForRestoredSong = false
-    private var artworkJob: Job? = null
-    private var queueJob: Job? = null
-    private var isSettingQueue = false
-
     fun saveCurrentPlaybackState() {
         runOnMainThread {
             val song = _currentSong.value ?: return@runOnMainThread
-            val positionMs = runCatching { currentPlayer.currentPosition }.getOrDefault(0L).coerceAtLeast(0L)
+            val positionMs = runCatching { crossfadeCoordinator.currentPlayer.currentPosition }.getOrDefault(0L).coerceAtLeast(0L)
             val isPlayingState = _isPlaying.value
             val isShuffleState = _isShuffleEnabled.value || runCatching { exoPlayer.shuffleModeEnabled }.getOrDefault(false)
-            val songIdLong = song.id.toLongOrNull() ?: -1L
-            val durMs = if (song.durationInMs > 0L) song.durationInMs else runCatching { currentPlayer.duration }.getOrDefault(0L)
             val hasNextState = hasNext
             val hasPreviousState = hasPrevious
 
-            playerScope.launch(Dispatchers.IO) {
-                songPreferencesRepository.saveLastPlayedSong(
-                    LastPlayedSongState(
-                        songId = song.id,
-                        title = song.title,
-                        artist = song.artist,
-                        uri = song.uri,
-                        duration = song.duration,
-                        durationInMs = song.durationInMs,
-                        positionMs = positionMs,
-                        album = song.album,
-                        albumId = song.albumId,
-                        albumArtUri = song.albumArtUri.orEmpty(),
-                        year = song.year,
-                        genre = song.genre
-                    )
-                )
-
-                runCatching {
-                    widgetMusicRepository.syncPlaybackState(
-                        songId = songIdLong,
-                        title = song.title,
-                        artist = song.artist,
-                        album = song.album,
-                        albumArtUri = song.albumArtUri,
-                        isPlaying = isPlayingState,
-                        positionMs = positionMs,
-                        durationMs = if (durMs > 1L) durMs else 0L,
-                        isShuffle = isShuffleState,
-                        isFavorite = song.isFavorite,
-                        hasNext = hasNextState,
-                        hasPrevious = hasPreviousState
-                    )
-                }
-            }
+            stateSyncManager.saveCurrentPlaybackState(
+                song = song,
+                positionMs = positionMs,
+                isPlayingState = isPlayingState,
+                isShuffleState = isShuffleState,
+                hasNextState = hasNextState,
+                hasPreviousState = hasPreviousState
+            )
         }
     }
 
+    fun requestAudioFocus(forceRebuild: Boolean = false): Boolean {
+        return audioFocusManager.requestAudioFocus(forceRebuild)
+    }
+
+    fun abandonAudioFocus() {
+        audioFocusManager.abandonAudioFocus()
+    }
+
     init {
+        audioFocusManager.initialize(
+            onPauseAllPlayersInternal = { pauseAllPlayersInternal() },
+            onUpdateIsPlayingState = { updateIsPlayingState() },
+            onSaveCurrentPlaybackState = { saveCurrentPlaybackState() },
+            isPlayingSupplier = { _isPlaying.value },
+            isPlayerActiveSupplier = { player -> crossfadeCoordinator.isPlayerActive(player) },
+            currentPlayerSupplier = { crossfadeCoordinator.currentPlayer },
+            nextPlayerSupplier = { crossfadeCoordinator.nextPlayer },
+            isCrossfadingSupplier = { crossfadeCoordinator.isCrossfading },
+            onRestoreVolume = {
+                crossfadeCoordinator.setPlayerVolume(crossfadeCoordinator.currentPlayer, 1.0f)
+                if (crossfadeCoordinator.isCrossfading) {
+                    crossfadeCoordinator.setPlayerVolume(crossfadeCoordinator.nextPlayer, 1.0f)
+                }
+            },
+            onAutoResumePlayback = { reason -> playInternal(requestFocus = false, reason = reason) },
+            onPauseRequested = { pause() }
+        )
+
+        CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+            getSettingsUseCase().collect { settings ->
+                val prev = isAlbumArtworkEnabled
+                isAlbumArtworkEnabled = settings.isAlbumArtworkEnabled
+                if (prev != isAlbumArtworkEnabled) {
+                    runOnMainThread {
+                        val count = exoPlayer.mediaItemCount
+                        if (count > 0) {
+                            val currentItems = (0 until count).map { exoPlayer.getMediaItemAt(it) }
+                            val newItems = currentItems.map { item ->
+                                val id = item.mediaId
+                                val song = activeQueue.find { it.id == id }
+                                    ?: _allSongs.value.find { it.id == id }
+                                song?.toMediaItem(isAlbumArtworkEnabled = isAlbumArtworkEnabled, artworkBytes = artworkManager.artworkCache[song.id]) ?: item
+                            }
+                            val idx = exoPlayer.currentMediaItemIndex
+                            val pos = exoPlayer.currentPosition
+                            exoPlayer.setMediaItems(newItems.toMutableList(), idx, pos)
+                            exoPlayer.prepare()
+                        }
+                    }
+                }
+            }
+        }
+
         playerScope.launch(Dispatchers.IO) {
             runCatching {
                 musicRepository.syncWithDevice()
@@ -689,9 +251,7 @@ class PlayerManager @Inject constructor(
         }
 
         playerScope.launch {
-            val savedState = withContext(Dispatchers.IO) {
-                songPreferencesRepository.getLastPlayedSong()
-            }
+            val savedState = stateSyncManager.getLastPlayedSong()
             if (savedState != null && _currentSong.value == null) {
                 val restoredSong = SongUiModel(
                     id = savedState.songId,
@@ -732,7 +292,7 @@ class PlayerManager @Inject constructor(
                 if (song != null) {
                     saveCurrentPlaybackState()
                 } else {
-                    songPreferencesRepository.clearLastPlayedSongId()
+                    stateSyncManager.clearLastPlayedSongId()
                 }
             }
         }
@@ -745,22 +305,22 @@ class PlayerManager @Inject constructor(
                     playerB.playbackParameters = params
                     playerA.skipSilenceEnabled = settings.skipSilenceEnabled
                     playerB.skipSilenceEnabled = settings.skipSilenceEnabled
-                    currentReplayGainMode = settings.replayGainMode
-                    setPlayerVolume(
-                        currentPlayer,
-                        if (isPlaying.value) 1.0f else currentPlayer.volume
+                    crossfadeCoordinator.currentReplayGainMode = settings.replayGainMode
+                    crossfadeCoordinator.setPlayerVolume(
+                        crossfadeCoordinator.currentPlayer,
+                        if (isPlaying.value) 1.0f else crossfadeCoordinator.currentPlayer.volume
                     )
-                    if (isCrossfading) {
-                        setPlayerVolume(nextPlayer, 1.0f)
+                    if (crossfadeCoordinator.isCrossfading) {
+                        crossfadeCoordinator.setPlayerVolume(crossfadeCoordinator.nextPlayer, 1.0f)
                     }
 
-                    val changed = crossfadeDurationSeconds != settings.crossfadeDurationSeconds
-                    crossfadeDurationSeconds = settings.crossfadeDurationSeconds
+                    val changed = crossfadeCoordinator.crossfadeDurationSeconds != settings.crossfadeDurationSeconds
+                    crossfadeCoordinator.crossfadeDurationSeconds = settings.crossfadeDurationSeconds
                     if (changed) {
-                        if (isPlaying.value && crossfadeDurationSeconds > 0) {
+                        if (isPlaying.value && crossfadeCoordinator.crossfadeDurationSeconds > 0) {
                             startCrossfadeVolumeMonitor()
-                        } else if (crossfadeDurationSeconds == 0) {
-                            cancelCrossfade()
+                        } else if (crossfadeCoordinator.crossfadeDurationSeconds == 0) {
+                            crossfadeCoordinator.cancelCrossfade { updateIsPlayingState() }
                         }
                     }
                 }
@@ -769,29 +329,28 @@ class PlayerManager @Inject constructor(
 
         playerScope.launch {
             isPlaying.collect { playing ->
-                if (playing && crossfadeDurationSeconds > 0) {
+                if (playing && crossfadeCoordinator.crossfadeDurationSeconds > 0) {
                     startCrossfadeVolumeMonitor()
                 } else if (!playing) {
-                    crossfadeJob?.cancel()
-                    if (!isCrossfading) {
+                    crossfadeCoordinator.cancelCrossfadeMonitorOnly()
+                    if (!crossfadeCoordinator.isCrossfading) {
                         runOnMainThread {
-                            setPlayerVolume(currentPlayer, 1.0f)
-                            setPlayerVolume(nextPlayer, 1.0f)
+                            crossfadeCoordinator.setPlayerVolume(crossfadeCoordinator.currentPlayer, 1.0f)
+                            crossfadeCoordinator.setPlayerVolume(crossfadeCoordinator.nextPlayer, 1.0f)
                         }
                     }
                 }
             }
         }
 
-        val sleepTimerFilter =
-            IntentFilter(SleepTimerWorker.ACTION_STOP_SLEEP_TIMER_PLAYBACK)
+        val sleepTimerFilter = IntentFilter(SleepTimerWorker.ACTION_STOP_SLEEP_TIMER_PLAYBACK)
         val sleepTimerReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent?.action == SleepTimerWorker.ACTION_STOP_SLEEP_TIMER_PLAYBACK) {
                     runOnMainThread {
                         if (exoPlayer.isPlaying) {
-                            currentPlayer.pause()
-                            if (isCrossfading) nextPlayer.pause()
+                            crossfadeCoordinator.currentPlayer.pause()
+                            if (crossfadeCoordinator.isCrossfading) crossfadeCoordinator.nextPlayer.pause()
                         }
                     }
                 }
@@ -804,28 +363,26 @@ class PlayerManager @Inject constructor(
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
 
-        var lastRecordedId: String? = null
-
         exoPlayer.addListener(object : Player.Listener {
-            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+            override fun onPlayerError(error: PlaybackException) {
                 Log.e(TAG, "ExoPlayer playback error caught cleanly: ${error.message}", error)
                 runOnMainThread {
                     _isPlaying.value = false
                     runCatching {
-                        currentPlayer.prepare()
+                        crossfadeCoordinator.currentPlayer.prepare()
                     }
                 }
             }
 
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
-                attachAudioFxSession(audioSessionId)
+                audioFxHelper.attachAudioFxSession(audioSessionId)
             }
 
             override fun onIsPlayingChanged(isPlayingState: Boolean) {
                 updateIsPlayingState()
                 saveCurrentPlaybackState()
                 if (isPlayingState) {
-                    attachAudioFxSession(exoPlayer.audioSessionId)
+                    audioFxHelper.attachAudioFxSession(exoPlayer.audioSessionId)
                     _currentSong.value?.let { song ->
                         if (lastRecordedId != song.id) {
                             lastRecordedId = song.id
@@ -840,8 +397,8 @@ class PlayerManager @Inject constructor(
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                if (isSettingQueue || isCrossfading) return
-                attachAudioFxSession(exoPlayer.audioSessionId)
+                if (isSettingQueue || crossfadeCoordinator.isCrossfading) return
+                audioFxHelper.attachAudioFxSession(exoPlayer.audioSessionId)
                 val currentIndex = exoPlayer.currentMediaItemIndex
                 if (currentIndex in activeQueue.indices) {
                     val song = activeQueue[currentIndex]
@@ -870,7 +427,7 @@ class PlayerManager @Inject constructor(
             override fun onPlaybackStateChanged(playbackState: Int) {
                 updateIsPlayingState()
                 saveCurrentPlaybackState()
-                if (playbackState == Player.STATE_ENDED && !isCrossfading) {
+                if (playbackState == Player.STATE_ENDED && !crossfadeCoordinator.isCrossfading) {
                     checkAndPlayNextOrStop()
                 }
             }
@@ -918,183 +475,32 @@ class PlayerManager @Inject constructor(
         }
     }
 
-    private fun cancelCrossfade() {
-        crossfadeRampJob?.cancel()
-        crossfadeRampJob = null
-        if (isCrossfading) {
-            isCrossfading = false
-            runOnMainThread {
-                nextPlayer.pause()
-                nextPlayer.clearMediaItems()
-                setPlayerVolume(nextPlayer, 1.0f)
-                setPlayerVolume(currentPlayer, 1.0f)
-                updateIsPlayingState()
-            }
-        } else {
-            runOnMainThread {
-                setPlayerVolume(currentPlayer, 1.0f)
-                setPlayerVolume(nextPlayer, 1.0f)
-                updateIsPlayingState()
-            }
-        }
-    }
-
-    private fun getNextTrackIndex(): Int {
-        if (activeQueue.isEmpty()) return -1
-        if (currentPlayer.repeatMode == Player.REPEAT_MODE_ONE) {
-            return currentPlayer.currentMediaItemIndex
-        }
-        val nextIdx = currentPlayer.nextMediaItemIndex
-        return if (nextIdx != C.INDEX_UNSET && nextIdx in activeQueue.indices) {
-            nextIdx
-        } else {
-            -1
-        }
-    }
-
     private fun startCrossfadeVolumeMonitor() {
-        crossfadeJob?.cancel()
-        if (crossfadeDurationSeconds <= 0) {
-            cancelCrossfade()
-            return
-        }
-        crossfadeJob = playerScope.launch {
-            while (isPlaying.value && crossfadeDurationSeconds > 0) {
-                runOnMainThread {
-                    if (currentPlayer.isPlaying && !isCrossfading) {
-                        val durationMs = currentPlayer.duration
-                        val positionMs = currentPlayer.currentPosition
-                        val crossfadeDurationMs = crossfadeDurationSeconds * 1000L
-
-                        if (durationMs > 0L && crossfadeDurationMs > 0L) {
-                            val remainingMs = durationMs - positionMs
-                            val effectiveCrossfadeMs = minOf(crossfadeDurationMs, durationMs / 2)
-
-                            if (remainingMs in 1..effectiveCrossfadeMs) {
-                                val nextIndex = getNextTrackIndex()
-                                if (nextIndex != -1 && nextIndex in activeQueue.indices) {
-                                    triggerCrossfade(nextIndex, effectiveCrossfadeMs)
-                                }
-                            }
-                        }
-                    }
-                }
-                delay(CROSSFADE_MONITOR_DELAY_MS.milliseconds)
-            }
-        }
-    }
-
-    private fun triggerCrossfade(nextIndex: Int, fadeDurationMs: Long) {
-        if (isCrossfading) return
-        val nextSong = activeQueue.getOrNull(nextIndex) ?: return
-        isCrossfading = true
-
-        val mediaItems = activeQueue.map { song ->
-            val artBytes = artworkCache[song.id]
-            song.toMediaItem(artBytes)
-        }
-
-        runOnMainThread {
-            requestAudioFocus()
-            setPlayerVolume(nextPlayer, 0.0f)
-            nextPlayer.setMediaItems(mediaItems, nextIndex, 0L)
-            nextPlayer.prepare()
-            nextPlayer.play()
-            startPlaybackService()
-
-            val fadingOutPlayer = currentPlayer
-            currentPlayer = nextPlayer
-            nextPlayer = fadingOutPlayer
-
-            exoPlayer.setDelegate(currentPlayer)
-
-            _currentSong.value = nextSong
-            updateIsPlayingState()
-            loadArtworkForIndex(nextIndex)
-
-            attachCurrentPlayerAudioFxSession()
-
-            crossfadeRampJob?.cancel()
-            crossfadeRampJob = playerScope.launch {
-                val startTime = System.currentTimeMillis()
-                while (isCrossfading) {
-                    val elapsed = System.currentTimeMillis() - startTime
-                    val progress = (elapsed.toFloat() / fadeDurationMs.toFloat()).coerceIn(0f, 1f)
-
-                    runOnMainThread {
-                        setPlayerVolume(fadingOutPlayer, 1.0f - progress)
-                        setPlayerVolume(currentPlayer, progress)
-                        updateIsPlayingState()
-                    }
-
-                    if (progress >= 1.0f) break
-                    delay(CROSSFADE_RAMP_INTERVAL_MS.milliseconds)
-                }
-
-                runOnMainThread {
-                    if (isCrossfading) {
-                        completeCrossfadeTransition(fadingOutPlayer)
-                    }
-                }
-            }
-        }
-    }
-
-    private fun completeCrossfadeTransition(fadingOutPlayer: ExoPlayer) {
-        setPlayerVolume(fadingOutPlayer, 0.0f)
-        fadingOutPlayer.pause()
-        fadingOutPlayer.clearMediaItems()
-        setPlayerVolume(fadingOutPlayer, 1.0f)
-
-        setPlayerVolume(currentPlayer, 1.0f)
-        isCrossfading = false
-
-        updateIsPlayingState()
-
-        attachCurrentPlayerAudioFxSession()
-    }
-
-    private val artworkCache = mutableMapOf<String, ByteArray>()
-
-    private fun loadArtworkBytes(song: SongUiModel): ByteArray? {
-        artworkCache[song.id]?.let { return it }
-
-        return runCatching {
-            val retriever = MediaMetadataRetriever()
-            try {
-                retriever.setDataSource(context, song.uri.toUri())
-                retriever.embeddedPicture
-            } finally {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    retriever.close()
-                } else {
-                    retriever.release()
-                }
-            }
-        }.getOrNull()?.also { bytes ->
-            artworkCache[song.id] = bytes
-        }
+        crossfadeCoordinator.startCrossfadeVolumeMonitor(
+            isPlayingSupplier = { isPlaying.value },
+            activeQueueSupplier = { activeQueue },
+            artworkCacheSupplier = { artworkManager.artworkCache },
+            isAlbumArtworkEnabledSupplier = { isAlbumArtworkEnabled },
+            requestAudioFocus = { requestAudioFocus() },
+            startPlaybackService = { startPlaybackService() },
+            onCurrentSongChanged = { nextSong -> _currentSong.value = nextSong },
+            onUpdateIsPlayingState = { updateIsPlayingState() },
+            loadArtworkForIndex = { index -> loadArtworkForIndex(index) },
+            attachCurrentPlayerAudioFxSession = { audioFxHelper.attachCurrentPlayerAudioFxSession(crossfadeCoordinator.currentPlayer) },
+        )
     }
 
     private fun loadArtworkForIndex(index: Int) {
-        artworkJob?.cancel()
-        val song = activeQueue.getOrNull(index) ?: return
-        if (artworkCache.containsKey(song.id)) return
-        artworkJob = artworkScope.launch {
-            val artBytes = loadArtworkBytes(song)
-            if (artBytes != null) {
-                val updatedMediaItem = song.toMediaItem(artBytes)
-                withContext(Dispatchers.Main) {
-                    if (activeQueue.getOrNull(index) == song && exoPlayer.currentMediaItemIndex == index) {
-                        exoPlayer.replaceMediaItem(index, updatedMediaItem)
-                    }
-                }
+        artworkManager.loadArtworkForIndex(
+            index = index,
+            activeQueue = activeQueue,
+            isAlbumArtworkEnabled = isAlbumArtworkEnabled,
+            currentMediaItemIndexSupplier = { exoPlayer.currentMediaItemIndex },
+            onArtworkLoaded = { idx, updatedMediaItem ->
+                exoPlayer.replaceMediaItem(idx, updatedMediaItem)
             }
-        }
+        )
     }
-
-    private val _allSongs = MutableStateFlow<List<SongUiModel>>(emptyList())
-    val allSongs: StateFlow<List<SongUiModel>> = _allSongs.asStateFlow()
 
     fun setSongs(songs: List<SongUiModel>) {
         val mergedSongs = songs.map { song -> editedSongsCache[song.id] ?: song }
@@ -1114,7 +520,7 @@ class PlayerManager @Inject constructor(
     }
 
     suspend fun getSavedLastPlayedSongId(): String? {
-        return songPreferencesRepository.getLastPlayedSongId()
+        return stateSyncManager.getLastPlayedSongId()
     }
 
     private fun attachRestoredQueueAndPreparePlayerIfNeeded() {
@@ -1130,14 +536,14 @@ class PlayerManager @Inject constructor(
         activeQueue = targetQueue
         _queue.value = targetQueue
         val mediaItems = targetQueue.map { song ->
-            val artBytes = artworkCache[song.id]
-            song.toMediaItem(artBytes)
+            val artBytes = artworkManager.artworkCache[song.id]
+            song.toMediaItem(isAlbumArtworkEnabled = isAlbumArtworkEnabled, artworkBytes = artBytes)
         }
         val pos = restoredPositionMs
         runOnMainThread {
-            if (currentPlayer.currentMediaItem == null) {
-                currentPlayer.setMediaItems(mediaItems, startIndex, pos)
-                currentPlayer.prepare()
+            if (crossfadeCoordinator.currentPlayer.currentMediaItem == null) {
+                crossfadeCoordinator.currentPlayer.setMediaItems(mediaItems, startIndex, pos)
+                crossfadeCoordinator.currentPlayer.prepare()
                 loadArtworkForIndex(startIndex)
             }
         }
@@ -1158,20 +564,19 @@ class PlayerManager @Inject constructor(
 
     suspend fun stopPlayback() {
         queueJob?.cancel()
-        artworkJob?.cancel()
-        cancelCrossfade()
-        crossfadeJob?.cancel()
+        artworkManager.cancelArtworkLoading()
+        crossfadeCoordinator.cancelCrossfade { updateIsPlayingState() }
+        crossfadeCoordinator.stopCoordinator()
         withContext(Dispatchers.Main) {
-            setResumeOnFocusGain(false, "stopPlayback")
+            audioFocusManager.setResumeOnFocusGain(false, "stopPlayback")
             abandonAudioFocus()
-            equalizerAudioFxManager.releaseEffects()
-            soundEffectAudioFxManager.releaseEffects()
+            audioFxHelper.releaseEffects()
             playerA.stop()
             playerA.clearMediaItems()
-            setPlayerVolume(playerA, 1.0f)
+            crossfadeCoordinator.setPlayerVolume(playerA, 1.0f)
             playerB.stop()
             playerB.clearMediaItems()
-            setPlayerVolume(playerB, 1.0f)
+            crossfadeCoordinator.setPlayerVolume(playerB, 1.0f)
             _currentSong.value = null
             _isPlaying.value = false
             activeQueue = emptyList()
@@ -1183,11 +588,9 @@ class PlayerManager @Inject constructor(
         if (result is DeleteResult.Success) {
             val targetIdStr = songId.toString()
 
-            // 1. Clear artwork and edit memory caches
-            artworkCache.remove(targetIdStr)
+            artworkManager.removeCache(targetIdStr)
             editedSongsCache.remove(targetIdStr)
 
-            // 2. Remove from active queue and all songs list
             val updatedQueue =
                 activeQueue.filter { it.id.toLongOrNull() != songId && it.id != targetIdStr }
             activeQueue = updatedQueue
@@ -1196,13 +599,11 @@ class PlayerManager @Inject constructor(
             _allSongs.value =
                 _allSongs.value.filter { it.id.toLongOrNull() != songId && it.id != targetIdStr }
 
-            // 3. Handle player state, active queue edge cases, and ExoPlayer items on main thread
             runOnMainThread {
                 val current = _currentSong.value
                 val isCurrentSongDeleted =
                     current?.id?.toLongOrNull() == songId || current?.id == targetIdStr
 
-                // Find index of deleted song in ExoPlayer media items by mediaId
                 val count = exoPlayer.mediaItemCount
                 var deletedIndex = -1
                 for (i in 0 until count) {
@@ -1235,8 +636,8 @@ class PlayerManager @Inject constructor(
     override fun playNext() {
         runOnMainThread {
             if (!hasNext) return@runOnMainThread
-            setResumeOnFocusGain(false, "playNext")
-            cancelCrossfade()
+            audioFocusManager.setResumeOnFocusGain(false, "playNext")
+            crossfadeCoordinator.cancelCrossfade { updateIsPlayingState() }
             if (exoPlayer.hasNextMediaItem()) {
                 if (!requestAudioFocus()) return@runOnMainThread
                 exoPlayer.seekToNextMediaItem()
@@ -1252,12 +653,12 @@ class PlayerManager @Inject constructor(
                         activeQueue = songs
                         _queue.value = songs
                         val mediaItems =
-                            songs.map { artworkCache[it.id].let { art -> it.toMediaItem(art) } }
+                            songs.map { song -> artworkManager.artworkCache[song.id].let { art -> song.toMediaItem(isAlbumArtworkEnabled = isAlbumArtworkEnabled, artworkBytes = art) } }
                         _currentSong.value = nextSong
-                        currentPlayer.setMediaItems(mediaItems, nextIndex, 0L)
-                        currentPlayer.prepare()
+                        crossfadeCoordinator.currentPlayer.setMediaItems(mediaItems, nextIndex, 0L)
+                        crossfadeCoordinator.currentPlayer.prepare()
                         if (!requestAudioFocus()) return@runOnMainThread
-                        currentPlayer.play()
+                        crossfadeCoordinator.currentPlayer.play()
                         startPlaybackService()
                         loadArtworkForIndex(nextIndex)
                     }
@@ -1269,8 +670,8 @@ class PlayerManager @Inject constructor(
     override fun playPrevious() {
         runOnMainThread {
             if (!hasPrevious) return@runOnMainThread
-            setResumeOnFocusGain(false, "playPrevious")
-            cancelCrossfade()
+            audioFocusManager.setResumeOnFocusGain(false, "playPrevious")
+            crossfadeCoordinator.cancelCrossfade { updateIsPlayingState() }
             if (exoPlayer.hasPreviousMediaItem()) {
                 if (!requestAudioFocus()) return@runOnMainThread
                 exoPlayer.seekToPreviousMediaItem()
@@ -1286,12 +687,12 @@ class PlayerManager @Inject constructor(
                         activeQueue = songs
                         _queue.value = songs
                         val mediaItems =
-                            songs.map { artworkCache[it.id].let { art -> it.toMediaItem(art) } }
+                            songs.map { song -> artworkManager.artworkCache[song.id].let { art -> song.toMediaItem(isAlbumArtworkEnabled = isAlbumArtworkEnabled, artworkBytes = art) } }
                         _currentSong.value = prevSong
-                        currentPlayer.setMediaItems(mediaItems, prevIndex, 0L)
-                        currentPlayer.prepare()
+                        crossfadeCoordinator.currentPlayer.setMediaItems(mediaItems, prevIndex, 0L)
+                        crossfadeCoordinator.currentPlayer.prepare()
                         if (!requestAudioFocus()) return@runOnMainThread
-                        currentPlayer.play()
+                        crossfadeCoordinator.currentPlayer.play()
                         startPlaybackService()
                         loadArtworkForIndex(prevIndex)
                     }
@@ -1302,51 +703,14 @@ class PlayerManager @Inject constructor(
 
     override fun seekTo(positionMs: Long) {
         runOnMainThread {
-            cancelCrossfade()
-            currentPlayer.seekTo(positionMs)
+            crossfadeCoordinator.cancelCrossfade { updateIsPlayingState() }
+            crossfadeCoordinator.currentPlayer.seekTo(positionMs)
             saveCurrentPlaybackState()
         }
     }
 
     fun setSpeedAndPitch(speed: Float, pitch: Float) {
-        val safeSpeed = if (speed.isNaN() || speed <= 0f) DEFAULT_SPEED else speed.coerceIn(MIN_SPEED, MAX_SPEED)
-        val safePitch = if (pitch.isNaN() || pitch <= 0f) DEFAULT_SPEED else pitch.coerceIn(MIN_SPEED, MAX_SPEED)
-        runOnMainThread {
-            runCatching {
-                exoPlayer.playbackParameters = PlaybackParameters(safeSpeed, safePitch)
-                if (isCrossfading) {
-                    nextPlayer.playbackParameters = PlaybackParameters(safeSpeed, safePitch)
-                }
-                Log.d(
-                    TAG,
-                    "Successfully updated playback parameters: speed=$safeSpeed, pitch=$safePitch"
-                )
-            }.onFailure { e ->
-                Log.e(
-                    TAG,
-                    "Failed to update playback parameters: speed=$safeSpeed, pitch=$safePitch",
-                    e
-                )
-            }
-        }
-    }
-
-    fun setPlaybackParameters(speed: Float, pitch: Float) {
-        setSpeedAndPitch(speed, pitch)
-    }
-
-    private fun isAppInForeground(): Boolean {
-        return try {
-            val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager ?: return false
-            val appProcesses = activityManager.runningAppProcesses ?: return false
-            val packageName = context.packageName
-            appProcesses.any {
-                it.importance == android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND &&
-                        it.processName == packageName
-            }
-        } catch (_: Exception) {
-            false
-        }
+        crossfadeCoordinator.setSpeedAndPitch(speed, pitch)
     }
 
     private fun isForegroundStartNotAllowedException(e: Throwable): Boolean {
@@ -1358,6 +722,7 @@ class PlayerManager @Inject constructor(
             val message = current.message ?: ""
             if (message.contains("ForegroundServiceStartNotAllowedException", ignoreCase = true) ||
                 message.contains("startForegroundService", ignoreCase = true) ||
+                message.contains("mAllowStartForeground", ignoreCase = true) ||
                 message.contains("mAllowStartForeground", ignoreCase = true) ||
                 message.contains("Not allowed to start service", ignoreCase = true) ||
                 message.contains("foreground service", ignoreCase = true)
@@ -1375,7 +740,7 @@ class PlayerManager @Inject constructor(
             return
         }
 
-        val inForeground = isAppInForeground()
+        val inForeground = audioFocusManager.isAppInForeground()
         Log.d(TAG, "startPlaybackService called. isAppInForeground=$inForeground, SDK=${Build.VERSION.SDK_INT}")
 
         try {
@@ -1398,36 +763,9 @@ class PlayerManager @Inject constructor(
         }
     }
 
-    private fun SongUiModel.toMediaItem(artworkBytes: ByteArray? = null): MediaItem {
-        val artUri = if (isAlbumArtworkEnabled) uri.toUri() else null
-        val effectiveArtworkBytes = if (isAlbumArtworkEnabled) artworkBytes else null
-
-        return MediaItem.Builder()
-            .setUri(uri.toUri())
-            .setMediaId(id)
-            .setMediaMetadata(
-                MediaMetadata.Builder()
-                    .setTitle(title)
-                    .setArtist(artist)
-                    .setAlbumTitle(album)
-                    .apply {
-                        if (effectiveArtworkBytes != null) {
-                            setArtworkData(
-                                effectiveArtworkBytes,
-                                MediaMetadata.PICTURE_TYPE_FRONT_COVER
-                            )
-                        } else if (artUri != null) {
-                            setArtworkUri(artUri)
-                        }
-                    }
-                    .build()
-            )
-            .build()
-    }
-
     suspend fun setQueue(songs: List<SongUiModel>, startIndex: Int = 0) {
         queueJob?.cancel()
-        cancelCrossfade()
+        crossfadeCoordinator.cancelCrossfade { updateIsPlayingState() }
 
         val (processedQueue, isSameQueue) = withContext(Dispatchers.Default) {
             val mapped = songs.map { song -> editedSongsCache[song.id] ?: song }
@@ -1446,32 +784,32 @@ class PlayerManager @Inject constructor(
 
         val mediaItems = withContext(Dispatchers.Default) {
             processedQueue.map { song ->
-                val artBytes = artworkCache[song.id]
-                song.toMediaItem(artBytes)
+                val artBytes = artworkManager.artworkCache[song.id]
+                song.toMediaItem(isAlbumArtworkEnabled = isAlbumArtworkEnabled, artworkBytes = artBytes)
             }
         }
 
         withContext(Dispatchers.Main) {
-            setResumeOnFocusGain(false, "setQueue")
+            audioFocusManager.setResumeOnFocusGain(false, "setQueue")
             if (!requestAudioFocus()) {
                 Log.w(TAG, "Audio focus request denied in setQueue.")
                 return@withContext
             }
-            if (isSameQueue && currentPlayer.mediaItemCount > 0) {
+            if (isSameQueue && crossfadeCoordinator.currentPlayer.mediaItemCount > 0) {
                 try {
                     isSettingQueue = true
                     _currentSong.value = clickedSong
-                    currentPlayer.seekTo(startIndex, 0L)
-                    currentPlayer.play()
+                    crossfadeCoordinator.currentPlayer.seekTo(startIndex, 0L)
+                    crossfadeCoordinator.currentPlayer.play()
                 } finally {
                     isSettingQueue = false
                 }
             } else {
                 try {
                     isSettingQueue = true
-                    currentPlayer.setMediaItems(mediaItems, startIndex, 0L)
-                    currentPlayer.prepare()
-                    currentPlayer.play()
+                    crossfadeCoordinator.currentPlayer.setMediaItems(mediaItems, startIndex, 0L)
+                    crossfadeCoordinator.currentPlayer.prepare()
+                    crossfadeCoordinator.currentPlayer.play()
                     _currentSong.value = clickedSong
                 } finally {
                     isSettingQueue = false
@@ -1500,20 +838,20 @@ class PlayerManager @Inject constructor(
     }
 
     fun playSong(song: SongUiModel) {
-        cancelCrossfade()
+        crossfadeCoordinator.cancelCrossfade { updateIsPlayingState() }
         startPlaybackService()
         val finalSong = editedSongsCache[song.id] ?: song
         _currentSong.value = finalSong
         activeQueue = listOf(finalSong)
         _queue.value = listOf(finalSong)
 
-        val mediaItem = finalSong.toMediaItem()
+        val mediaItem = finalSong.toMediaItem(isAlbumArtworkEnabled = isAlbumArtworkEnabled)
         runOnMainThread {
-            setResumeOnFocusGain(false, "playSong")
+            audioFocusManager.setResumeOnFocusGain(false, "playSong")
             if (!requestAudioFocus()) return@runOnMainThread
-            currentPlayer.setMediaItem(mediaItem)
-            currentPlayer.prepare()
-            currentPlayer.play()
+            crossfadeCoordinator.currentPlayer.setMediaItem(mediaItem)
+            crossfadeCoordinator.currentPlayer.prepare()
+            crossfadeCoordinator.currentPlayer.play()
             saveCurrentPlaybackState()
         }
     }
@@ -1598,18 +936,18 @@ class PlayerManager @Inject constructor(
         }
 
         runOnMainThread {
-            val currentIndex = currentPlayer.currentMediaItemIndex
+            val currentIndex = crossfadeCoordinator.currentPlayer.currentMediaItemIndex
             if (currentIndex in activeQueue.indices) {
                 val activeSong = activeQueue[currentIndex]
                 if (activeSong.id.toLongOrNull() == songId || activeSong.id == targetIdStr) {
-                    val isPlayingNow = currentPlayer.isPlaying
-                    val currentPosition = currentPlayer.currentPosition
+                    val isPlayingNow = crossfadeCoordinator.currentPlayer.isPlaying
+                    val currentPosition = crossfadeCoordinator.currentPlayer.currentPosition
 
-                    val updatedMediaItem = activeSong.toMediaItem()
-                    currentPlayer.replaceMediaItem(currentIndex, updatedMediaItem)
-                    currentPlayer.seekTo(currentIndex, currentPosition)
+                    val updatedMediaItem = activeSong.toMediaItem(isAlbumArtworkEnabled = isAlbumArtworkEnabled)
+                    crossfadeCoordinator.currentPlayer.replaceMediaItem(currentIndex, updatedMediaItem)
+                    crossfadeCoordinator.currentPlayer.seekTo(currentIndex, currentPosition)
                     if (isPlayingNow) {
-                        currentPlayer.play()
+                        crossfadeCoordinator.currentPlayer.play()
                     }
                 }
             }
@@ -1618,7 +956,8 @@ class PlayerManager @Inject constructor(
 
     override fun togglePlayPause() {
         runOnMainThread {
-            val currentlyPlaying = isPlayerActive(currentPlayer) || (isCrossfading && isPlayerActive(nextPlayer))
+            val currentlyPlaying = crossfadeCoordinator.isPlayerActive(crossfadeCoordinator.currentPlayer) ||
+                    (crossfadeCoordinator.isCrossfading && crossfadeCoordinator.isPlayerActive(crossfadeCoordinator.nextPlayer))
             if (currentlyPlaying) {
                 pause()
             } else {
@@ -1632,32 +971,21 @@ class PlayerManager @Inject constructor(
     }
 
     fun checkResumeOnForeground() {
-        runOnMainThread {
-            val audioMode = audioManager?.mode ?: AudioManager.MODE_NORMAL
-            val inCall = isCallActive()
-            val externalPlaying = isExternalMediaPlaying()
-            Log.d(
-                TAG,
-                "checkResumeOnForeground called: resumeOnFocusGain=$resumeOnFocusGain, isCallActive=$inCall, audioMode=$audioMode, isExternalMediaPlaying=$externalPlaying"
-            )
-            if (resumeOnFocusGain && !inCall && audioMode == AudioManager.MODE_NORMAL && !externalPlaying) {
-                setResumeOnFocusGain(false, "App returned to foreground")
-                playInternal(requestFocus = true, reason = "App returned to foreground")
-            }
-        }
+        audioFocusManager.checkResumeOnForeground()
     }
 
     fun playInternal(requestFocus: Boolean = true, reason: String = "playInternal") {
         runOnMainThread {
-            val audioMode = audioManager?.mode ?: AudioManager.MODE_NORMAL
-            if (isCallActive() || audioMode != AudioManager.MODE_NORMAL) {
-                Log.w(TAG, "playInternal blocked: Phone call active or audioMode is not MODE_NORMAL (isCallActive=${isCallActive()}, audioMode=$audioMode).")
-                setResumeOnFocusGain(false, "Call active or non-normal audioMode during playInternal")
+            val audioMode = (context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager)?.mode ?: AudioManager.MODE_NORMAL
+            if (audioFocusManager.isCallActive() || audioMode != AudioManager.MODE_NORMAL) {
+                Log.w(TAG, "playInternal blocked: Phone call active or audioMode is not MODE_NORMAL (isCallActive=${audioFocusManager.isCallActive()}, audioMode=$audioMode).")
+                audioFocusManager.setResumeOnFocusGain(false, "Call active or non-normal audioMode during playInternal")
                 return@runOnMainThread
             }
 
-            setResumeOnFocusGain(false, reason)
-            val currentlyPlaying = isPlayerActive(currentPlayer) || (isCrossfading && isPlayerActive(nextPlayer))
+            audioFocusManager.setResumeOnFocusGain(false, reason)
+            val currentlyPlaying = crossfadeCoordinator.isPlayerActive(crossfadeCoordinator.currentPlayer) ||
+                    (crossfadeCoordinator.isCrossfading && crossfadeCoordinator.isPlayerActive(crossfadeCoordinator.nextPlayer))
             Log.d(TAG, "playInternal ($reason) starting. requestFocus=$requestFocus, currentlyPlaying=$currentlyPlaying, isServiceRunning=${MusicPlaybackService.isRunning}")
             if (!currentlyPlaying) {
                 if (requestFocus) {
@@ -1668,13 +996,13 @@ class PlayerManager @Inject constructor(
                 } else {
                     Log.d(TAG, "playInternal ($reason): Skipping requestAudioFocus gate for fallback auto-resume.")
                 }
-                val state = currentPlayer.playbackState
+                val state = crossfadeCoordinator.currentPlayer.playbackState
                 if (state == Player.STATE_ENDED) {
-                    val index = currentPlayer.currentMediaItemIndex.coerceAtLeast(0)
-                    currentPlayer.seekTo(index, 0L)
-                    currentPlayer.prepare()
-                    currentPlayer.play()
-                } else if (currentPlayer.currentMediaItem == null && (_currentSong.value != null || _allSongs.value.isNotEmpty())) {
+                    val index = crossfadeCoordinator.currentPlayer.currentMediaItemIndex.coerceAtLeast(0)
+                    crossfadeCoordinator.currentPlayer.seekTo(index, 0L)
+                    crossfadeCoordinator.currentPlayer.prepare()
+                    crossfadeCoordinator.currentPlayer.play()
+                } else if (crossfadeCoordinator.currentPlayer.currentMediaItem == null && (_currentSong.value != null || _allSongs.value.isNotEmpty())) {
                     val song = _currentSong.value ?: _allSongs.value.first()
                     _currentSong.value = song
                     val targetQueue =
@@ -1685,39 +1013,40 @@ class PlayerManager @Inject constructor(
                     activeQueue = targetQueue
                     _queue.value = targetQueue
                     val mediaItems =
-                        targetQueue.map { artworkCache[it.id].let { art -> it.toMediaItem(art) } }
+                        targetQueue.map { item -> artworkManager.artworkCache[item.id].let { art -> item.toMediaItem(isAlbumArtworkEnabled = isAlbumArtworkEnabled, artworkBytes = art) } }
                     val pos = if (restoredPositionMs > 0L) restoredPositionMs else 0L
-                    currentPlayer.setMediaItems(mediaItems, index, pos)
+                    crossfadeCoordinator.currentPlayer.setMediaItems(mediaItems, index, pos)
                     restoredPositionMs = 0L
-                    currentPlayer.prepare()
-                    currentPlayer.play()
+                    crossfadeCoordinator.currentPlayer.prepare()
+                    crossfadeCoordinator.currentPlayer.play()
                 } else {
                     if (state == Player.STATE_IDLE) {
-                        currentPlayer.prepare()
+                        crossfadeCoordinator.currentPlayer.prepare()
                     }
-                    currentPlayer.play()
-                    if (isCrossfading) {
-                        nextPlayer.play()
+                    crossfadeCoordinator.currentPlayer.play()
+                    if (crossfadeCoordinator.isCrossfading) {
+                        crossfadeCoordinator.nextPlayer.play()
                     }
                 }
                 startPlaybackService()
                 updateIsPlayingState()
                 saveCurrentPlaybackState()
-                attachCurrentPlayerAudioFxSession()
-                Log.d(TAG, "playInternal ($reason) completed. playWhenReady=${currentPlayer.playWhenReady}, isPlaying=${currentPlayer.isPlaying}, _isPlaying=${_isPlaying.value}, isServiceRunning=${MusicPlaybackService.isRunning}, isServiceForeground=${MusicPlaybackService.isForeground}")
+                audioFxHelper.attachCurrentPlayerAudioFxSession(crossfadeCoordinator.currentPlayer)
+                Log.d(TAG, "playInternal ($reason) completed. playWhenReady=${crossfadeCoordinator.currentPlayer.playWhenReady}, isPlaying=${crossfadeCoordinator.currentPlayer.isPlaying}, _isPlaying=${_isPlaying.value}, isServiceRunning=${MusicPlaybackService.isRunning}, isServiceForeground=${MusicPlaybackService.isForeground}")
             }
         }
     }
 
     override fun pause() {
         runOnMainThread {
-            setResumeOnFocusGain(false, "pause")
+            audioFocusManager.setResumeOnFocusGain(false, "pause")
             abandonAudioFocus()
-            val currentlyPlaying = isPlayerActive(currentPlayer) || (isCrossfading && isPlayerActive(nextPlayer))
+            val currentlyPlaying = crossfadeCoordinator.isPlayerActive(crossfadeCoordinator.currentPlayer) ||
+                    (crossfadeCoordinator.isCrossfading && crossfadeCoordinator.isPlayerActive(crossfadeCoordinator.nextPlayer))
             if (currentlyPlaying) {
-                currentPlayer.pause()
-                if (isCrossfading) {
-                    nextPlayer.pause()
+                crossfadeCoordinator.currentPlayer.pause()
+                if (crossfadeCoordinator.isCrossfading) {
+                    crossfadeCoordinator.nextPlayer.pause()
                 }
                 updateIsPlayingState()
                 saveCurrentPlaybackState()
@@ -1726,34 +1055,12 @@ class PlayerManager @Inject constructor(
     }
 
     fun release() {
-        runOnMainThread {
-            setResumeOnFocusGain(false, "release")
-            abandonAudioFocus()
-            becomingNoisyReceiver?.let {
-                try {
-                    context.unregisterReceiver(it)
-                } catch (_: Exception) {}
-                becomingNoisyReceiver = null
-            }
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    telephonyCallback?.let {
-                        telephonyManager?.unregisterTelephonyCallback(it as TelephonyCallback)
-                    }
-                } else {
-                    telephonyCallback?.let {
-                        @Suppress("DEPRECATION")
-                        telephonyManager?.listen(it as PhoneStateListener, PhoneStateListener.LISTEN_NONE)
-                    }
-                }
-                telephonyCallback = null
-            } catch (_: Exception) {}
-        }
+        audioFocusManager.release()
     }
 
     fun resumePlayback() {
         runOnMainThread {
-            if (!isPlayerActive(currentPlayer)) {
+            if (!crossfadeCoordinator.isPlayerActive(crossfadeCoordinator.currentPlayer)) {
                 togglePlayPause()
             }
         }
