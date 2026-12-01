@@ -355,40 +355,33 @@ class MusicPlaybackService : MediaSessionService() {
     }
 
     private fun tryPromoteToForeground() {
-        val inForeground = isAppInForeground()
-        val player = mediaSession?.player
-        val isPlaying = player?.playWhenReady == true && player.playbackState != Player.STATE_ENDED
         val notification = lastNotification ?: buildFallbackNotification()
 
-        Log.d("MusicPlaybackService", "tryPromoteToForeground: isPlaying=$isPlaying, isForegroundService=$isForegroundService, foregroundStartFailed=$foregroundStartFailed, inForeground=$inForeground")
-
-        if ((isPlaying || isForegroundService || inForeground) && !foregroundStartFailed) {
-            if (!isForegroundService) {
-                try {
-                    Log.d("MusicPlaybackService", "Executing ServiceCompat.startForeground with FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK (inForeground=$inForeground, isPlaying=$isPlaying)...")
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        ServiceCompat.startForeground(
-                            this,
-                            NOTIFICATION_ID,
-                            notification,
-                            android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-                        )
-                    } else {
-                        startForeground(NOTIFICATION_ID, notification)
-                    }
-                    isForegroundService = true
-                    isForeground = true
-                    foregroundStartFailed = false
-                    Log.d("MusicPlaybackService", "ServiceCompat.startForeground SUCCESS: isForegroundService=true, isForeground=true")
-                } catch (e: Throwable) {
-                    if (isForegroundStartNotAllowedException(e)) {
-                        Log.w("MusicPlaybackService", "ForegroundServiceStartNotAllowedException caught during ServiceCompat.startForeground: ${e.message}")
-                        isForegroundService = false
-                        isForeground = false
-                        foregroundStartFailed = true
-                    } else {
-                        Log.w("MusicPlaybackService", "Failed ServiceCompat.startForeground: ${e.message}", e)
-                    }
+        if (!isForegroundService && !foregroundStartFailed) {
+            try {
+                Log.d("MusicPlaybackService", "Executing ServiceCompat.startForeground with FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK...")
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ServiceCompat.startForeground(
+                        this,
+                        NOTIFICATION_ID,
+                        notification,
+                        android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                    )
+                } else {
+                    startForeground(NOTIFICATION_ID, notification)
+                }
+                isForegroundService = true
+                isForeground = true
+                foregroundStartFailed = false
+                Log.d("MusicPlaybackService", "ServiceCompat.startForeground SUCCESS: isForegroundService=true, isForeground=true")
+            } catch (e: Throwable) {
+                if (isForegroundStartNotAllowedException(e)) {
+                    Log.w("MusicPlaybackService", "ForegroundServiceStartNotAllowedException caught during ServiceCompat.startForeground: ${e.message}")
+                    isForegroundService = false
+                    isForeground = false
+                    foregroundStartFailed = true
+                } else {
+                    Log.w("MusicPlaybackService", "Failed ServiceCompat.startForeground: ${e.message}", e)
                 }
             }
         }

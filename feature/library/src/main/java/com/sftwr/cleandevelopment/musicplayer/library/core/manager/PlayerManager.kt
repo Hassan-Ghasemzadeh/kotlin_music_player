@@ -1375,11 +1375,6 @@ class PlayerManager @Inject constructor(
         val inForeground = isAppInForeground()
         Log.d("PlayerManager", "startPlaybackService called. isAppInForeground=$inForeground, SDK=${Build.VERSION.SDK_INT}")
 
-        if (!inForeground && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            Log.w("PlayerManager", "App is in background on SDK ${Build.VERSION.SDK_INT} and MusicPlaybackService is not running. Skipping startForegroundService to prevent OS process kill (PROCESS ENDED).")
-            return
-        }
-
         try {
             val intent = Intent(context, MusicPlaybackService::class.java)
             try {
