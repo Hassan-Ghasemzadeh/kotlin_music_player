@@ -23,7 +23,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -40,7 +39,7 @@ import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalGlassm
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Album
 import com.sftwr.cleandevelopment.musicplayer.home.R
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.rememberPlayerAwareBottomPadding
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ScrollToTopButton
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.ScrollToTopButton
 import kotlinx.coroutines.launch
 
 /**

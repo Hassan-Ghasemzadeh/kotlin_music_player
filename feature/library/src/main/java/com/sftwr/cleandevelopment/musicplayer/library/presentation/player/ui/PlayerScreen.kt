@@ -90,8 +90,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.launch
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.formatTime
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.AddToPlaylistDialog
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.equalizer.EqualizerBottomSheet
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.player.viewmodel.PlayerViewModel
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.player.viewmodel.RepeatMode
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.sleeptimer.ui.SleepTimerDialog
@@ -99,6 +97,8 @@ import com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.co
 import androidx.compose.material.icons.filled.Search
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sftwr.cleandevelopment.musicplayer.library.core.visualizer.AudioVisualizerManager
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.AddToPlaylistDialog
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.equalizer.ui.EqualizerBottomSheet
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.lyrics.ui.LyricSourceDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.lyrics.ui.ManualLyricEditDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.lyrics.ui.NoLyricPromptView

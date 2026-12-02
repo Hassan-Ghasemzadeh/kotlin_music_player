@@ -1,10 +1,8 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui
 
 import android.graphics.Bitmap
-import android.os.Build
 import android.util.Log
-import androidx.annotation.RequiresApi
-import androidx.core.net.toUri
+ import androidx.core.net.toUri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -68,9 +66,9 @@ import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalAlbumArtworkEnabled
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.extractAlbumArt
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.rememberPlayerAwareBottomPadding
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.AddToPlaylistDialog
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ScrollToTopButton
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.SongDropdownMenu
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.AddToPlaylistDialog
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.ScrollToTopButton
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.SongDropdownMenu
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.viewmodel.TracksViewModel
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.components.AnimatedVisualizer
 import kotlinx.coroutines.Dispatchers

@@ -1,7 +1,5 @@
 package com.sftwr.cleandevelopment.musicplayer.music_player.navigation
 
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
@@ -12,14 +10,14 @@ import com.sftwr.cleandevelopment.musicplayer.library.presentation.albums.albumD
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.albums.albumsGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.artistDetailGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.artistsGraph
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.driveModeGraph
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.edit.editTagScreenGraph
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.navigation.driveModeGraph
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.edit.navigation.editTagScreenGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions.navigation.permissionsGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.main.navigation.settingsGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.theme.navigation.themePickerGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.ui.visualizerSelectionGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.soundeffect.navigation.soundEffectScreen
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.favorites.favoritesGraph
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.favorites.navigation.favoritesGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.folders.navigation.folderDetailGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.folders.navigation.foldersGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.genres.navigation.genreDetailGraph

@@ -1,7 +1,5 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.folders.ui
 
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.folders.viewmodel.FolderDetailUiState
-
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -26,7 +24,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -38,8 +35,8 @@ import com.sftwr.cleandevelopment.musicplayer.designsystem.component.GlassCard
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.rememberPlayerAwareBottomPadding
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.AddToPlaylistDialog
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ScrollToTopButton
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.AddToPlaylistDialog
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.ScrollToTopButton
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.TrackItem
 import kotlinx.coroutines.launch
@@ -49,6 +46,7 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun FolderDetailScreen(
+    modifier: Modifier = Modifier,
     folderName: String,
     songs: List<SongUiModel>,
     playlists: List<Playlist> = emptyList(),
@@ -69,7 +67,6 @@ fun FolderDetailScreen(
     onTagEditClick: (Long) -> Unit,
     onShareClick: (SongUiModel) -> Unit,
     onDeleteSongClick: (Long) -> Unit,
-    modifier: Modifier = Modifier
 ) {
     val bottomPadding = rememberPlayerAwareBottomPadding()
     var expandedSongId by remember { mutableStateOf<String?>(null) }
@@ -326,7 +323,8 @@ fun FolderDetailScreen(
                                         val targetChar = targetLetter.uppercase().firstOrNull()
                                         if (targetChar != null && songs.isNotEmpty()) {
                                             var targetIndex = songs.indexOfFirst { song ->
-                                                val firstChar = song.title.trimStart().firstOrNull()?.uppercaseChar()
+                                                val firstChar = song.title.trimStart().firstOrNull()
+                                                    ?.uppercaseChar()
                                                 firstChar != null && firstChar >= targetChar
                                             }
                                             if (targetIndex == -1) {
@@ -358,7 +356,7 @@ fun FolderDetailScreen(
                         },
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(bottom =  bottomPadding + 15.dp)
+                            .padding(bottom = bottomPadding + 15.dp)
                     )
                 }
             }
