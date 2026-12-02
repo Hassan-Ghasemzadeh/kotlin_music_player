@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.albums
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.albums.viewmodel
 
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Album
 

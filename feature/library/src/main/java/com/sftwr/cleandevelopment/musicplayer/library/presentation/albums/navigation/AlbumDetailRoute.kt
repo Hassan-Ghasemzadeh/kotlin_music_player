@@ -1,4 +1,7 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.albums
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.albums.navigation
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.albums.ui.AlbumDetailScreen
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.albums.viewmodel.AlbumDetailViewModel
 
 import android.widget.Toast
 import androidx.compose.runtime.Composable

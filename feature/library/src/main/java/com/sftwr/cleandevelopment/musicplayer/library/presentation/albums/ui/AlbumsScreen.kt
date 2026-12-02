@@ -1,4 +1,6 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.albums
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.albums.ui
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.albums.viewmodel.AlbumsUiState
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
