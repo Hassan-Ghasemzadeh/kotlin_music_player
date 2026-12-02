@@ -1,4 +1,7 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.genres
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.genres.navigation
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.genres.ui.GenreDetailScreen
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.genres.viewmodel.GenreDetailViewModel
 
 import android.widget.Toast
 import androidx.compose.runtime.Composable

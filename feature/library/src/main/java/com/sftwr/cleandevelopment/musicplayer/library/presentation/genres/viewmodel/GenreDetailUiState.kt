@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.genres
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.genres.viewmodel
 
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel

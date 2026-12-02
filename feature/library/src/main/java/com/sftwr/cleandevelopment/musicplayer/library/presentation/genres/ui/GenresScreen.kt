@@ -1,4 +1,6 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.genres
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.genres.ui
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.genres.viewmodel.GenresUiState
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

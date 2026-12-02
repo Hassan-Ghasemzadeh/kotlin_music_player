@@ -1,4 +1,6 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.genres
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.genres.ui
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.genres.viewmodel.GenreDetailUiState
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
