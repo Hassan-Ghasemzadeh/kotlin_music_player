@@ -17,7 +17,7 @@ import com.sftwr.cleandevelopment.musicplayer.library.presentation.edit.editTagS
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions.permissionsGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.settingsGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.themePickerGraph
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.visualizerSelectionGraph
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.ui.visualizerSelectionGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.soundeffect.soundEffectScreen
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.favorites.favoritesGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.folders.folderDetailGraph

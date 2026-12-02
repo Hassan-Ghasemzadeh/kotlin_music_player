@@ -72,7 +72,7 @@ import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.Ad
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ScrollToTopButton
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.SongDropdownMenu
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.viewmodel.TracksViewModel
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.AnimatedVisualizer
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.components.AnimatedVisualizer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

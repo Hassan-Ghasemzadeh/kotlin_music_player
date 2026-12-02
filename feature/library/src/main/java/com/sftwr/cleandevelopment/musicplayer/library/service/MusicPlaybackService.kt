@@ -22,6 +22,10 @@ import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetSettingsUseCase
 import com.sftwr.cleandevelopment.musicplayer.library.core.equalizer.EqualizerAudioFxManager
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
 import com.sftwr.cleandevelopment.musicplayer.library.core.soundeffect.SoundEffectAudioFxManager
+import com.sftwr.cleandevelopment.musicplayer.library.service.notification.ServiceBitmapLoader
+import com.sftwr.cleandevelopment.musicplayer.library.service.notification.ServiceNotificationManager
+import com.sftwr.cleandevelopment.musicplayer.library.service.receivers.ServiceBroadcastReceivers
+import com.sftwr.cleandevelopment.musicplayer.library.service.session.ServiceSessionCallback
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

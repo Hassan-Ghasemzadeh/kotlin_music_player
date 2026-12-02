@@ -102,7 +102,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.model.ReplayGainMode
 import com.sftwr.cleandevelopment.musicplayer.model.VisualizerStyle
 import com.sftwr.cleandevelopment.musicplayer.library.core.visualizer.CircularVisualizerType
 import com.sftwr.cleandevelopment.musicplayer.library.core.visualizer.AudioVisualizerManager
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.VisualizerSelectorScreen
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.ui.VisualizerSelectorScreen
 import com.sftwr.cleandevelopment.musicplayer.home.R
 import java.util.Locale
 
