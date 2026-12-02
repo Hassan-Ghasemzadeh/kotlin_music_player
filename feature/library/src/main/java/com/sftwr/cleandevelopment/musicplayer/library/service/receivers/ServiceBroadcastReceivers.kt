@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.service
+package com.sftwr.cleandevelopment.musicplayer.library.service.receivers
 
 import android.bluetooth.BluetoothA2dp
 import android.content.BroadcastReceiver
