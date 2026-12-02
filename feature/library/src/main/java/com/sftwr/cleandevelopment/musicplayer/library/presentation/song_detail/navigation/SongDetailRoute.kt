@@ -1,4 +1,6 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.song_detail
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.song_detail.navigation
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.song_detail.ui.SongDetailScreen
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
