@@ -1,4 +1,6 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.equalizer
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.equalizer.ui
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.equalizer.viewmodel.EqualizerViewModel
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
