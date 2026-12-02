@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.player
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.player.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
