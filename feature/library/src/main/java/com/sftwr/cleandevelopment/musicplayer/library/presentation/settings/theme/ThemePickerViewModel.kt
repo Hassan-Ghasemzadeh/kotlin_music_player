@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.theme
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

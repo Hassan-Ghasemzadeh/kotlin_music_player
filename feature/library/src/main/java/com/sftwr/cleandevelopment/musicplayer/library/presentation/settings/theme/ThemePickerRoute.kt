@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.theme
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
