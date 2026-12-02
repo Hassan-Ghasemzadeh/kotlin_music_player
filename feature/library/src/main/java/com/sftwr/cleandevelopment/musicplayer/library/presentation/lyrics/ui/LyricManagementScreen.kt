@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.lyrics
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.lyrics.ui
 
 import android.widget.Toast
 import androidx.compose.foundation.background
