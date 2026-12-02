@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.matching
 
 import com.sftwr.cleandevelopment.musicplayer.domain.model.AppLanguage
 import java.util.Locale

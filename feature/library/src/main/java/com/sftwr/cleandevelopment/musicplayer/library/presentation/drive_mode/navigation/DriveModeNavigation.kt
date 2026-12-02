@@ -1,7 +1,9 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.navigation
+
 
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.ui.DriveModeRoute
 import com.sftwr.cleandevelopment.musicplayer.model.Screen
 
 /**

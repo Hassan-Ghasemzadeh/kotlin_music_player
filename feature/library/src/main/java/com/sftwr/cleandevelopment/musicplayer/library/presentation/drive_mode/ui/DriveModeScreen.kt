@@ -1,4 +1,8 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.ui
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.matching.CommandMatcher
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.viewmodel.DriveModeUiState
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.viewmodel.DriveModeViewModel
 
 import android.Manifest
 import android.content.Intent
@@ -92,15 +96,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
 import com.sftwr.cleandevelopment.musicplayer.domain.model.AppLanguage
 import com.sftwr.cleandevelopment.musicplayer.home.R
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.extractAlbumArt
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.viewmodel.DriveModeViewModel
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.matching.PlayerCommand
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

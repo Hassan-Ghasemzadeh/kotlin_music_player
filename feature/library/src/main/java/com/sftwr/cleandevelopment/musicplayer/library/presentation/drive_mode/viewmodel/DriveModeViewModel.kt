@@ -13,9 +13,8 @@ import com.sftwr.cleandevelopment.musicplayer.library.domain.usecase.GetIsPlayin
 import com.sftwr.cleandevelopment.musicplayer.library.domain.usecase.SkipNextUseCase
 import com.sftwr.cleandevelopment.musicplayer.library.domain.usecase.SkipPreviousUseCase
 import com.sftwr.cleandevelopment.musicplayer.library.domain.usecase.TogglePlayPauseUseCase
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.CommandMatcher
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.DriveModeUiState
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.PlayerCommand
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.matching.CommandMatcher
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.matching.PlayerCommand
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,10 +35,10 @@ class DriveModeViewModel @Inject constructor(
     private val togglePlayPauseUseCase: TogglePlayPauseUseCase,
     private val skipNextUseCase: SkipNextUseCase,
     private val skipPreviousUseCase: SkipPreviousUseCase,
-    private val getCurrentSongUseCase: GetCurrentSongUseCase,
-    private val getIsPlayingUseCase: GetIsPlayingUseCase,
+    getCurrentSongUseCase: GetCurrentSongUseCase,
+    getIsPlayingUseCase: GetIsPlayingUseCase,
     private val toggleFavoriteUseCase: ToggleFavoriteUseCase,
-    private val getSettingsUseCase: GetSettingsUseCase,
+    getSettingsUseCase: GetSettingsUseCase,
 ) : ViewModel() {
 
     val currentSong = getCurrentSongUseCase()

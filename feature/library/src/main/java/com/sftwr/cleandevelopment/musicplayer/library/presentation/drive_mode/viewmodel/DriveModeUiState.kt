@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.viewmodel
 
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 
