@@ -1,5 +1,6 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.favorites.viewmodel
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Album
@@ -10,10 +11,12 @@ import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistType
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Song
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.PlaylistRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.*
+import com.sftwr.cleandevelopment.musicplayer.home.R
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.formatTime
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -31,7 +34,8 @@ class FavoritesViewModel @Inject constructor(
     getPlaylistsUseCase: GetPlaylistsUseCase,
     private val addSongToPlaylistUseCase: AddSongToPlaylistUseCase,
     private val playlistRepository: PlaylistRepository,
-    private val playerManager: PlayerManager
+    private val playerManager: PlayerManager,
+    @param:ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private val _selectedTabIndex = MutableStateFlow(0)
@@ -119,7 +123,7 @@ class FavoritesViewModel @Inject constructor(
     fun toggleFavorite(songId: Long, isFavorite: Boolean) {
         viewModelScope.launch {
             playlistRepository.toggleFavorite(songId, isFavorite)
-            val msg = if (isFavorite) "Added to Favorites" else "Removed from Favorites"
+            val msg = if (isFavorite) context.getString(R.string.toast_added_to_favorites) else context.getString(R.string.toast_removed_from_favorites)
             _toastChannel.send(msg)
             closeAddToPlaylistDialog()
         }
@@ -137,9 +141,9 @@ class FavoritesViewModel @Inject constructor(
         viewModelScope.launch {
             val result = addSongToPlaylistUseCase(playlist.id, songId)
             if (result.isSuccess) {
-                _toastChannel.send("Added to ${playlist.name}")
+                _toastChannel.send(context.getString(R.string.toast_added_to_playlist, playlist.name))
             } else {
-                _toastChannel.send("Failed to add to playlist")
+                _toastChannel.send(context.getString(R.string.toast_add_to_playlist_failed))
             }
             closeAddToPlaylistDialog()
         }
