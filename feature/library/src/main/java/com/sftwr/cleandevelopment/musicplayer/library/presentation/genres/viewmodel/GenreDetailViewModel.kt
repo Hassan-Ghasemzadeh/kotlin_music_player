@@ -1,5 +1,6 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.genres.viewmodel
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -9,10 +10,12 @@ import com.sftwr.cleandevelopment.musicplayer.domain.usecase.AddSongToPlaylistUs
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetGenreSongsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetPlaylistsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.ToggleGenreFavoriteUseCase
+import com.sftwr.cleandevelopment.musicplayer.home.R
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.formatTime
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -34,7 +37,8 @@ class GenreDetailViewModel @Inject constructor(
     private val toggleGenreFavoriteUseCase: ToggleGenreFavoriteUseCase,
     private val playlistRepository: PlaylistRepository,
     private val playerManager: PlayerManager,
-    savedStateHandle: SavedStateHandle
+    savedStateHandle: SavedStateHandle,
+    @param:ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private val savedGenreName: String = savedStateHandle.get<String>("genreName") ?: "Genre"
@@ -111,9 +115,9 @@ class GenreDetailViewModel @Inject constructor(
         viewModelScope.launch {
             val result = addSongToPlaylistUseCase(playlist.id, songId)
             if (result.isSuccess) {
-                _toastChannel.send("Added to ${playlist.name}")
+                _toastChannel.send(context.getString(R.string.toast_added_to_playlist, playlist.name))
             } else {
-                _toastChannel.send("Failed to add to playlist")
+                _toastChannel.send(context.getString(R.string.toast_add_to_playlist_failed))
             }
             closeAddToPlaylistDialog()
         }
@@ -122,7 +126,7 @@ class GenreDetailViewModel @Inject constructor(
     fun toggleFavorite(songId: Long, isFavorite: Boolean) {
         viewModelScope.launch {
             playlistRepository.toggleFavorite(songId, isFavorite)
-            val msg = if (isFavorite) "Added to Favorites" else "Removed from Favorites"
+            val msg = if (isFavorite) context.getString(R.string.toast_added_to_favorites) else context.getString(R.string.toast_removed_from_favorites)
             _toastChannel.send(msg)
             closeAddToPlaylistDialog()
         }
@@ -132,10 +136,10 @@ class GenreDetailViewModel @Inject constructor(
         viewModelScope.launch {
             val result = toggleGenreFavoriteUseCase(genreName, isFavorite)
             if (result.isSuccess) {
-                val msg = if (isFavorite) "Genre added to favorites" else "Genre removed from favorites"
+                val msg = if (isFavorite) context.getString(R.string.toast_added_to_favorites) else context.getString(R.string.toast_removed_from_favorites)
                 _toastChannel.send(msg)
             } else {
-                _toastChannel.send("Failed to update genre favorites")
+                _toastChannel.send(context.getString(R.string.toast_update_genre_favorites_failed))
             }
         }
     }
