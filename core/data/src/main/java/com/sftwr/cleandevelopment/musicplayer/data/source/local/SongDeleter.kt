@@ -1,0 +1,48 @@
+package com.sftwr.cleandevelopment.musicplayer.data.source.local
+
+import android.app.RecoverableSecurityException
+import android.content.ContentUris
+import android.content.Context
+import android.os.Build
+import android.provider.MediaStore
+import androidx.annotation.RequiresApi
+import com.sftwr.cleandevelopment.musicplayer.domain.repository.DeleteResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * Handles song deletion operations from MediaStore, taking care of system permissions
+ * and OS version specific constraints.
+ */
+class SongDeleter(
+    private val context: Context,
+) {
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    suspend fun deleteSong(songId: Long, onSyncRequired: suspend () -> Unit): DeleteResult = withContext(Dispatchers.IO) {
+        try {
+            val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, songId)
+            val rowsDeleted = context.contentResolver.delete(uri, null, null)
+            if (rowsDeleted > 0) {
+                onSyncRequired()
+                DeleteResult.Success
+            } else DeleteResult.Error
+        } catch (e: RecoverableSecurityException) {
+            DeleteResult.RequiresPermission(e.userAction.actionIntent.intentSender)
+        } catch (_: SecurityException) {
+            val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, songId)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                try {
+                    val pendingIntent = MediaStore.createDeleteRequest(context.contentResolver, listOf(uri))
+                    return@withContext DeleteResult.RequiresPermission(pendingIntent.intentSender)
+                } catch (_: Exception) {
+                    return@withContext DeleteResult.Error
+                }
+            }
+            DeleteResult.Error
+        } catch (e: Exception) {
+            e.printStackTrace()
+            DeleteResult.Error
+        }
+    }
+}
