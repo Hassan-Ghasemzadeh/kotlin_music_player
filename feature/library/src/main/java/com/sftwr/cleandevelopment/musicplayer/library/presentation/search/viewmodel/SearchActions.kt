@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.search
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.search.viewmodel
 
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 
