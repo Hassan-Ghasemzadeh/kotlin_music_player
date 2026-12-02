@@ -52,7 +52,7 @@ import com.sftwr.cleandevelopment.musicplayer.library.presentation.about.AboutDi
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.equalizer.EqualizerBottomSheet
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.rate.RateUsBottomSheet
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.scan.ScanMediaDialog
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.sleeptimer.SleepTimerDialog
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.sleeptimer.ui.SleepTimerDialog
 import com.sftwr.cleandevelopment.musicplayer.model.Screen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
