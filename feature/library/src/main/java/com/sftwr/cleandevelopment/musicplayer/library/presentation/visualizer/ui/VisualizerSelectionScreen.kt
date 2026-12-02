@@ -1,4 +1,7 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.ui
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.components.NeonCircularVisualizer
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.viewmodel.VisualizerViewModel
 
 import android.widget.Toast
 import androidx.compose.foundation.background
