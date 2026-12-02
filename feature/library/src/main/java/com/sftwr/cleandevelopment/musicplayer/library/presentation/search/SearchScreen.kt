@@ -20,8 +20,8 @@ import com.sftwr.cleandevelopment.musicplayer.home.R
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.rememberPlayerAwareBottomPadding
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.search.components.NeonSearchBar
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.search.components.SearchEmptyState
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.SongUiModel
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.TrackItem
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.TrackItem
 
 /**
  * SearchScreen stateless composable responsible for rendering the search bar input,

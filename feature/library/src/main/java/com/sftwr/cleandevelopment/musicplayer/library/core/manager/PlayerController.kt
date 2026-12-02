@@ -1,6 +1,6 @@
 package com.sftwr.cleandevelopment.musicplayer.library.core.manager
 
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 

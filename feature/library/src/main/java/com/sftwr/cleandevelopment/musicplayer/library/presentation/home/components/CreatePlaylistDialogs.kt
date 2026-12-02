@@ -34,7 +34,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
 import com.sftwr.cleandevelopment.musicplayer.home.R
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 
 /**
  * Step 1: Dark Glassmorphic Dialog to prompt the user for a new playlist name.

@@ -29,7 +29,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetDeviceSongsUseCa
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetSettingsUseCase
 import com.sftwr.cleandevelopment.musicplayer.library.core.equalizer.EqualizerAudioFxManager
 import com.sftwr.cleandevelopment.musicplayer.library.core.soundeffect.SoundEffectAudioFxManager
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import com.sftwr.cleandevelopment.musicplayer.library.service.MusicPlaybackService
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope

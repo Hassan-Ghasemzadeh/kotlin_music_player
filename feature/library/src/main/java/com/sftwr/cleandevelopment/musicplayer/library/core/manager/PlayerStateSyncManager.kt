@@ -3,7 +3,7 @@ package com.sftwr.cleandevelopment.musicplayer.library.core.manager
 import com.sftwr.cleandevelopment.musicplayer.domain.model.LastPlayedSongState
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.SongPreferencesRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.WidgetMusicRepository
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

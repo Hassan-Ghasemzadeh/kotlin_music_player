@@ -2,7 +2,7 @@ package com.sftwr.cleandevelopment.musicplayer.library.presentation.playlist_det
 
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
 import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistType
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 
 /**
  * UI state for the detailed playlist view.

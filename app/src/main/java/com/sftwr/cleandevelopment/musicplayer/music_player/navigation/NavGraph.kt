@@ -30,8 +30,8 @@ import com.sftwr.cleandevelopment.musicplayer.library.presentation.player.Player
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.playlist_detail.playlistDetailGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.search.SearchRoute
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.song_detail.SongDetailRoute
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.TracksRouteKey
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.tracksGraph
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.navigation.TracksRouteKey
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.navigation.tracksGraph
 import com.sftwr.cleandevelopment.musicplayer.model.Screen
 
 /**

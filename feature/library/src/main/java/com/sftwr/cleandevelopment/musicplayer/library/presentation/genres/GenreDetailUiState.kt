@@ -1,7 +1,7 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.genres
 
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 
 data class GenreDetailUiState(
     val genreName: String = "Genre",

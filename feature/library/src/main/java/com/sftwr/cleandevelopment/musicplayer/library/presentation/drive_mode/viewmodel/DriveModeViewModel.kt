@@ -16,7 +16,7 @@ import com.sftwr.cleandevelopment.musicplayer.library.domain.usecase.TogglePlayP
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.CommandMatcher
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.DriveModeUiState
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.PlayerCommand
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted

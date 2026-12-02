@@ -75,8 +75,8 @@ import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.Sc
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ad.ListItemWithAd
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ad.NativeAdCard
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ad.insertAdsEvery
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.SongUiModel
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.TrackItem
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.TrackItem
 import kotlinx.coroutines.launch
 
 /**

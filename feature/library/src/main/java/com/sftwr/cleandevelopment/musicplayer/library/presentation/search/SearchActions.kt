@@ -1,6 +1,6 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.search
 
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 
 // Encapsulates all user interactions for SearchScreen
 data class SearchActions(

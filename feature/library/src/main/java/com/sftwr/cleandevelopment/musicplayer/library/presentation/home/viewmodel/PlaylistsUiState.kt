@@ -2,7 +2,7 @@ package com.sftwr.cleandevelopment.musicplayer.library.presentation.home.viewmod
 
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistType
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 
 /**
  * UI representation of a playlist item for display in the Home screen list.

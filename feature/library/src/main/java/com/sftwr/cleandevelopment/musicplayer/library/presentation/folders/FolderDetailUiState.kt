@@ -1,7 +1,7 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.folders
 
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 
 data class FolderDetailUiState(
     val folderPath: String = "",

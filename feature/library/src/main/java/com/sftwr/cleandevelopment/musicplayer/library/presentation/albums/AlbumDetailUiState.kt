@@ -1,7 +1,7 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.albums
 
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 
 /**
  * UI state for the Album Detail screen.

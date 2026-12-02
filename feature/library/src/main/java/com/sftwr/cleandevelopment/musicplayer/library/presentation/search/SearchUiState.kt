@@ -1,7 +1,7 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.search
 
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 
 /**
  * Represents the UI state for the Search screen.

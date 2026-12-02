@@ -1,6 +1,6 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode
 
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 
 /**
  * UI State data model for Drive Mode screen.

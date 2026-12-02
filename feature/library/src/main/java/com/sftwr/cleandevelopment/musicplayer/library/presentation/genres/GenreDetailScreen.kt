@@ -40,8 +40,8 @@ import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.rememberPlayerAwareBottomPadding
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.AddToPlaylistDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ScrollToTopButton
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.SongUiModel
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.TrackItem
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.TrackItem
 import kotlinx.coroutines.launch
 
 /**
