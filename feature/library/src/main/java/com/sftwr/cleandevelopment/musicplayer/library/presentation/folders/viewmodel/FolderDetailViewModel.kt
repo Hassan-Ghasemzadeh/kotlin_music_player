@@ -1,5 +1,6 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.folders.viewmodel
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -8,10 +9,12 @@ import com.sftwr.cleandevelopment.musicplayer.domain.repository.PlaylistReposito
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.AddSongToPlaylistUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetFolderSongsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetPlaylistsUseCase
+import com.sftwr.cleandevelopment.musicplayer.home.R
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.formatTime
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -32,7 +35,8 @@ class FolderDetailViewModel @Inject constructor(
     private val addSongToPlaylistUseCase: AddSongToPlaylistUseCase,
     private val playlistRepository: PlaylistRepository,
     private val playerManager: PlayerManager,
-    savedStateHandle: SavedStateHandle
+    savedStateHandle: SavedStateHandle,
+    @param:ApplicationContext private val context: Context
 ) : ViewModel() {
 
     val folderPath: String = savedStateHandle.get<String>("folderPath") ?: ""
@@ -107,9 +111,9 @@ class FolderDetailViewModel @Inject constructor(
         viewModelScope.launch {
             val result = addSongToPlaylistUseCase(playlist.id, songId)
             if (result.isSuccess) {
-                _toastChannel.send("Added to ${playlist.name}")
+                _toastChannel.send(context.getString(R.string.toast_added_to_playlist, playlist.name))
             } else {
-                _toastChannel.send("Failed to add to playlist")
+                _toastChannel.send(context.getString(R.string.toast_add_to_playlist_failed))
             }
             closeAddToPlaylistDialog()
         }
@@ -118,7 +122,7 @@ class FolderDetailViewModel @Inject constructor(
     fun toggleFavorite(songId: Long, isFavorite: Boolean) {
         viewModelScope.launch {
             playlistRepository.toggleFavorite(songId, isFavorite)
-            val msg = if (isFavorite) "Added to Favorites" else "Removed from Favorites"
+            val msg = if (isFavorite) context.getString(R.string.toast_added_to_favorites) else context.getString(R.string.toast_removed_from_favorites)
             _toastChannel.send(msg)
             closeAddToPlaylistDialog()
         }
