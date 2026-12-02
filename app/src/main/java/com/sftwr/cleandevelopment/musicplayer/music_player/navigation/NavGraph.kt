@@ -14,7 +14,7 @@ import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.artis
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.artistsGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.driveModeGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.edit.editTagScreenGraph
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions.permissionsGraph
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions.navigation.permissionsGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.main.navigation.settingsGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.theme.navigation.themePickerGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.ui.visualizerSelectionGraph
@@ -26,8 +26,8 @@ import com.sftwr.cleandevelopment.musicplayer.library.presentation.genres.genreD
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.genres.genresGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.homeGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.lyrics.LyricManagementScreen
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.player.PlayerScreen
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.playlist_detail.playlistDetailGraph
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.player.ui.PlayerScreen
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.playlist_detail.navigation.playlistDetailGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.search.navigation.SearchRoute
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.song_detail.navigation.SongDetailRoute
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.navigation.TracksRouteKey
