@@ -141,7 +141,7 @@ class EditTagViewModel @Inject constructor(
 
             when (result) {
                 is UpdateTagResult.Success -> {
-                    _uiEvent.send(EditTagUiEvent.ShowToast("تگ‌ها با موفقیت ویرایش شدند"))
+                    _uiEvent.send(EditTagUiEvent.ShowToast(context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_tags_updated_successfully)))
                     playerManager.updateSongMetadata(
                         songId = currentState.songId,
                         newTitle = currentState.title,
@@ -158,7 +158,7 @@ class EditTagViewModel @Inject constructor(
                 }
 
                 is UpdateTagResult.Error -> {
-                    _uiEvent.send(EditTagUiEvent.ShowToast("خطا: ${result.message}"))
+                    _uiEvent.send(EditTagUiEvent.ShowToast(context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_tag_edit_error, result.message)))
                 }
             }
         }
