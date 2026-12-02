@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.service
+package com.sftwr.cleandevelopment.musicplayer.library.service.notification
 
 import android.content.Context
 import android.graphics.Bitmap

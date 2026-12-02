@@ -1,4 +1,6 @@
-package com.sftwr.cleandevelopment.musicplayer.library.service
+package com.sftwr.cleandevelopment.musicplayer.library.service.notification
+
+import com.sftwr.cleandevelopment.musicplayer.library.service.MusicPlaybackService
 
 import android.app.Notification
 import android.app.NotificationChannel
