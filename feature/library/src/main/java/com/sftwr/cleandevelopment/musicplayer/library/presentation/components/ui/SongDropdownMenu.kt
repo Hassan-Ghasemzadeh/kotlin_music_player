@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.components
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
