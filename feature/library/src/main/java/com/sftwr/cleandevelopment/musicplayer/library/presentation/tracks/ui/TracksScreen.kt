@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui
 
 import android.graphics.Bitmap
 import android.os.Build
