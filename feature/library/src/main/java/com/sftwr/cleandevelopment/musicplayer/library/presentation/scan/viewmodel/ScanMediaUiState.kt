@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.scan
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.scan.viewmodel
 
 /**
  * UI State representing the real-time status of the media scan process.
