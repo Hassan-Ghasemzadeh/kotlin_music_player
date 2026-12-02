@@ -1,4 +1,6 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.sleeptimer
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.sleeptimer.viewmodel
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.sleeptimer.model.TimerPreset
 
 data class SleepTimerUiState(
     val isActive: Boolean = false,
