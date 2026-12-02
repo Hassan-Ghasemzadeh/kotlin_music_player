@@ -1,4 +1,6 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.edit
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.edit.ui
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.edit.viewmodel.EditTagViewModel
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke

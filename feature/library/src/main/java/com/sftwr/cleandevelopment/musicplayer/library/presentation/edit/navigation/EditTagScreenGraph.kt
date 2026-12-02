@@ -1,4 +1,7 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.edit
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.edit.navigation
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.edit.ui.EditTagScreen
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.edit.viewmodel.EditTagViewModel
 
 import android.app.Activity
 import android.widget.Toast
@@ -14,7 +17,6 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.edit.viewmodel.EditTagUiEvent
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.edit.viewmodel.EditTagViewModel
 import com.sftwr.cleandevelopment.musicplayer.model.Screen
 
 /**
