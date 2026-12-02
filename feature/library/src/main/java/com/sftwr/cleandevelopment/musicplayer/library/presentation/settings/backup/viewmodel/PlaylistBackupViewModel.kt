@@ -1,12 +1,15 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.backup.viewmodel
 
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.ExportCustomPlaylistsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetCustomPlaylistsForBackupUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.ImportCustomPlaylistsUseCase
+import com.sftwr.cleandevelopment.musicplayer.home.R
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -21,7 +24,8 @@ import javax.inject.Inject
 class PlaylistBackupViewModel @Inject constructor(
     private val getCustomPlaylistsForBackupUseCase: GetCustomPlaylistsForBackupUseCase,
     private val exportCustomPlaylistsUseCase: ExportCustomPlaylistsUseCase,
-    private val importCustomPlaylistsUseCase: ImportCustomPlaylistsUseCase
+    private val importCustomPlaylistsUseCase: ImportCustomPlaylistsUseCase,
+    @param:ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PlaylistBackupUiState(isLoading = true))
@@ -81,9 +85,9 @@ class PlaylistBackupViewModel @Inject constructor(
             try {
                 val selectedIds = _uiState.value.playlists.filter { it.isSelected }.map { it.id }
                 exportCustomPlaylistsUseCase(selectedIds, uri)
-                _eventFlow.emit(UiEvent.ShowToast("Playlists backed up successfully!"))
+                _eventFlow.emit(UiEvent.ShowToast(context.getString(R.string.toast_playlists_backup_success)))
             } catch (e: Exception) {
-                _eventFlow.emit(UiEvent.ShowToast("Failed to backup playlists: ${e.localizedMessage}"))
+                _eventFlow.emit(UiEvent.ShowToast(context.getString(R.string.toast_playlists_backup_failed, e.localizedMessage ?: "")))
             } finally {
                 _uiState.update { it.copy(isLoading = false) }
             }
@@ -95,9 +99,9 @@ class PlaylistBackupViewModel @Inject constructor(
             _uiState.update { it.copy(isLoading = true) }
             try {
                 importCustomPlaylistsUseCase(uri)
-                _eventFlow.emit(UiEvent.ShowToast("Playlists restored successfully!"))
+                _eventFlow.emit(UiEvent.ShowToast(context.getString(R.string.toast_playlists_restore_success)))
             } catch (e: Exception) {
-                _eventFlow.emit(UiEvent.ShowToast("Failed to restore playlists: ${e.localizedMessage}"))
+                _eventFlow.emit(UiEvent.ShowToast(context.getString(R.string.toast_playlists_restore_failed, e.localizedMessage ?: "")))
             } finally {
                 _uiState.update { it.copy(isLoading = false) }
             }
