@@ -1,5 +1,6 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.search.viewmodel
 
+import android.content.Context
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.ViewModel
@@ -10,10 +11,12 @@ import com.sftwr.cleandevelopment.musicplayer.domain.repository.PlaylistReposito
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.AddSongToPlaylistUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetDeviceSongsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetPlaylistsUseCase
+import com.sftwr.cleandevelopment.musicplayer.home.R
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.formatTime
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -29,7 +32,8 @@ class SearchViewModel @Inject constructor(
     private val getPlaylistsUseCase: GetPlaylistsUseCase,
     private val addSongToPlaylistUseCase: AddSongToPlaylistUseCase,
     private val playlistRepository: PlaylistRepository,
-    private val playerManager: PlayerManager
+    private val playerManager: PlayerManager,
+    @param:ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private val _query = MutableStateFlow("")
@@ -67,8 +71,8 @@ class SearchViewModel @Inject constructor(
             val trimmed = query.trim().lowercase()
             songUiModels.filter { song ->
                 song.title.lowercase().contains(trimmed) ||
-                song.artist.lowercase().contains(trimmed) ||
-                song.album.lowercase().contains(trimmed)
+                        song.artist.lowercase().contains(trimmed) ||
+                        song.album.lowercase().contains(trimmed)
             }
         }
 
@@ -101,7 +105,10 @@ class SearchViewModel @Inject constructor(
     fun addSongToPlaylist(songId: Long, playlist: Playlist) {
         viewModelScope.launch {
             val result = addSongToPlaylistUseCase(playlist.id, songId)
-            val msg = if (result.isSuccess) "Added to ${playlist.name}" else "Failed to add to playlist"
+            val msg = if (result.isSuccess) context.getString(
+                R.string.toast_added_to_playlist,
+                playlist.name
+            ) else context.getString(R.string.toast_add_to_playlist_failed)
             _deleteEvent.send(SearchPlayerUiEvent.ShowToast(msg))
             closeAddToPlaylistDialog()
         }
@@ -110,7 +117,10 @@ class SearchViewModel @Inject constructor(
     fun toggleFavorite(songId: Long, isFavorite: Boolean) {
         viewModelScope.launch {
             playlistRepository.toggleFavorite(songId, isFavorite)
-            val msg = if (isFavorite) "Added to Favorites" else "Removed from Favorites"
+            val msg =
+                if (isFavorite) context.getString(R.string.toast_added_to_favorites) else context.getString(
+                    R.string.toast_removed_from_favorites
+                )
             _deleteEvent.send(SearchPlayerUiEvent.ShowToast(msg))
         }
     }
@@ -151,7 +161,7 @@ class SearchViewModel @Inject constructor(
         viewModelScope.launch {
             when (result) {
                 is DeleteResult.Success -> {
-                    _deleteEvent.send(SearchPlayerUiEvent.ShowToast("آهنگ با موفقیت حذف شد"))
+                    _deleteEvent.send(SearchPlayerUiEvent.ShowToast(context.getString(R.string.toast_song_deleted_successfully)))
                     pendingDeleteSongId = null
                     pendingDeleteSongStringId = null
                 }
@@ -161,7 +171,7 @@ class SearchViewModel @Inject constructor(
                 }
 
                 is DeleteResult.Error -> {
-                    _deleteEvent.send(SearchPlayerUiEvent.ShowToast("خطا در حذف آهنگ"))
+                    _deleteEvent.send(SearchPlayerUiEvent.ShowToast(context.getString(R.string.toast_song_delete_error)))
                 }
             }
         }
