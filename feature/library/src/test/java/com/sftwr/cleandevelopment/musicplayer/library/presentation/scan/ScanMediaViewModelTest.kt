@@ -1,5 +1,7 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.scan
 
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.scan.viewmodel.ScanMediaViewModel
+
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Album
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Artist
 import com.sftwr.cleandevelopment.musicplayer.domain.model.FolderItem

@@ -51,7 +51,7 @@ import com.sftwr.cleandevelopment.musicplayer.library.core.util.extractAlbumArt
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.about.AboutDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.equalizer.EqualizerBottomSheet
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.rate.RateUsBottomSheet
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.scan.ScanMediaDialog
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.scan.ui.ScanMediaDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.sleeptimer.ui.SleepTimerDialog
 import com.sftwr.cleandevelopment.musicplayer.model.Screen
 import kotlinx.coroutines.Dispatchers

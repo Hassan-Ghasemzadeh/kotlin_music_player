@@ -115,7 +115,7 @@ fun SettingsRoute(
     )
 
     if (uiState.showScanMediaDialog) {
-        com.sftwr.cleandevelopment.musicplayer.library.presentation.scan.ScanMediaDialog(
+        com.sftwr.cleandevelopment.musicplayer.library.presentation.scan.ui.ScanMediaDialog(
             onDismiss = { viewModel.showScanMediaDialog(false) }
         )
     }
