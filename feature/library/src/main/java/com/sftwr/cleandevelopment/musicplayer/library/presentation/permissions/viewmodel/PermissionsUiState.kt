@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions.viewmodel
 
 import com.sftwr.cleandevelopment.musicplayer.domain.model.PermissionItem
 

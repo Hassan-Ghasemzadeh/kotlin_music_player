@@ -1,4 +1,6 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions.ui
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions.viewmodel.PermissionsViewModel
 
 import android.content.Intent
 import android.net.Uri

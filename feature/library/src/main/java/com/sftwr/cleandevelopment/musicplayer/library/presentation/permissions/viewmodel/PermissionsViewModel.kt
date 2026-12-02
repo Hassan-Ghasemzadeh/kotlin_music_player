@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions.viewmodel
 
 import androidx.lifecycle.ViewModel
 import com.sftwr.cleandevelopment.musicplayer.domain.model.PermissionStatus

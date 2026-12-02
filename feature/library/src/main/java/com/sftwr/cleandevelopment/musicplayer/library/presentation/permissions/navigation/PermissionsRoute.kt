@@ -1,4 +1,7 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions.navigation
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions.ui.PermissionsScreen
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions.viewmodel.PermissionsViewModel
 
 import androidx.compose.runtime.Composable
 import androidx.hilt.navigation.compose.hiltViewModel
