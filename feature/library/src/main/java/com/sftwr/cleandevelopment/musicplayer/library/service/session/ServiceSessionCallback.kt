@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.service
+package com.sftwr.cleandevelopment.musicplayer.library.service.session
 
 import android.content.Intent
 import android.util.Log
