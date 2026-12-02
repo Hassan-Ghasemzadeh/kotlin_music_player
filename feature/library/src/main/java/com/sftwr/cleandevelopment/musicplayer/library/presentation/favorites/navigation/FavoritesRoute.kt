@@ -1,4 +1,7 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.favorites
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.favorites.navigation
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.favorites.ui.FavoritesScreen
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.favorites.viewmodel.FavoritesViewModel
 
 import android.widget.Toast
 import androidx.compose.runtime.Composable

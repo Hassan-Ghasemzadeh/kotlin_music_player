@@ -1,4 +1,6 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.favorites
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.favorites.ui
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.favorites.viewmodel.FavoritesUiState
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -57,7 +59,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -70,8 +71,8 @@ import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.rememberPlayerAwareBottomPadding
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.albums.AlbumItemCard
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.ArtistItemCard
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.AddToPlaylistDialog
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ScrollToTopButton
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.AddToPlaylistDialog
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.ScrollToTopButton
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.genres.ui.GenreItemCard
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.TrackItem
@@ -118,7 +119,6 @@ fun FavoritesScreen(
 
     val accent = LocalColorPalette.current.accent
     val primary = LocalColorPalette.current.primaryBackground
-    val secondary = LocalColorPalette.current.secondaryBackground
     LaunchedEffect(pagerState.currentPage) {
         if (uiState.selectedTabIndex != pagerState.currentPage) {
             onTabSelected(pagerState.currentPage)
