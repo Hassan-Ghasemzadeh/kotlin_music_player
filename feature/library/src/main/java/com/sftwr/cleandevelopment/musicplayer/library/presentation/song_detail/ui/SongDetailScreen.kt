@@ -1,4 +1,6 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.song_detail
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.song_detail.ui
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.song_detail.viewmodel.SongDetailUiModel
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
