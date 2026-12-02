@@ -10,8 +10,10 @@ import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetLyricForSongUseC
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.RenameLyricUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SaveLyricUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SearchLyricOnlineUseCase
+import com.sftwr.cleandevelopment.musicplayer.home.R
 import com.sftwr.cleandevelopment.musicplayer.model.Lyric
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,7 +40,8 @@ class LyricViewModel @Inject constructor(
     private val deleteLyricUseCase: DeleteLyricUseCase,
     private val getAllLyricsUseCase: GetAllLyricsUseCase,
     private val renameLyricUseCase: RenameLyricUseCase,
-    private val searchLyricOnlineUseCase: SearchLyricOnlineUseCase
+    private val searchLyricOnlineUseCase: SearchLyricOnlineUseCase,
+    @param:ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private val _onlineSearchState = MutableStateFlow<OnlineSearchState>(OnlineSearchState.Idle)
@@ -93,7 +96,7 @@ class LyricViewModel @Inject constructor(
                 content = content
             )
             saveLyricUseCase(lyric)
-            _toastEvent.send("Lyric saved successfully")
+            _toastEvent.send(context.getString(R.string.toast_lyric_saved))
         }
     }
 
@@ -111,12 +114,12 @@ class LyricViewModel @Inject constructor(
                         content = fileContent
                     )
                     saveLyricUseCase(lyric)
-                    _toastEvent.send("Lyric imported successfully")
+                    _toastEvent.send(this@LyricViewModel.context.getString(R.string.toast_lyric_imported))
                 } else {
-                    _toastEvent.send("Failed to read file content")
+                    _toastEvent.send(this@LyricViewModel.context.getString(R.string.toast_lyric_read_failed))
                 }
             } catch (e: Exception) {
-                _toastEvent.send("Error importing file: ${e.message}")
+                _toastEvent.send(this@LyricViewModel.context.getString(R.string.toast_lyric_import_error, e.message ?: ""))
             }
         }
     }
@@ -124,14 +127,14 @@ class LyricViewModel @Inject constructor(
     fun deleteLyric(songId: Long) {
         viewModelScope.launch {
             deleteLyricUseCase(songId)
-            _toastEvent.send("Lyric deleted")
+            _toastEvent.send(context.getString(R.string.toast_lyric_deleted))
         }
     }
 
     fun renameLyric(songId: Long, newTitle: String, newArtist: String) {
         viewModelScope.launch {
             renameLyricUseCase(songId, newTitle, newArtist)
-            _toastEvent.send("Lyric renamed")
+            _toastEvent.send(context.getString(R.string.toast_lyric_renamed))
         }
     }
 
