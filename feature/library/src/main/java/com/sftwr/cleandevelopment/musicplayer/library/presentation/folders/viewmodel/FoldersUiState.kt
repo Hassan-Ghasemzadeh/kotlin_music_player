@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.folders
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.folders.viewmodel
 
 import com.sftwr.cleandevelopment.musicplayer.domain.model.FolderItem
 

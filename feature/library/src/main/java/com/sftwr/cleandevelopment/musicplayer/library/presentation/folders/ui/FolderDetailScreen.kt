@@ -1,4 +1,6 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.folders
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.folders.ui
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.folders.viewmodel.FolderDetailUiState
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn

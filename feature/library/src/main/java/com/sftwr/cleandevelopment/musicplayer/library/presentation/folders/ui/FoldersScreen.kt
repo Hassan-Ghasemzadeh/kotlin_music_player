@@ -1,4 +1,6 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.folders
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.folders.ui
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.folders.viewmodel.FoldersUiState
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

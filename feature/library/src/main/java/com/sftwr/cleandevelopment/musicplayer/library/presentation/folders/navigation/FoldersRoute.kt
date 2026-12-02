@@ -1,4 +1,7 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.folders
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.folders.navigation
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.folders.ui.FoldersScreen
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.folders.viewmodel.FoldersViewModel
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
