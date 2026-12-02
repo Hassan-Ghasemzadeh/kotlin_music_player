@@ -99,11 +99,11 @@ import com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.co
 import androidx.compose.material.icons.filled.Search
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sftwr.cleandevelopment.musicplayer.library.core.visualizer.AudioVisualizerManager
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.lyrics.LyricSourceDialog
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.lyrics.ManualLyricEditDialog
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.lyrics.NoLyricPromptView
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.lyrics.OnlineLyricSearchDialog
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.lyrics.SynchronizedLyricView
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.lyrics.ui.LyricSourceDialog
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.lyrics.ui.ManualLyricEditDialog
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.lyrics.ui.NoLyricPromptView
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.lyrics.ui.OnlineLyricSearchDialog
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.lyrics.ui.SynchronizedLyricView
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.lyrics.viewmodel.LyricViewModel
 import kotlinx.coroutines.flow.collectLatest
 

@@ -72,7 +72,7 @@ import com.sftwr.cleandevelopment.musicplayer.library.presentation.albums.AlbumI
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.ArtistItemCard
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.AddToPlaylistDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ScrollToTopButton
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.genres.GenreItemCard
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.genres.ui.GenreItemCard
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.TrackItem
 import kotlinx.coroutines.launch
