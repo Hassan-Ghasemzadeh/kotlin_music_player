@@ -1,4 +1,6 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.scan
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.scan.ui
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.scan.viewmodel.ScanMediaViewModel
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
