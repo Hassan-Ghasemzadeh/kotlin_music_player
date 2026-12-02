@@ -40,7 +40,7 @@ fun NavGraphBuilder.editTagScreenGraph(
             if (result.resultCode == Activity.RESULT_OK) {
                 viewModel.saveTags()
             } else {
-                Toast.makeText(context, "دسترسی برای ویرایش فایل داده نشد", Toast.LENGTH_SHORT)
+                Toast.makeText(context, context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_tag_edit_permission_denied), Toast.LENGTH_SHORT)
                     .show()
             }
         }
