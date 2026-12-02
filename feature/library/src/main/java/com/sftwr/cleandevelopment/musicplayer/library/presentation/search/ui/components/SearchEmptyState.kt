@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.search.components
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.search.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*

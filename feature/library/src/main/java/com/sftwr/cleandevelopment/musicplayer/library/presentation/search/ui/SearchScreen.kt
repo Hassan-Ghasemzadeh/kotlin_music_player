@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.search
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.search.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -18,8 +18,10 @@ import androidx.compose.ui.unit.dp
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
 import com.sftwr.cleandevelopment.musicplayer.home.R
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.rememberPlayerAwareBottomPadding
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.search.components.NeonSearchBar
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.search.components.SearchEmptyState
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.search.ui.components.NeonSearchBar
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.search.ui.components.SearchEmptyState
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.search.viewmodel.SearchActions
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.search.viewmodel.SearchUiState
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.TrackItem
 
