@@ -35,7 +35,7 @@ fun SearchRoute(
         if (result.resultCode == android.app.Activity.RESULT_OK) {
             viewModel.retryDeleteAfterPermission()
         } else {
-            Toast.makeText(context, "اجازه حذف داده نشد", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_delete_permission_denied), Toast.LENGTH_SHORT).show()
         }
     }
 
