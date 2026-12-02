@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.sleeptimer
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.sleeptimer.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
