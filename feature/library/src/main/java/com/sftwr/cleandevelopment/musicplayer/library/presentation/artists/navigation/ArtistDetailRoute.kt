@@ -1,4 +1,7 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.artists
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.navigation
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.ui.ArtistDetailScreen
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.viewmodel.ArtistDetailViewModel
 
 import android.widget.Toast
 import androidx.compose.runtime.Composable

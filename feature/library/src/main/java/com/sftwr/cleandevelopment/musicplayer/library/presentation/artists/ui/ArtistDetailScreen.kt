@@ -1,4 +1,6 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.artists
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.ui
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.viewmodel.ArtistDetailUiState
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn

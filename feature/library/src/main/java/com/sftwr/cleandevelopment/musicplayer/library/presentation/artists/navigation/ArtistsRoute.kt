@@ -1,4 +1,7 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.artists
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.navigation
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.ui.ArtistsScreen
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.viewmodel.ArtistsViewModel
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
