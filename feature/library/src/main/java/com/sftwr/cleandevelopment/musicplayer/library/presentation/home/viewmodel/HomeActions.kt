@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.home
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.home.viewmodel
 
 // Encapsulate all user actions and callbacks for the Home screen
 data class HomeActions(

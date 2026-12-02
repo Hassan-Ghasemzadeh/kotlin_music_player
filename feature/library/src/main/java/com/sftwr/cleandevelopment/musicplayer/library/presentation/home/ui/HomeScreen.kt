@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.home
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.home.ui
 
 import android.Manifest
 import android.os.Build
@@ -25,11 +25,12 @@ import com.sftwr.cleandevelopment.musicplayer.library.core.permissions.rememberA
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.rememberPlayerAwareBottomPadding
 import com.sftwr.cleandevelopment.musicplayer.domain.ad.AdManager
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ad.BannerAdView
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.components.CreatePlaylistNameDialog
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.components.LibraryCard
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.components.PlaylistCard
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.components.TopBarSection
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.components.TrackSelectionDialog
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.ui.components.CreatePlaylistNameDialog
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.ui.components.LibraryCard
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.ui.components.PlaylistCard
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.ui.components.TopBarSection
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.ui.components.TrackSelectionDialog
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.viewmodel.HomeActions
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.viewmodel.HomeUiState
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.viewmodel.PlaylistsUiState
 

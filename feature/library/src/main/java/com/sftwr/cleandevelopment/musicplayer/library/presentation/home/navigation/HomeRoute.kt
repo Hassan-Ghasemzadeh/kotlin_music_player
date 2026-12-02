@@ -1,4 +1,6 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.home
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.home.navigation
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.viewmodel.HomeActions
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -6,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.ui.HomeScreen
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.viewmodel.HomeUiEvent
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.viewmodel.HomeViewModel
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.viewmodel.PlaylistsViewModel
@@ -13,6 +16,7 @@ import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun HomeRoute(
+    modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
     playlistsViewModel: PlaylistsViewModel = hiltViewModel(),
     onNavigateToPlayer: (String) -> Unit,
@@ -26,7 +30,6 @@ fun HomeRoute(
     onOpenPlaylist: (String) -> Unit,
     onOpenPlaylistDetail: (id: Long, title: String, typeName: String) -> Unit = { _, _, _ -> },
     onOpenDrawer: () -> Unit = {},
-    modifier: Modifier = Modifier
 ) {
     // Collect UI state safely with lifecycle awareness
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
