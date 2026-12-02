@@ -28,7 +28,7 @@ import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.homeGrap
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.lyrics.LyricManagementScreen
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.player.PlayerScreen
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.playlist_detail.playlistDetailGraph
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.search.SearchRoute
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.search.navigation.SearchRoute
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.song_detail.navigation.SongDetailRoute
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.navigation.TracksRouteKey
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.navigation.tracksGraph
