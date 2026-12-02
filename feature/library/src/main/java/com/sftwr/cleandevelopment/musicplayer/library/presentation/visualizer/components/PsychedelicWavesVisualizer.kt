@@ -1,4 +1,6 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.components
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.renderers.PsychedelicWavesRenderer
 
 import android.graphics.Bitmap
 import android.graphics.PixelFormat

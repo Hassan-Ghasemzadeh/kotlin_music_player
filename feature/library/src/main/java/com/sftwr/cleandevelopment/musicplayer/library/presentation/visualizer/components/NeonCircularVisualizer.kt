@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.components
 
 import android.graphics.Bitmap
 import androidx.compose.animation.core.LinearEasing

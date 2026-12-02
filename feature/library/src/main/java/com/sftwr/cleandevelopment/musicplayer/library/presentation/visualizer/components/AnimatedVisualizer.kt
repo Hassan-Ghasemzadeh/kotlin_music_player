@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.components
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
