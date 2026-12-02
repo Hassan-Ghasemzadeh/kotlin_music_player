@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.sleeptimer
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.sleeptimer.model
 
 enum class TimerPreset(val minutes: Int, val label: String) {
     OFF(0, "Off"),
