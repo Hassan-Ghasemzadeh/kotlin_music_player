@@ -1,5 +1,6 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.viewmodel
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,6 +14,7 @@ import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.formatTime
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -27,6 +29,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.ad.AdManager
 
 @HiltViewModel
 class TracksViewModel @Inject constructor(
+    @param:ApplicationContext private val context: Context,
     private val musicRepository: MusicRepository,
     private val playlistRepository: PlaylistRepository,
     private val getPlaylistsUseCase: GetPlaylistsUseCase,
@@ -118,9 +121,9 @@ class TracksViewModel @Inject constructor(
         viewModelScope.launch {
             val result = addSongToPlaylistUseCase(playlist.id, songId)
             if (result.isSuccess) {
-                _deleteEvent.send(PlayerUiEvent.ShowToast("به لیست ${playlist.name} اضافه شد"))
+                _deleteEvent.send(PlayerUiEvent.ShowToast(context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_added_to_playlist, playlist.name)))
             } else {
-                _deleteEvent.send(PlayerUiEvent.ShowToast("خطا در افزودن به لیست پخش"))
+                _deleteEvent.send(PlayerUiEvent.ShowToast(context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_add_to_playlist_failed)))
             }
             closeAddToPlaylistDialog()
         }
@@ -129,7 +132,7 @@ class TracksViewModel @Inject constructor(
     fun toggleFavorite(songId: Long, isFavorite: Boolean) {
         viewModelScope.launch {
             playlistRepository.toggleFavorite(songId, isFavorite)
-            val msg = if (isFavorite) "به لیست دلخواه اضافه شد" else "از لیست دلخواه حذف شد"
+            val msg = if (isFavorite) context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_added_to_favorites) else context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_removed_from_favorites)
             _deleteEvent.send(PlayerUiEvent.ShowToast(msg))
             closeAddToPlaylistDialog()
         }
@@ -174,7 +177,7 @@ class TracksViewModel @Inject constructor(
         viewModelScope.launch {
             when (result) {
                 is DeleteResult.Success -> {
-                    _deleteEvent.send(PlayerUiEvent.ShowToast("آهنگ با موفقیت حذف شد"))
+                    _deleteEvent.send(PlayerUiEvent.ShowToast(context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_song_deleted_successfully)))
                 }
 
                 is DeleteResult.RequiresPermission -> {
@@ -182,7 +185,7 @@ class TracksViewModel @Inject constructor(
                 }
 
                 is DeleteResult.Error -> {
-                    _deleteEvent.send(PlayerUiEvent.ShowToast("خطا در حذف آهنگ"))
+                    _deleteEvent.send(PlayerUiEvent.ShowToast(context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_song_delete_error)))
                 }
             }
         }
