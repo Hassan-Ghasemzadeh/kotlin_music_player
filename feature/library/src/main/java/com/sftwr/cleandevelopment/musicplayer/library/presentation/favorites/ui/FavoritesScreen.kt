@@ -69,8 +69,8 @@ import com.sftwr.cleandevelopment.musicplayer.designsystem.component.GlassCard
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.rememberPlayerAwareBottomPadding
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.albums.AlbumItemCard
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.ArtistItemCard
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.albums.ui.AlbumItemCard
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.ui.ArtistItemCard
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.AddToPlaylistDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.ScrollToTopButton
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.genres.ui.GenreItemCard

@@ -48,7 +48,7 @@ import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SettingsDia
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SlantedNavigationDrawerContent
 import com.sftwr.cleandevelopment.musicplayer.domain.model.AppLanguage
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.extractAlbumArt
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.about.AboutDialog
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.about.ui.AboutDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.equalizer.ui.EqualizerBottomSheet
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.rate.ui.RateUsBottomSheet
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.scan.ui.ScanMediaDialog

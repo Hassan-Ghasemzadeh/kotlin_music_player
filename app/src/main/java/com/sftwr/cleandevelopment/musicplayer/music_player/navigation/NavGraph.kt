@@ -6,10 +6,10 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.albums.albumDetailGraph
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.albums.albumsGraph
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.artistDetailGraph
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.artistsGraph
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.albums.navigation.albumDetailGraph
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.albums.navigation.albumsGraph
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.navigation.artistDetailGraph
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.navigation.artistsGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.navigation.driveModeGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.edit.navigation.editTagScreenGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions.navigation.permissionsGraph
