@@ -1,7 +1,8 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.main
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.main.ui
 
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.backup.PlaylistBackupRestoreDialog
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.theme.ColorPaletteDialog
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.backup.ui.PlaylistBackupRestoreDialog
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.main.viewmodel.SettingsUiState
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.theme.ui.ColorPaletteDialog
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.theme
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.theme.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

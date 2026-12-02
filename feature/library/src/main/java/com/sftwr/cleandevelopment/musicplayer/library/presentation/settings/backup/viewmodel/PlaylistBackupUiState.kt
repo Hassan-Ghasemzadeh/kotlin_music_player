@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.backup
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.backup.viewmodel
 
 data class PlaylistBackupUiState(
     val isLoading: Boolean = false,

@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.main
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.main.viewmodel
 
 import android.content.Context
 import androidx.annotation.OptIn

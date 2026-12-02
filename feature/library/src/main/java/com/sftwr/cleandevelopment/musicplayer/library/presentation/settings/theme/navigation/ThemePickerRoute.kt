@@ -1,4 +1,7 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.theme
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.theme.navigation
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.theme.ui.ThemePickerScreen
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.theme.viewmodel.ThemePickerViewModel
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

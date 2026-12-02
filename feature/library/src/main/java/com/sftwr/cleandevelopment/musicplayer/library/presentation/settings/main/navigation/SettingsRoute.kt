@@ -1,4 +1,7 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.main
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.main.navigation
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.main.ui.SettingsScreen
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.main.viewmodel.SettingsViewModel
 
 import android.content.Intent
 import android.net.Uri

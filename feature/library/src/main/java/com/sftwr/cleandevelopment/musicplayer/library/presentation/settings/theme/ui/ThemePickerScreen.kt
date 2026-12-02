@@ -1,4 +1,6 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.theme
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.theme.ui
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.theme.viewmodel.ThemePickerUiState
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

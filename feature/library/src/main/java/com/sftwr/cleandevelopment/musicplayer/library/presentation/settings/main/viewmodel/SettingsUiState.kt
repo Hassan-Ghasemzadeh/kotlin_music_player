@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.main
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.main.viewmodel
 
 import com.sftwr.cleandevelopment.musicplayer.domain.model.AppSettings
 
