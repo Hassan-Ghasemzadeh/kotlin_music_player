@@ -4,6 +4,7 @@ import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.ma
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.viewmodel.DriveModeUiState
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.viewmodel.DriveModeViewModel
 
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -142,7 +143,7 @@ fun DriveModeRoute(
         } else {
             Toast.makeText(
                 context,
-                "Microphone permission is required for voice commands",
+                context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_mic_permission_required),
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -180,7 +181,7 @@ private fun startVoiceRecognition(
     if (speechRecognizer == null) {
         Toast.makeText(
             context,
-            "Speech recognition not available on this device",
+            context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_speech_not_available),
             Toast.LENGTH_SHORT
         ).show()
         return
@@ -200,12 +201,7 @@ private fun startVoiceRecognition(
     speechRecognizer.setRecognitionListener(object : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) {
             viewModel.setListening(true)
-            val listeningMsg = when (currentLang) {
-                AppLanguage.PERSIAN -> "در حال گوش دادن به فرمان صوتی..."
-                AppLanguage.GERMAN -> "Höre zu..."
-                AppLanguage.TURKISH -> "Dinleniyor..."
-                else -> "Listening for voice command..."
-            }
+            val listeningMsg = context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_voice_listening)
             Toast.makeText(context, listeningMsg, Toast.LENGTH_SHORT).show()
         }
 
@@ -219,16 +215,10 @@ private fun startVoiceRecognition(
         override fun onError(error: Int) {
             viewModel.setListening(false)
             val errorMsg = when (error) {
-                SpeechRecognizer.ERROR_NO_MATCH -> when (currentLang) {
-                    AppLanguage.PERSIAN -> "متوجه نشدم، دوباره تلاش کنید"
-                    AppLanguage.GERMAN -> "Nicht verstanden, bitte erneut versuchen"
-                    AppLanguage.TURKISH -> "Anlaşılamadı, tekrar deneyin"
-                    else -> "Didn't catch that, tap to try again"
-                }
-
-                SpeechRecognizer.ERROR_AUDIO -> "Audio recording error"
-                SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Insufficient permissions"
-                else -> "Recognition error ($error)"
+                SpeechRecognizer.ERROR_NO_MATCH -> context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_voice_no_match)
+                SpeechRecognizer.ERROR_AUDIO -> context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_voice_audio_error)
+                SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_voice_insufficient_permissions)
+                else -> context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_voice_recognition_error, error)
             }
             Toast.makeText(context, errorMsg, Toast.LENGTH_SHORT).show()
         }
@@ -242,20 +232,10 @@ private fun startVoiceRecognition(
                 val matchedCommand = CommandMatcher.match(commandText, currentLang)
                 if (matchedCommand != PlayerCommand.UNKNOWN) {
                     viewModel.executeVoiceCommand(commandText)
-                    val successMsg = when (currentLang) {
-                        AppLanguage.PERSIAN -> "فرمان اجرا شد: \"$commandText\""
-                        AppLanguage.GERMAN -> "Befehl ausgeführt: \"$commandText\""
-                        AppLanguage.TURKISH -> "Komut uygulandı: \"$commandText\""
-                        else -> "Command: \"$commandText\""
-                    }
+                    val successMsg = context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_voice_command_executed, commandText)
                     Toast.makeText(context, successMsg, Toast.LENGTH_SHORT).show()
                 } else {
-                    val unmatchedMsg = when (currentLang) {
-                        AppLanguage.PERSIAN -> "فرمان در زبان انتخابی شناخته نشد: \"$commandText\""
-                        AppLanguage.GERMAN -> "Befehl in gewählter Sprache nicht erkannt: \"$commandText\""
-                        AppLanguage.TURKISH -> "Seçilen dilde komut tanınmadı: \"$commandText\""
-                        else -> "Command not recognized in selected language: \"$commandText\""
-                    }
+                    val unmatchedMsg = context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_voice_command_not_recognized, commandText)
                     Toast.makeText(context, unmatchedMsg, Toast.LENGTH_SHORT).show()
                 }
             }
@@ -269,7 +249,7 @@ private fun startVoiceRecognition(
         speechRecognizer.startListening(intent)
     } catch (_: Exception) {
         viewModel.setListening(false)
-        Toast.makeText(context, "Failed to start voice recognition", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_voice_start_failed), Toast.LENGTH_SHORT).show()
     }
 }
 
