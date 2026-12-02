@@ -1,4 +1,7 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.about
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.about.ui
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.about.viewmodel.AboutUiState
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.about.viewmodel.AboutViewModel
 
 import android.content.Intent
 import androidx.compose.foundation.Image
