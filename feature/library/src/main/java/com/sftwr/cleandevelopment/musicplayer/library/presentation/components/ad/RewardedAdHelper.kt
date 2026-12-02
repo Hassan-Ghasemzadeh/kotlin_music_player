@@ -19,7 +19,7 @@ fun showRewardedAdToUnlockFeature(
 ) {
     val activity = context.findActivity()
     if (activity == null) {
-        Toast.makeText(context, "Activity reference unavailable.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_activity_unavailable), Toast.LENGTH_SHORT).show()
         onAdDismissOrError()
         return
     }
@@ -29,7 +29,7 @@ fun showRewardedAdToUnlockFeature(
         return
     }
 
-    Toast.makeText(context, "Loading rewarded ad for $featureName...", Toast.LENGTH_SHORT).show()
+    Toast.makeText(context, context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_loading_rewarded_ad, featureName), Toast.LENGTH_SHORT).show()
 
     adManager.requestRewardedAd(
         zoneId = zoneId,
@@ -47,12 +47,12 @@ fun showRewardedAdToUnlockFeature(
                 activity = activity,
                 onRewarded = {
                     rewardEarned = true
-                    Toast.makeText(context, "Feature Unlocked: $featureName!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_feature_unlocked, featureName), Toast.LENGTH_SHORT).show()
                     onRewardUnlocked()
                 },
                 onError = { error ->
                     if (!rewardEarned) {
-                        Toast.makeText(context, "Failed to show ad: $error", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_failed_to_show_ad, error), Toast.LENGTH_SHORT).show()
                         onAdDismissOrError()
                     }
                 },
@@ -64,7 +64,7 @@ fun showRewardedAdToUnlockFeature(
             )
         },
         onFailure = { error ->
-            Toast.makeText(context, "Could not load ad: $error. Please try again later.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_could_not_load_ad, error), Toast.LENGTH_SHORT).show()
             onAdDismissOrError()
         }
     )
