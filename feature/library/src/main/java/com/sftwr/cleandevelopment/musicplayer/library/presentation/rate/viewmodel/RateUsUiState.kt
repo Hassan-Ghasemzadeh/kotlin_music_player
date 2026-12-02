@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.rate
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.rate.viewmodel
 
 import com.sftwr.cleandevelopment.musicplayer.domain.model.StoreOption
 

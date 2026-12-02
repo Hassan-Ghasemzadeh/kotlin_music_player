@@ -1,4 +1,6 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.rate
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.rate.ui
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.rate.viewmodel.RateUsViewModel
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
