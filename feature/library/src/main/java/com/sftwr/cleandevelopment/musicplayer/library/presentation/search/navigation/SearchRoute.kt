@@ -1,5 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.search
-
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.search.navigation
 
 import android.os.Build
 import android.widget.Toast
@@ -15,8 +14,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.ShareUtils
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.search.viewModel.SearchPlayerUiEvent
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.search.viewModel.SearchViewModel
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.search.ui.SearchScreen
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.search.viewmodel.SearchActions
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.search.viewmodel.SearchPlayerUiEvent
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.search.viewmodel.SearchViewModel
 
 @Composable
 fun SearchRoute(
