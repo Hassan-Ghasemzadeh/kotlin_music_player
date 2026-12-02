@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.navigation
 
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
