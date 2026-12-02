@@ -21,7 +21,7 @@ object ShareUtils {
             context.startActivity(chooserIntent)
         } catch (e: Exception) {
             e.printStackTrace()
-            Toast.makeText(context, "امکان اشتراک‌گذاری این فایل وجود ندارد", Toast.LENGTH_SHORT)
+            Toast.makeText(context, context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_share_file_failed), Toast.LENGTH_SHORT)
                 .show()
         }
     }
