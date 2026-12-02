@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.renderers
 
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
