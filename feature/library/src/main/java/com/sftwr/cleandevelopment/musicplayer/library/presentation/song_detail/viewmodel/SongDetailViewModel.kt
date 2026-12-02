@@ -12,8 +12,7 @@ import com.sftwr.cleandevelopment.musicplayer.library.core.util.extractAlbumArt
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.extractTechnicalMetadata
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.formatSize
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.formatTime
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.song_detail.SongDetailUiModel
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.song_detail.SongDetailUiState
+
 import com.sftwr.cleandevelopment.musicplayer.model.Screen
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers

@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.song_detail
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.song_detail.viewmodel
 
 // در SongUiModel.kt یا SongDetailUiModel.kt
 data class SongDetailUiModel(
