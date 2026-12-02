@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.playlist_detail
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.playlist_detail.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn

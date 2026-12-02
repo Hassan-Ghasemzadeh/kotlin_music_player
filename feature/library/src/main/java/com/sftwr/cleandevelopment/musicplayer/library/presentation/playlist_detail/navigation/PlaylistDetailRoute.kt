@@ -1,4 +1,6 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.playlist_detail
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.playlist_detail.navigation
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.playlist_detail.ui.PlaylistDetailScreen
 
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
