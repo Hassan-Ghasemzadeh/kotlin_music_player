@@ -1,4 +1,6 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.soundeffect
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.soundeffect.ui
+
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.soundeffect.viewmodel.SoundEffectViewModel
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
