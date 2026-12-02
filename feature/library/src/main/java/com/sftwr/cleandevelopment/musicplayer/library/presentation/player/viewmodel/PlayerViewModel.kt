@@ -318,7 +318,7 @@ class PlayerViewModel @Inject constructor(
                 val newFavoriteState = !song.isFavorite
                 playerManager.toggleFavorite(songId, newFavoriteState)
                 viewModelScope.launch {
-                    val msg = if (newFavoriteState) "به لیست دلخواه اضافه شد" else "از لیست دلخواه حذف شد"
+                    val msg = if (newFavoriteState) context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_added_to_favorites) else context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_removed_from_favorites)
                     _toastChannel.send(msg)
                 }
             }
