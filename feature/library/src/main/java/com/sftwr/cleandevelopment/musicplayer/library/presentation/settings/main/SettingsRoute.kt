@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.main
 
 import android.content.Intent
 import android.net.Uri
