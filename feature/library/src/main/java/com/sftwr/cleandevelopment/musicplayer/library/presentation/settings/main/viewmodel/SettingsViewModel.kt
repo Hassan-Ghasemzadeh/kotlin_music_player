@@ -83,7 +83,15 @@ class SettingsViewModel @Inject constructor(
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = EqualizerPreset.NORMAL
+            initialValue = EqualizerPreset.FLAT
+        )
+
+    val equalizerBandCount: StateFlow<Int> = getSettingsUseCase()
+        .map { it.equalizerBandCount }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = 5
         )
 
     val isGlassmorphicEnabled: StateFlow<Boolean> = getSettingsUseCase()
@@ -277,6 +285,12 @@ class SettingsViewModel @Inject constructor(
     fun onEqualizerPresetSelected(preset: EqualizerPreset) {
         viewModelScope.launch {
             updateAudioSettingsUseCase.setDefaultEqualizerPreset(preset)
+        }
+    }
+
+    fun onEqualizerBandCountSelected(bandCount: Int) {
+        viewModelScope.launch {
+            updateAudioSettingsUseCase.setEqualizerBandCount(bandCount)
         }
     }
 

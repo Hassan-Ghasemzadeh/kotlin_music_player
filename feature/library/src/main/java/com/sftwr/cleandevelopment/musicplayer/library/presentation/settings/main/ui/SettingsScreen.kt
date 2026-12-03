@@ -114,7 +114,6 @@ fun EqualizerPreset.getStringRes(): Int {
     return when (this) {
         EqualizerPreset.OFF -> R.string.eq_preset_off
         EqualizerPreset.CUSTOM -> R.string.eq_preset_custom
-        EqualizerPreset.NORMAL -> R.string.eq_preset_normal
         EqualizerPreset.FLAT -> R.string.eq_preset_flat
         EqualizerPreset.BASS_BOOSTER -> R.string.eq_preset_bass_booster
         EqualizerPreset.TREBLE_BOOSTER -> R.string.eq_preset_treble_booster
@@ -122,6 +121,11 @@ fun EqualizerPreset.getStringRes(): Int {
         EqualizerPreset.POP -> R.string.eq_preset_pop
         EqualizerPreset.JAZZ -> R.string.eq_preset_jazz
         EqualizerPreset.CLASSICAL -> R.string.eq_preset_classical
+        EqualizerPreset.VOCAL -> R.string.eq_preset_vocal
+        EqualizerPreset.ELECTRONIC -> R.string.eq_preset_electronic
+        EqualizerPreset.DANCE -> R.string.eq_preset_dance
+        EqualizerPreset.HIP_HOP -> R.string.eq_preset_hip_hop
+        EqualizerPreset.ACOUSTIC -> R.string.eq_preset_acoustic
     }
 }
 
@@ -162,6 +166,7 @@ fun SettingsScreen(
     onCrossfadeDurationChange: (Int) -> Unit,
     onSkipSilenceToggle: (Boolean) -> Unit,
     onEqualizerPresetSelected: (EqualizerPreset) -> Unit,
+    onEqualizerBandCountSelected: (Int) -> Unit = {},
     onUnlockAndSetEqualizerPreset: (EqualizerPreset) -> Unit = {},
     onPausePlaybackIfPlaying: () -> Boolean = { false },
     onResumePlaybackIfWasPlaying: (Boolean) -> Unit = {},
@@ -469,6 +474,29 @@ fun SettingsScreen(
                                 }
                             }
                         }
+
+                        SettingsDivider()
+
+                        // Equalizer Band Count Selector
+                        val bands5 = stringResource(R.string.bands_format, 5)
+                        val bands10 = stringResource(R.string.bands_format, 10)
+                        val bands16 = stringResource(R.string.bands_format, 16)
+                        val bands24 = stringResource(R.string.bands_format, 24)
+
+                        SettingsChipSelectorRow(
+                            title = stringResource(R.string.equalizer_band_count),
+                            options = listOf(bands5, bands10, bands16, bands24),
+                            selectedOption = stringResource(R.string.bands_format, equalizerState.bandCount),
+                            onOptionSelected = { label ->
+                                val count = when (label) {
+                                    bands10 -> 10
+                                    bands16 -> 16
+                                    bands24 -> 24
+                                    else -> 5
+                                }
+                                onEqualizerBandCountSelected(count)
+                            }
+                        )
 
                         SettingsDivider()
 

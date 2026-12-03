@@ -88,6 +88,7 @@ fun SettingsRoute(
         onCrossfadeDurationChange = viewModel::onCrossfadeDurationChange,
         onSkipSilenceToggle = viewModel::onSkipSilenceToggle,
         onEqualizerPresetSelected = viewModel::onEqualizerPresetSelected,
+        onEqualizerBandCountSelected = viewModel::onEqualizerBandCountSelected,
         onUnlockAndSetEqualizerPreset = viewModel::unlockAndSetEqualizerPreset,
         onPausePlaybackIfPlaying = viewModel::pausePlaybackIfPlaying,
         onResumePlaybackIfWasPlaying = viewModel::resumePlaybackIfWasPlaying,

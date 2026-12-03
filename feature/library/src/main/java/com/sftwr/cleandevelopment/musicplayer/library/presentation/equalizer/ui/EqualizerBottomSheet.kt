@@ -48,6 +48,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -171,8 +173,13 @@ fun EqualizerBottomSheet(
 
                     FrequencyBandsSection(
                         bands = uiState.bands,
+                        activeBandCount = uiState.bandCount,
                         isEnabled = uiState.isEnabled,
                         accentColor = accent,
+                        secondaryColor = palette.surfaceCard,
+                        onBandCountChanged = { count ->
+                            viewModel.setBandCount(count)
+                        },
                         onBandLevelChanged = { index, levelMb ->
                             viewModel.setBandLevel(index, levelMb)
                         }
@@ -331,7 +338,7 @@ private fun PresetsSection(
                             color = if (isSelected) accentColor else Color.White.copy(alpha = 0.15f),
                             shape = shape
                         )
-                        .clickable(enabled = isEnabled) {
+                        .clickable {
                             onPresetSelected(preset)
                         }
                         .padding(horizontal = 14.dp, vertical = 8.dp)
@@ -363,15 +370,18 @@ private fun PresetsSection(
 @Composable
 private fun FrequencyBandsSection(
     bands: List<EqualizerBand>,
+    activeBandCount: Int,
     isEnabled: Boolean,
     accentColor: Color,
+    secondaryColor: Color,
+    onBandCountChanged: (Int) -> Unit,
     onBandLevelChanged: (bandIndex: Short, levelMb: Short) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 12.dp),
+                .padding(bottom = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -394,31 +404,101 @@ private fun FrequencyBandsSection(
             )
         }
 
-        GlassCard(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp)
+        // Band Count Selector Chips (5, 10, 16, 24)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 16.dp)
-            ) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
+            EqualizerPreset.SUPPORTED_BAND_COUNTS.forEach { count ->
+                val isSelected = count == activeBandCount
+                val shape = RoundedCornerShape(16.dp)
+
+                Box(
+                    modifier = Modifier
+                        .clip(shape)
+                        .background(
+                            if (isSelected) {
+                                Brush.linearGradient(
+                                    listOf(
+                                        accentColor.copy(alpha = 0.35f),
+                                        secondaryColor.copy(alpha = 0.45f)
+                                    )
+                                )
+                            } else {
+                                Brush.linearGradient(
+                                    listOf(
+                                        Color.White.copy(alpha = 0.08f),
+                                        Color.White.copy(alpha = 0.03f)
+                                    )
+                                )
+                            }
+                        )
+                        .border(
+                            width = if (isSelected) 1.5.dp else 1.dp,
+                            color = if (isSelected) accentColor else Color.White.copy(alpha = 0.15f),
+                            shape = shape
+                        )
+                        .clickable(enabled = isEnabled) {
+                            onBandCountChanged(count)
+                        }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.bands_format, count),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) accentColor else Color.White.copy(alpha = 0.8f)
+                        )
+                    )
+                }
+            }
+        }
+
+        // Chunk bands into stacked vertical rows of up to 5 bands per group
+        val bandGroups = remember(bands) { bands.chunked(5) }
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            bandGroups.forEach { groupBands ->
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 14.dp)
                     ) {
-                        bands.forEach { band ->
-                            EqualizerBandItem(
-                                band = band,
-                                isEnabled = isEnabled,
-                                accentColor = accentColor,
-                                onLevelChanged = { levelMb ->
-                                    onBandLevelChanged(band.index, levelMb)
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                groupBands.forEach { band ->
+                                    key(band.index, band.centerFreqHz) {
+                                        EqualizerBandItem(
+                                            band = band,
+                                            isEnabled = isEnabled,
+                                            accentColor = accentColor,
+                                            onLevelChanged = { levelMb ->
+                                                onBandLevelChanged(band.index, levelMb)
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+                                if (groupBands.size < 5) {
+                                    repeat(5 - groupBands.size) {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -436,7 +516,9 @@ private fun EqualizerBandItem(
     modifier: Modifier = Modifier
 ) {
     var isDragging by remember { mutableStateOf(false) }
-    var localLevelMb by remember(band.currentLevelMb) { mutableStateOf(band.currentLevelMb.toFloat()) }
+    var localLevelMb by remember(band.index, band.centerFreqHz, band.currentLevelMb) {
+        mutableFloatStateOf(band.currentLevelMb.toFloat())
+    }
     val displayLevelMb = if (isDragging) localLevelMb.toInt().toShort() else band.currentLevelMb
     val levelDb = displayLevelMb / 100f
     val formattedDb = when {
