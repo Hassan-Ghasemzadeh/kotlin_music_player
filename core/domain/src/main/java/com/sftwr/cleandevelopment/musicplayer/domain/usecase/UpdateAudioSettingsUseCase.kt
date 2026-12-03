@@ -52,6 +52,10 @@ class UpdateAudioSettingsUseCase @Inject constructor(
         equalizerRepository.unlockPreset(presetId)
     }
 
+    suspend fun unlockBandCount(bandCount: Int) {
+        equalizerRepository.unlockBandCount(bandCount)
+    }
+
     suspend fun setDefaultEqualizerPreset(preset: String) {
         setDefaultEqualizerPreset(EqualizerPreset.fromName(preset))
     }

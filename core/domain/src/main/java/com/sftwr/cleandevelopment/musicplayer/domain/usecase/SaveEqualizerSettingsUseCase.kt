@@ -40,6 +40,10 @@ class SaveEqualizerSettingsUseCase @Inject constructor(
         equalizerRepository.unlockPreset(presetId)
     }
 
+    suspend fun unlockBandCount(bandCount: Int) {
+        equalizerRepository.unlockBandCount(bandCount)
+    }
+
     suspend fun setBandLevel(bandIndex: Short, levelMb: Short) {
         equalizerRepository.setBandLevel(bandIndex, levelMb)
     }
