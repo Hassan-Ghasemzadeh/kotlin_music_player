@@ -26,8 +26,9 @@ object DatabaseModule {
                 context,
                 MusicDatabase::class.java,
                 MusicDatabase.DATABASE_NAME
-            ).fallbackToDestructiveMigration(true)
-         .build()
+            ).addMigrations(MusicDatabase.MIGRATION_5_6)
+            .fallbackToDestructiveMigration(true)
+            .build()
     }
 
     @Provides
