@@ -36,22 +36,9 @@ fun TracksRoute(
     onTagEditClick: (Long) -> Unit,
 ) {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
 
     // Collect UI state safely with lifecycle awareness to prevent unnecessary resource consumption
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                viewModel.onAppResumed()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
 
     // Register activity result launcher for handling media deletion permission requests (Scoped Storage)
     val deletePermissionLauncher = rememberLauncherForActivityResult(
