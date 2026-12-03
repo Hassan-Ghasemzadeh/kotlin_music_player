@@ -69,6 +69,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -432,7 +433,8 @@ private fun FrequencyBandsSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             EqualizerPreset.SUPPORTED_BAND_COUNTS.forEach { count ->
                 val isSelected = count == activeBandCount
@@ -441,6 +443,8 @@ private fun FrequencyBandsSection(
 
                 Box(
                     modifier = Modifier
+                        .weight(1f)
+                        .height(38.dp)
                         .clip(shape)
                         .background(
                             if (isSelected) {
@@ -467,21 +471,27 @@ private fun FrequencyBandsSection(
                         .clickable {
                             onBandCountChanged(count)
                         }
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                        .padding(horizontal = 4.dp, vertical = 4.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
                         if (!isUnlocked) {
                             Icon(
                                 imageVector = Icons.Default.Lock,
                                 contentDescription = "Locked",
                                 tint = Color(0xFFFFD54F),
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(12.dp)
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(2.dp))
                         }
                         Text(
                             text = stringResource(R.string.bands_format, count),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (isSelected) accentColor else Color.White.copy(alpha = 0.8f)
@@ -625,7 +635,8 @@ private fun EqualizerBandItem(
                         drag(down.id) { change ->
                             change.consume()
                             if (heightPx > 0) {
-                                val fraction = (1f - (change.position.y / heightPx)).coerceIn(0f, 1f)
+                                val fraction =
+                                    (1f - (change.position.y / heightPx)).coerceIn(0f, 1f)
                                 val level = minLevelMb + fraction * (maxLevelMb - minLevelMb)
                                 localLevelMb = level
                                 onLevelChanged(level.toInt().toShort())
@@ -637,7 +648,8 @@ private fun EqualizerBandItem(
             contentAlignment = Alignment.Center
         ) {
             val currentLevel = if (isDragging) localLevelMb else band.currentLevelMb.toFloat()
-            val fraction = ((currentLevel - minLevelMb) / (maxLevelMb - minLevelMb)).coerceIn(0f, 1f)
+            val fraction =
+                ((currentLevel - minLevelMb) / (maxLevelMb - minLevelMb)).coerceIn(0f, 1f)
 
             Canvas(
                 modifier = Modifier
