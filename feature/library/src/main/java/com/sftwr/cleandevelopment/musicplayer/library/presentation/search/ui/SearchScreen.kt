@@ -1,6 +1,5 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.search.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -96,6 +95,8 @@ fun SearchScreen(
                                 items = uiState.searchResults,
                                 key = { it.id }
                             ) { song ->
+                                val isThisSongPlaying =
+                                    (uiState.currentPlayingSongId == song.id) && uiState.isPlayingGlobal
                                 TrackItem(
                                     song = song,
                                     onClick = { actions.onSongClick(song.id) },
@@ -119,7 +120,8 @@ fun SearchScreen(
                                     },
                                     onShareClick = { actions.onShareClick(song) },
                                     onAddToPlaylistClick = { onAddToPlaylistClick(song) },
-                                    onFavoriteClick = { onFavoriteClick(song) }
+                                    onFavoriteClick = { onFavoriteClick(song) },
+                                    isPlaying = isThisSongPlaying
                                 )
                             }
                         }
