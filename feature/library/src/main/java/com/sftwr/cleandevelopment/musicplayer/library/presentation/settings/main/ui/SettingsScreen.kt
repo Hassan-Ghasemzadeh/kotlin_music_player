@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.LockClock
 import androidx.compose.ui.platform.LocalContext
 import com.sftwr.cleandevelopment.musicplayer.domain.ad.AdManager
 import com.sftwr.cleandevelopment.musicplayer.domain.model.EqualizerState
+import com.sftwr.cleandevelopment.musicplayer.domain.model.isBandCountUnlocked
 import com.sftwr.cleandevelopment.musicplayer.domain.model.isFree
 import com.sftwr.cleandevelopment.musicplayer.domain.model.isPresetUnlocked
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ad.showRewardedAdToUnlockFeature
@@ -168,6 +169,7 @@ fun SettingsScreen(
     onEqualizerPresetSelected: (EqualizerPreset) -> Unit,
     onEqualizerBandCountSelected: (Int) -> Unit = {},
     onUnlockAndSetEqualizerPreset: (EqualizerPreset) -> Unit = {},
+    onUnlockAndSetEqualizerBandCount: (Int) -> Unit = {},
     onPausePlaybackIfPlaying: () -> Boolean = { false },
     onResumePlaybackIfWasPlaying: (Boolean) -> Unit = {},
     onReplayGainModeSelected: (ReplayGainMode) -> Unit,
@@ -478,25 +480,105 @@ fun SettingsScreen(
                         SettingsDivider()
 
                         // Equalizer Band Count Selector
-                        val bands5 = stringResource(R.string.bands_format, 5)
-                        val bands10 = stringResource(R.string.bands_format, 10)
-                        val bands16 = stringResource(R.string.bands_format, 16)
-                        val bands24 = stringResource(R.string.bands_format, 24)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.equalizer_band_count),
+                                color = Color.White,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(bottom = 4.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.equalizer_band_count_desc),
+                                color = Color.White.copy(alpha = 0.5f),
+                                fontSize = 12.sp,
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            )
 
-                        SettingsChipSelectorRow(
-                            title = stringResource(R.string.equalizer_band_count),
-                            options = listOf(bands5, bands10, bands16, bands24),
-                            selectedOption = stringResource(R.string.bands_format, equalizerState.bandCount),
-                            onOptionSelected = { label ->
-                                val count = when (label) {
-                                    bands10 -> 10
-                                    bands16 -> 16
-                                    bands24 -> 24
-                                    else -> 5
+                            val context = LocalContext.current
+
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                EqualizerPreset.SUPPORTED_BAND_COUNTS.forEach { count ->
+                                    val isSelected = count == equalizerState.bandCount
+                                    val countLabel = stringResource(R.string.bands_format, count)
+                                    val isUnlocked = equalizerState.isBandCountUnlocked(count, isAdFree)
+                                    val shape = RoundedCornerShape(20.dp)
+
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(shape)
+                                            .background(
+                                                if (isSelected) {
+                                                    gradientBrush
+                                                } else {
+                                                    Brush.linearGradient(
+                                                        listOf(
+                                                            Color.White.copy(alpha = 0.08f),
+                                                            Color.White.copy(alpha = 0.03f)
+                                                        )
+                                                    )
+                                                }
+                                            )
+                                            .border(
+                                                width = if (isSelected) 1.5.dp else 1.dp,
+                                                color = if (isSelected) accent else Color.White.copy(
+                                                    alpha = 0.15f
+                                                ),
+                                                shape = shape
+                                            )
+                                            .clickable {
+                                                if (isUnlocked) {
+                                                    onEqualizerBandCountSelected(count)
+                                                } else if (adManager != null) {
+                                                    val wasPlaying = onPausePlaybackIfPlaying()
+                                                    showRewardedAdToUnlockFeature(
+                                                        context = context,
+                                                        adManager = adManager,
+                                                        featureName = "Equalizer Band Count: $count",
+                                                        onRewardUnlocked = {
+                                                            onUnlockAndSetEqualizerBandCount(count)
+                                                            onResumePlaybackIfWasPlaying(wasPlaying)
+                                                        },
+                                                        onAdDismissOrError = {
+                                                            onResumePlaybackIfWasPlaying(wasPlaying)
+                                                        }
+                                                    )
+                                                }
+                                            }
+                                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            if (!isUnlocked) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Lock,
+                                                    contentDescription = "Locked",
+                                                    tint = Color(0xFFFFD54F),
+                                                    modifier = Modifier.size(14.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                            }
+                                            Text(
+                                                text = countLabel,
+                                                style = MaterialTheme.typography.bodyMedium.copy(
+                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                    color = if (isSelected) accent else Color.White.copy(
+                                                        alpha = 0.8f
+                                                    )
+                                                )
+                                            )
+                                        }
+                                    }
                                 }
-                                onEqualizerBandCountSelected(count)
                             }
-                        )
+                        }
 
                         SettingsDivider()
 

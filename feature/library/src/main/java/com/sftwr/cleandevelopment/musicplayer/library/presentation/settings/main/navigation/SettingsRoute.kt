@@ -90,6 +90,7 @@ fun SettingsRoute(
         onEqualizerPresetSelected = viewModel::onEqualizerPresetSelected,
         onEqualizerBandCountSelected = viewModel::onEqualizerBandCountSelected,
         onUnlockAndSetEqualizerPreset = viewModel::unlockAndSetEqualizerPreset,
+        onUnlockAndSetEqualizerBandCount = viewModel::unlockAndSetEqualizerBandCount,
         onPausePlaybackIfPlaying = viewModel::pausePlaybackIfPlaying,
         onResumePlaybackIfWasPlaying = viewModel::resumePlaybackIfWasPlaying,
         onReplayGainModeSelected = viewModel::onReplayGainModeSelected,

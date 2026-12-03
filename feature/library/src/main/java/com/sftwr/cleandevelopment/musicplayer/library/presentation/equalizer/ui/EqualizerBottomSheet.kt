@@ -78,6 +78,8 @@ import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorP
 import com.sftwr.cleandevelopment.musicplayer.domain.ad.AdManager
 import com.sftwr.cleandevelopment.musicplayer.domain.model.EqualizerBand
 import com.sftwr.cleandevelopment.musicplayer.domain.model.EqualizerPreset
+import com.sftwr.cleandevelopment.musicplayer.domain.model.isBandCountFree
+import com.sftwr.cleandevelopment.musicplayer.domain.model.isBandCountUnlocked
 import com.sftwr.cleandevelopment.musicplayer.domain.model.isFree
 import com.sftwr.cleandevelopment.musicplayer.domain.model.isPresetUnlocked
 import com.sftwr.cleandevelopment.musicplayer.home.R
@@ -174,11 +176,30 @@ fun EqualizerBottomSheet(
                     FrequencyBandsSection(
                         bands = uiState.bands,
                         activeBandCount = uiState.bandCount,
+                        unlockedBandCount = uiState.unlockedBandCount,
+                        isAdFree = isAdFree,
                         isEnabled = uiState.isEnabled,
                         accentColor = accent,
                         secondaryColor = palette.surfaceCard,
                         onBandCountChanged = { count ->
-                            viewModel.setBandCount(count)
+                            val isUnlocked = uiState.isBandCountUnlocked(count, isAdFree)
+                            if (isUnlocked) {
+                                viewModel.setBandCount(count)
+                            } else {
+                                val wasPlaying = viewModel.pausePlaybackIfPlaying()
+                                showRewardedAdToUnlockFeature(
+                                    context = context,
+                                    adManager = viewModel.adManager,
+                                    featureName = "Equalizer Band Count: $count",
+                                    onRewardUnlocked = {
+                                        viewModel.unlockAndSetEqualizerBandCount(count)
+                                        viewModel.resumePlaybackIfWasPlaying(wasPlaying)
+                                    },
+                                    onAdDismissOrError = {
+                                        viewModel.resumePlaybackIfWasPlaying(wasPlaying)
+                                    }
+                                )
+                            }
                         },
                         onBandLevelChanged = { index, levelMb ->
                             viewModel.setBandLevel(index, levelMb)
@@ -371,6 +392,8 @@ private fun PresetsSection(
 private fun FrequencyBandsSection(
     bands: List<EqualizerBand>,
     activeBandCount: Int,
+    unlockedBandCount: Int?,
+    isAdFree: Boolean,
     isEnabled: Boolean,
     accentColor: Color,
     secondaryColor: Color,
@@ -413,6 +436,7 @@ private fun FrequencyBandsSection(
         ) {
             EqualizerPreset.SUPPORTED_BAND_COUNTS.forEach { count ->
                 val isSelected = count == activeBandCount
+                val isUnlocked = isAdFree || isBandCountFree(count) || count == unlockedBandCount
                 val shape = RoundedCornerShape(16.dp)
 
                 Box(
@@ -440,19 +464,30 @@ private fun FrequencyBandsSection(
                             color = if (isSelected) accentColor else Color.White.copy(alpha = 0.15f),
                             shape = shape
                         )
-                        .clickable(enabled = isEnabled) {
+                        .clickable {
                             onBandCountChanged(count)
                         }
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = stringResource(R.string.bands_format, count),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isSelected) accentColor else Color.White.copy(alpha = 0.8f)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (!isUnlocked) {
+                            Icon(
+                                imageVector = Icons.Default.Lock,
+                                contentDescription = "Locked",
+                                tint = Color(0xFFFFD54F),
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                        }
+                        Text(
+                            text = stringResource(R.string.bands_format, count),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) accentColor else Color.White.copy(alpha = 0.8f)
+                            )
                         )
-                    )
+                    }
                 }
             }
         }
