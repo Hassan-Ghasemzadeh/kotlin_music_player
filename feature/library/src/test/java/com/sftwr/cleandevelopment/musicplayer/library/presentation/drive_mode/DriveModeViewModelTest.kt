@@ -92,6 +92,7 @@ class DriveModeViewModelTest {
         override suspend fun updateSkipSilence(enabled: Boolean) {}
         override suspend fun updateDefaultEqualizerPreset(preset: EqualizerPreset) {}
         override suspend fun updateDefaultEqualizerPreset(preset: String) {}
+        override suspend fun updateEqualizerBandCount(bandCount: Int) {}
         override suspend fun updateCircularVisualizerType(typeKey: String) {}
         override suspend fun updateReplayGainMode(mode: ReplayGainMode) {}
         override suspend fun addExcludedFolder(path: String) {}

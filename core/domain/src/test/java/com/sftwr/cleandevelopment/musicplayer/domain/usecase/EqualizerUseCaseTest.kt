@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import com.sftwr.cleandevelopment.musicplayer.domain.model.isFree
 import com.sftwr.cleandevelopment.musicplayer.domain.model.isPresetUnlocked
+import com.sftwr.cleandevelopment.musicplayer.domain.model.getBandsForCount
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -43,7 +44,7 @@ class EqualizerUseCaseTest {
         runTest {
             val state = getUseCase().first()
             assertEquals(false, state.isEnabled)
-            assertEquals(0.toShort(), state.currentPresetId)
+            assertEquals(1.toShort(), state.currentPresetId)
         }
     }
 
@@ -57,13 +58,23 @@ class EqualizerUseCaseTest {
     }
 
     @Test
-    fun setPreset_updatesActivePreset() {
+    fun setPreset_updatesActivePresetAndBandGains() {
         runTest {
-            val rockPreset = EqualizerPreset.DEFAULT_PRESETS.first { it.displayName == "Rock" }
+            val rockPreset = EqualizerPreset.ROCK
             saveUseCase.setPreset(rockPreset)
             val state = getUseCase().first()
             assertEquals(rockPreset.id, state.currentPresetId)
             assertEquals("Rock", state.currentPresetName)
+            assertEquals(600.toShort(), state.bands[0].currentLevelMb)
+            assertEquals(300.toShort(), state.bands[1].currentLevelMb)
+            assertEquals((-200).toShort(), state.bands[2].currentLevelMb)
+
+            saveUseCase.setBandCount(10)
+            saveUseCase.setPreset(EqualizerPreset.BASS_BOOSTER)
+            val state10 = getUseCase().first()
+            assertEquals(EqualizerPreset.BASS_BOOSTER.id, state10.currentPresetId)
+            assertEquals(10, state10.bands.size)
+            assertTrue(state10.bands[0].currentLevelMb > 0)
         }
     }
 
@@ -87,6 +98,26 @@ class EqualizerUseCaseTest {
             val state = getUseCase().first()
             assertEquals(600.toShort(), state.bassBoostStrength)
             assertEquals(800.toShort(), state.virtualizerStrength)
+        }
+    }
+
+    @Test
+    fun setBandCount_updatesBandCountAndAdaptsBands() {
+        runTest {
+            saveUseCase.setBandCount(10)
+            val state = getUseCase().first()
+            assertEquals(10, state.bandCount)
+            assertEquals(10, state.bands.size)
+
+            saveUseCase.setBandCount(16)
+            val state16 = getUseCase().first()
+            assertEquals(16, state16.bandCount)
+            assertEquals(16, state16.bands.size)
+
+            saveUseCase.setBandCount(24)
+            val state24 = getUseCase().first()
+            assertEquals(24, state24.bandCount)
+            assertEquals(24, state24.bands.size)
         }
     }
 
@@ -135,17 +166,17 @@ class EqualizerUseCaseTest {
     }
 
     @Test
-    fun setDefaultEqualizerPreset_normal_enablesEqualizer() {
+    fun setDefaultEqualizerPreset_flat_enablesEqualizer() {
         runTest {
             val settingsRepo = FakeSettingsRepository()
             val equalizerRepo = FakeEqualizerRepository()
             val updateAudioSettingsUseCase = UpdateAudioSettingsUseCase(settingsRepo, equalizerRepo)
 
-            updateAudioSettingsUseCase.setDefaultEqualizerPreset(EqualizerPreset.NORMAL)
+            updateAudioSettingsUseCase.setDefaultEqualizerPreset(EqualizerPreset.FLAT)
 
             val eqState = equalizerRepo.getEqualizerState().first()
             assertEquals(true, eqState.isEnabled)
-            assertEquals(EqualizerPreset.NORMAL, settingsRepo.getSettings().first().defaultEqualizerPreset)
+            assertEquals(EqualizerPreset.FLAT, settingsRepo.getSettings().first().defaultEqualizerPreset)
         }
     }
 }
@@ -168,6 +199,9 @@ private class FakeSettingsRepository : SettingsRepository {
     }
     override suspend fun updateDefaultEqualizerPreset(preset: String) {
         updateDefaultEqualizerPreset(EqualizerPreset.fromName(preset))
+    }
+    override suspend fun updateEqualizerBandCount(bandCount: Int) {
+        settingsFlow.value = settingsFlow.value.copy(equalizerBandCount = bandCount)
     }
     override suspend fun updateCircularVisualizerType(typeKey: String) {}
     override suspend fun updateReplayGainMode(mode: ReplayGainMode) {}
@@ -196,14 +230,19 @@ private class FakeEqualizerRepository : EqualizerRepository {
     }
 
     override suspend fun setPreset(preset: EqualizerPreset) {
-        val updatedBands = stateFlow.value.bands.map { band ->
-            val level = preset.bandLevels[band.index] ?: band.currentLevelMb
-            band.copy(currentLevelMb = level)
-        }
+        val updatedBands = preset.getBandsForCount(stateFlow.value.bandCount)
         stateFlow.value = stateFlow.value.copy(
             currentPresetId = preset.id,
             currentPresetName = preset.displayName,
             bands = updatedBands
+        )
+    }
+
+    override suspend fun setBandCount(bandCount: Int) {
+        val adaptedBands = com.sftwr.cleandevelopment.musicplayer.domain.model.adaptBandsToCount(stateFlow.value.bands, bandCount)
+        stateFlow.value = stateFlow.value.copy(
+            bandCount = bandCount,
+            bands = adaptedBands
         )
     }
 

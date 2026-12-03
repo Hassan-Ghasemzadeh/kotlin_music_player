@@ -8,6 +8,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.model.AppSettings
 import com.sftwr.cleandevelopment.musicplayer.domain.model.ColorPalette
 import com.sftwr.cleandevelopment.musicplayer.domain.model.EqualizerPreset
 import com.sftwr.cleandevelopment.musicplayer.domain.model.EqualizerState
+import com.sftwr.cleandevelopment.musicplayer.domain.model.getBandsForCount
 import com.sftwr.cleandevelopment.musicplayer.domain.model.ReplayGainMode
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.EqualizerRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.SettingsRepository
@@ -120,6 +121,21 @@ class EqualizerViewModelTest {
     }
 
     @Test
+    fun setBandCount_updatesBandCountInUiState() = runTest {
+        val fxManager = EqualizerAudioFxManager(getUseCase)
+        val viewModel = EqualizerViewModel(getUseCase, saveUseCase, fxManager, fakePlayerController, fakeAdManager)
+
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.setBandCount(10)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(10, viewModel.uiState.value.bandCount)
+        assertEquals(10, viewModel.uiState.value.bands.size)
+    }
+
+    @Test
     fun unlockAndSelectPreset_unlocksAndSelectsPreset() = runTest {
         val fxManager = EqualizerAudioFxManager(getUseCase)
         val viewModel = EqualizerViewModel(getUseCase, saveUseCase, fxManager, fakePlayerController, fakeAdManager)
@@ -193,14 +209,19 @@ private class FakeEqualizerRepository : EqualizerRepository {
     }
 
     override suspend fun setPreset(preset: EqualizerPreset) {
-        val updatedBands = stateFlow.value.bands.map { band ->
-            val level = preset.bandLevels[band.index] ?: band.currentLevelMb
-            band.copy(currentLevelMb = level)
-        }
+        val updatedBands = preset.getBandsForCount(stateFlow.value.bandCount)
         stateFlow.value = stateFlow.value.copy(
             currentPresetId = preset.id,
             currentPresetName = preset.displayName,
             bands = updatedBands
+        )
+    }
+
+    override suspend fun setBandCount(bandCount: Int) {
+        val adaptedBands = com.sftwr.cleandevelopment.musicplayer.domain.model.adaptBandsToCount(stateFlow.value.bands, bandCount)
+        stateFlow.value = stateFlow.value.copy(
+            bandCount = bandCount,
+            bands = adaptedBands
         )
     }
 
@@ -250,6 +271,9 @@ private class FakeSettingsRepository : SettingsRepository {
     }
     override suspend fun updateDefaultEqualizerPreset(preset: String) {
         updateDefaultEqualizerPreset(EqualizerPreset.fromName(preset))
+    }
+    override suspend fun updateEqualizerBandCount(bandCount: Int) {
+        settingsFlow.value = settingsFlow.value.copy(equalizerBandCount = bandCount)
     }
     override suspend fun updateCircularVisualizerType(typeKey: String) {}
     override suspend fun updateReplayGainMode(mode: ReplayGainMode) {}
