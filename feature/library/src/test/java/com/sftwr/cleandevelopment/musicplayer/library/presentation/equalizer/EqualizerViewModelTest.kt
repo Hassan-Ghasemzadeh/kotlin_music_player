@@ -248,6 +248,10 @@ private class FakeEqualizerRepository : EqualizerRepository {
         stateFlow.value = stateFlow.value.copy(unlockedPresetId = presetId)
     }
 
+    override suspend fun unlockBandCount(bandCount: Int) {
+        stateFlow.value = stateFlow.value.copy(unlockedBandCount = bandCount)
+    }
+
     override suspend fun lockPresets() {
         stateFlow.value = stateFlow.value.copy(unlockedPresetId = null)
     }
