@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sftwr.cleandevelopment.musicplayer.data.util.LocaleHelper
 import com.sftwr.cleandevelopment.musicplayer.domain.model.AppSettings
+import com.sftwr.cleandevelopment.musicplayer.domain.repository.MusicRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetSettingsUseCase
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -34,6 +35,7 @@ sealed interface ShortcutCommand {
 class MainViewModel @Inject constructor(
     val playerManager: PlayerManager,
     private val getSettingsUseCase: GetSettingsUseCase,
+    private val musicRepository: MusicRepository,
     @param:ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -55,6 +57,16 @@ class MainViewModel @Inject constructor(
                 .collect { language ->
                     LocaleHelper.applyLanguage(context, language)
                 }
+        }
+    }
+
+    fun syncDeviceSongs() {
+        viewModelScope.launch {
+            try {
+                musicRepository.syncWithDevice()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 
