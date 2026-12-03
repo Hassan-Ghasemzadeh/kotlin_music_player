@@ -101,12 +101,12 @@ class FantasyPlanetRenderer : GLSurfaceView.Renderer {
                     float age = t / cycleDuration;
 
                     // Start expanding rings cleanly outside album cover disc
-                    float currentR = (u_discRatio + 0.02) + age * 0.32;
+                    float currentR = (u_discRatio + 0.02) + age * 0.20;
 
                     float ringDist = abs(r - currentR);
                     float thickness = 0.003; 
 
-                    float lifeAlpha = smoothstep(0.0, 0.04, age) * (1.0 - smoothstep(0.45, 0.80, age));
+                    float lifeAlpha = smoothstep(0.0, 0.04, age) * (1.0 - smoothstep(0.20, 0.44, age));
 
                     float lineAlpha = (1.0 - smoothstep(0.0, thickness + 0.002, ringDist)) * lifeAlpha * 0.55;
                     vec3 ringColor = mix(vec3(0.5, 0.75, 1.0), vec3(0.85, 0.6, 1.0), fract(floatI * 0.25 + u_Time * 0.03));
@@ -147,7 +147,7 @@ class FantasyPlanetRenderer : GLSurfaceView.Renderer {
 
         synchronized(fftLock) {
             for (i in smoothedFftData.indices) {
-                smoothedFftData[i] = smoothedFftData[i] * 0.7f + rawFftData[i] * 0.3f
+                smoothedFftData[i] = smoothedFftData[i] * 0.25f + rawFftData[i] * 0.75f
             }
         }
 
