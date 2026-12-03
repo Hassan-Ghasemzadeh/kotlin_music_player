@@ -2,7 +2,6 @@ package com.sftwr.cleandevelopment.musicplayer.data.source.local
 
 import android.content.Context
 import android.database.Cursor
-import android.media.MediaMetadataRetriever
 import android.provider.MediaStore
 import com.sftwr.cleandevelopment.musicplayer.data.model.SongEntity
 import com.sftwr.cleandevelopment.musicplayer.data.util.FolderFilterHelper
@@ -88,7 +87,8 @@ class MediaStoreDataSource @Inject constructor(
         MediaStore.Audio.Media.DURATION,
         MediaStore.Audio.Media.SIZE,
         MediaStore.Audio.Media.DATA,
-        MediaStore.Audio.Media.DATE_ADDED
+        MediaStore.Audio.Media.DATE_ADDED,
+        MediaStore.Audio.Media.YEAR
     )
 
     private fun parseSongEntitiesFromCursor(
@@ -106,6 +106,7 @@ class MediaStoreDataSource @Inject constructor(
         val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
         val dataCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
         val dateAddedCol = cursor.getColumnIndex(MediaStore.Audio.Media.DATE_ADDED)
+        val yearCol = cursor.getColumnIndex(MediaStore.Audio.Media.YEAR)
 
         while (cursor.moveToNext()) {
             val id = cursor.getLong(idCol)
@@ -126,8 +127,7 @@ class MediaStoreDataSource @Inject constructor(
 
             val rawDateAdded = if (dateAddedCol != -1) cursor.getLong(dateAddedCol) else 0L
             val dateAdded = if (rawDateAdded > 0) rawDateAdded * 1000L else System.currentTimeMillis()
-
-            val (year, genre) = extractMetadataFromFile(path)
+            val year = if (yearCol != -1) cursor.getString(yearCol) ?: "" else ""
 
             songEntities.add(
                 SongEntity(
@@ -140,27 +140,13 @@ class MediaStoreDataSource @Inject constructor(
                     size = size,
                     path = path,
                     year = year,
-                    genre = genre,
+                    genre = "",
                     dateAdded = dateAdded
                 )
             )
         }
         return songEntities
     }
-
-    private fun extractMetadataFromFile(path: String): Pair<String, String> {
-        val retriever = MediaMetadataRetriever()
-        return try {
-            retriever.setDataSource(path)
-            val genre = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_GENRE) ?: ""
-            val year = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_YEAR) ?: ""
-            Pair(year, genre)
-        } catch (_: Exception) {
-            Pair("", "")
-        } finally {
-            try {
-                retriever.release()
-            } catch (_: Exception) {}
-        }
-    }
 }
+
+
