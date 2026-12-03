@@ -1,9 +1,15 @@
 package com.sftwr.cleandevelopment.musicplayer.data.repository
 
 import android.content.Context
+import android.database.ContentObserver
+import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
 import androidx.annotation.RequiresApi
 import com.sftwr.cleandevelopment.musicplayer.data.mapper.toDomain
+import com.sftwr.cleandevelopment.musicplayer.data.source.local.MediaDirectoryScanner
 import com.sftwr.cleandevelopment.musicplayer.data.source.local.MediaStoreDataSource
 import com.sftwr.cleandevelopment.musicplayer.data.source.local.SongDao
 import com.sftwr.cleandevelopment.musicplayer.data.source.local.SongDeleter
@@ -23,23 +29,41 @@ import com.sftwr.cleandevelopment.musicplayer.domain.repository.MusicRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.SettingsRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.UpdateTagResult
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+import javax.inject.Singleton
 
 /**
  * Implementation of [MusicRepository] orchestrating data flow between local Room database,
  * device MediaStore data source, tag editor, and folder/tag operations.
  */
+@Singleton
 class MusicRepositoryImpl @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val audioTagEditor: AudioTagEditor,
     private val songDao: SongDao,
     private val settingsRepository: SettingsRepository? = null
 ) : MusicRepository {
+
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val syncMutex = Mutex()
+    private var observerJob: Job? = null
+    private var mediaObserver: ContentObserver? = null
+
+    private val directoryScanner: MediaDirectoryScanner by lazy {
+        MediaDirectoryScanner(context)
+    }
 
     private val mediaStoreDataSource: MediaStoreDataSource by lazy {
         MediaStoreDataSource(context, settingsRepository)
@@ -51,6 +75,36 @@ class MusicRepositoryImpl @Inject constructor(
 
     private val songDeleter: SongDeleter by lazy {
         SongDeleter(context)
+    }
+
+    init {
+        registerMediaStoreObserver()
+    }
+
+    private fun registerMediaStoreObserver() {
+        try {
+            val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean, uri: Uri?) {
+                    scheduleDebouncedSync()
+                }
+            }
+            context.contentResolver.registerContentObserver(
+                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                true,
+                observer
+            )
+            mediaObserver = observer
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun scheduleDebouncedSync() {
+        observerJob?.cancel()
+        observerJob = scope.launch {
+            delay(500L)
+            syncWithDevice()
+        }
     }
 
     /**
@@ -187,37 +241,45 @@ class MusicRepositoryImpl @Inject constructor(
      * Performs a background sync between device MediaStore and local Room database.
      */
     override suspend fun syncWithDevice() = withContext(Dispatchers.IO) {
-        try {
-            val deviceEntities = mediaStoreDataSource.fetchSongsFromMediaStore()
-            val cachedSongs = songDao.getAllSongsOnce()
-            val cachedMap = cachedSongs.associateBy { it.id }
-
-            val mergedEntities = deviceEntities.map { deviceEntity ->
-                val cached = cachedMap[deviceEntity.id]
-                if (cached != null) {
-                    deviceEntity.copy(
-                        isFavorite = cached.isFavorite,
-                        playCount = cached.playCount,
-                        lastPlayedTimestamp = cached.lastPlayedTimestamp,
-                        dateAdded = if (cached.dateAdded > 0) cached.dateAdded else deviceEntity.dateAdded
-                    )
-                } else {
-                    deviceEntity
+        if (syncMutex.isLocked) return@withContext
+        syncMutex.withLock {
+            try {
+                runCatching {
+                    directoryScanner.scanDefaultDirectories {}
                 }
-            }
+                val deviceEntities = mediaStoreDataSource.fetchSongsFromMediaStore()
+                val cachedSongs = songDao.getAllSongsOnce()
+                val cachedMap = cachedSongs.associateBy { it.id }
 
-            val cachedDomainSongs = cachedSongs.map { it.toDomain() }
-            val deviceDomainSongs = mergedEntities.map { it.toDomain() }
-            val hasChanges = deviceDomainSongs != cachedDomainSongs
-
-            if (mergedEntities.isNotEmpty()) {
-                if (hasChanges) {
-                    songDao.upsertSongs(mergedEntities)
+                val mergedEntities = deviceEntities.map { deviceEntity ->
+                    val cached = cachedMap[deviceEntity.id]
+                    if (cached != null) {
+                        deviceEntity.copy(
+                            isFavorite = cached.isFavorite,
+                            playCount = cached.playCount,
+                            lastPlayedTimestamp = cached.lastPlayedTimestamp,
+                            dateAdded = if (cached.dateAdded > 0) cached.dateAdded else deviceEntity.dateAdded
+                        )
+                    } else {
+                        deviceEntity
+                    }
                 }
-                songDao.deleteStaleSongs(mergedEntities.map { it.path })
+
+                val cachedDomainSongs = cachedSongs.map { it.toDomain() }
+                val deviceDomainSongs = mergedEntities.map { it.toDomain() }
+                val hasChanges = deviceDomainSongs != cachedDomainSongs
+
+                if (mergedEntities.isNotEmpty()) {
+                    if (hasChanges) {
+                        songDao.upsertSongs(mergedEntities)
+                    }
+                    songDao.deleteStaleSongs(mergedEntities.map { it.path })
+                } else if (cachedSongs.isNotEmpty()) {
+                    songDao.deleteStaleSongs(emptyList())
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
             }
-        } catch (e: Exception) {
-            e.printStackTrace()
         }
     }
 
