@@ -54,6 +54,11 @@ interface EqualizerRepository {
     suspend fun unlockPreset(presetId: Short)
 
     /**
+     * Unlocks a specific band count persistently after rewarded ad completion.
+     */
+    suspend fun unlockBandCount(bandCount: Int)
+
+    /**
      * Locks/re-locks active paid presets when switching to a free preset or custom mode.
      */
     suspend fun lockPresets()
