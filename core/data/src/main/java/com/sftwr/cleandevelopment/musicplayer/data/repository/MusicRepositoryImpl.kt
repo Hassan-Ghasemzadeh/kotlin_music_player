@@ -10,6 +10,7 @@ import android.provider.MediaStore
 import androidx.annotation.RequiresApi
 import com.sftwr.cleandevelopment.musicplayer.data.mapper.toDomain
 import com.sftwr.cleandevelopment.musicplayer.data.source.local.MediaDirectoryScanner
+import com.sftwr.cleandevelopment.musicplayer.data.source.local.MediaScanMerger
 import com.sftwr.cleandevelopment.musicplayer.data.source.local.MediaStoreDataSource
 import com.sftwr.cleandevelopment.musicplayer.data.source.local.SongDao
 import com.sftwr.cleandevelopment.musicplayer.data.source.local.SongDeleter
@@ -39,7 +40,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -58,6 +58,7 @@ class MusicRepositoryImpl @Inject constructor(
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val syncMutex = Mutex()
+    @Volatile private var isSyncPending = false
     private var observerJob: Job? = null
     private var mediaObserver: ContentObserver? = null
 
@@ -67,6 +68,10 @@ class MusicRepositoryImpl @Inject constructor(
 
     private val mediaStoreDataSource: MediaStoreDataSource by lazy {
         MediaStoreDataSource(context, settingsRepository)
+    }
+
+    private val scanMerger: MediaScanMerger by lazy {
+        MediaScanMerger(songDao)
     }
 
     private val songTagManager: SongTagManager by lazy {
@@ -134,11 +139,8 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     override fun getAlbumSongs(albumId: Long): Flow<List<Song>> {
-        return songDao.getAllSongsFlow()
-            .map { entities ->
-                entities.filter { it.albumId == albumId }
-                    .map { it.toDomain() }
-            }
+        return songDao.getAlbumSongsFlow(albumId)
+            .map { entities -> entities.map { it.toDomain() } }
             .flowOn(Dispatchers.IO)
     }
 
@@ -159,11 +161,8 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     override fun getArtistSongs(artistName: String): Flow<List<Song>> {
-        return songDao.getAllSongsFlow()
-            .map { entities ->
-                entities.filter { it.artist.ifBlank { "Unknown Artist" } == artistName }
-                    .map { it.toDomain() }
-            }
+        return songDao.getArtistSongsFlow(artistName)
+            .map { entities -> entities.map { it.toDomain() } }
             .flowOn(Dispatchers.IO)
     }
 
@@ -203,11 +202,8 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     override fun getGenreSongs(genreName: String): Flow<List<Song>> {
-        return songDao.getAllSongsFlow()
-            .map { entities ->
-                entities.filter { it.genre.ifBlank { "Unknown Genre" } == genreName }
-                    .map { it.toDomain() }
-            }
+        return songDao.getGenreSongsFlow(genreName)
+            .map { entities -> entities.map { it.toDomain() } }
             .flowOn(Dispatchers.IO)
     }
 
@@ -241,45 +237,29 @@ class MusicRepositoryImpl @Inject constructor(
      * Performs a background sync between device MediaStore and local Room database.
      */
     override suspend fun syncWithDevice() = withContext(Dispatchers.IO) {
-        if (syncMutex.isLocked) return@withContext
-        syncMutex.withLock {
-            try {
-                runCatching {
-                    directoryScanner.scanDefaultDirectories {}
-                }
-                val deviceEntities = mediaStoreDataSource.fetchSongsFromMediaStore()
-                val cachedSongs = songDao.getAllSongsOnce()
-                val cachedMap = cachedSongs.associateBy { it.id }
+        if (!syncMutex.tryLock()) {
+            isSyncPending = true
+            return@withContext
+        }
+        try {
+            do {
+                isSyncPending = false
+                performSyncInternal()
+            } while (isSyncPending)
+        } finally {
+            syncMutex.unlock()
+        }
+    }
 
-                val mergedEntities = deviceEntities.map { deviceEntity ->
-                    val cached = cachedMap[deviceEntity.id]
-                    if (cached != null) {
-                        deviceEntity.copy(
-                            isFavorite = cached.isFavorite,
-                            playCount = cached.playCount,
-                            lastPlayedTimestamp = cached.lastPlayedTimestamp,
-                            dateAdded = if (cached.dateAdded > 0) cached.dateAdded else deviceEntity.dateAdded
-                        )
-                    } else {
-                        deviceEntity
-                    }
-                }
-
-                val cachedDomainSongs = cachedSongs.map { it.toDomain() }
-                val deviceDomainSongs = mergedEntities.map { it.toDomain() }
-                val hasChanges = deviceDomainSongs != cachedDomainSongs
-
-                if (mergedEntities.isNotEmpty()) {
-                    if (hasChanges) {
-                        songDao.upsertSongs(mergedEntities)
-                    }
-                    songDao.deleteStaleSongs(mergedEntities.map { it.path })
-                } else if (cachedSongs.isNotEmpty()) {
-                    songDao.deleteStaleSongs(emptyList())
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
+    private suspend fun performSyncInternal() {
+        try {
+            runCatching {
+                directoryScanner.scanDefaultDirectories {}
             }
+            val deviceEntities = mediaStoreDataSource.fetchSongsFromMediaStore()
+            scanMerger.mergeAndSyncWithDatabase(deviceEntities)
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
     }
 
