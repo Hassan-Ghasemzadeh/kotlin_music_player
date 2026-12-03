@@ -49,6 +49,7 @@ class SettingsRepositoryImpl @Inject constructor(
         val SKIP_SILENCE = booleanPreferencesKey("skip_silence")
         val DEFAULT_EQUALIZER_PRESET = stringPreferencesKey("default_eq_preset")
         val DEFAULT_EQ_PRESET = DEFAULT_EQUALIZER_PRESET
+        val EQUALIZER_BAND_COUNT = intPreferencesKey("equalizer_band_count")
         val SELECTED_VISUALIZER = stringPreferencesKey("selected_visualizer")
         val CIRCULAR_VISUALIZER_TYPE = stringPreferencesKey("circular_visualizer_type")
         val REPLAY_GAIN_MODE = stringPreferencesKey("replay_gain_mode")
@@ -104,7 +105,7 @@ class SettingsRepositoryImpl @Inject constructor(
                 ?: true
             val rawPreset = preferences[PreferencesKeys.DEFAULT_EQUALIZER_PRESET]
                 ?: preferences[PreferencesKeys.DEFAULT_EQ_PRESET]
-                ?: EqualizerPreset.NORMAL.name
+                ?: EqualizerPreset.FLAT.name
             val lockscreenEnabled = preferences[PreferencesKeys.LOCKSCREEN_CONTROLS_ENABLED]
                 ?: preferences[PreferencesKeys.LOCKSCREEN_CONTROLS]
                 ?: true
@@ -129,6 +130,7 @@ class SettingsRepositoryImpl @Inject constructor(
                     ?: 0,
                 skipSilenceEnabled = preferences[PreferencesKeys.SKIP_SILENCE] ?: false,
                 defaultEqualizerPreset = EqualizerPreset.fromName(rawPreset),
+                equalizerBandCount = preferences[PreferencesKeys.EQUALIZER_BAND_COUNT] ?: 5,
                 selectedVisualizer = selectedViz,
                 circularVisualizerType = preferences[PreferencesKeys.CIRCULAR_VISUALIZER_TYPE] ?: "FANTASY_PLANET",
                 replayGainMode = ReplayGainMode.fromKey(preferences[PreferencesKeys.REPLAY_GAIN_MODE] ?: "off"),
@@ -208,6 +210,12 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override suspend fun updateDefaultEqualizerPreset(preset: String) {
         updateDefaultEqualizerPreset(EqualizerPreset.fromName(preset))
+    }
+
+    override suspend fun updateEqualizerBandCount(bandCount: Int) {
+        context.appSettingsDataStore.edit { preferences ->
+            preferences[PreferencesKeys.EQUALIZER_BAND_COUNT] = bandCount
+        }
     }
 
     override suspend fun updateCircularVisualizerType(typeKey: String) {
