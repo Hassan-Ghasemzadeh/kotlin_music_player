@@ -13,5 +13,7 @@ data class SearchUiState(
     val playlists: List<Playlist> = emptyList(),
     val targetSongForPlaylist: SongUiModel? = null,
     val isLoading: Boolean = false,
-    val isSearching: Boolean = false
+    val isSearching: Boolean = false,
+    val currentPlayingSongId: String? = null,
+    val isPlayingGlobal: Boolean = false,
 )
