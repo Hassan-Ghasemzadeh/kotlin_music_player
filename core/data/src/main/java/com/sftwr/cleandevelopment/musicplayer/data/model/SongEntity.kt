@@ -1,9 +1,21 @@
 package com.sftwr.cleandevelopment.musicplayer.data.model
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "songs_cache")
+@Entity(
+    tableName = "songs_cache",
+    indices = [
+        Index(value = ["path"]),
+        Index(value = ["albumId"]),
+        Index(value = ["artist"]),
+        Index(value = ["genre"]),
+        Index(value = ["isFavorite"]),
+        Index(value = ["lastPlayedTimestamp"]),
+        Index(value = ["playCount"])
+    ]
+)
 data class SongEntity(
     @PrimaryKey val id: Long,
     val title: String,
