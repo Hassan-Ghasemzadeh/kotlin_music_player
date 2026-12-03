@@ -41,7 +41,8 @@ class EqualizerAudioFxManager @Inject constructor(
      */
     @Synchronized
     fun attachAudioSession(audioSessionId: Int) {
-        if (audioSessionId <= 0 || (audioSessionId == sessionHolder.currentSessionId && sessionHolder.equalizerEffect != null)) return
+        if (audioSessionId <= 0) return
+        if (audioSessionId == sessionHolder.currentSessionId && sessionHolder.equalizerEffect != null && sessionHolder.currentBandCount == activeState.bandCount) return
 
         sessionHolder.attachSession(audioSessionId, activeState)
         applyCurrentStateToHardware()
@@ -49,7 +50,7 @@ class EqualizerAudioFxManager @Inject constructor(
 
     override fun applyEqualizerSettings(audioSessionId: Int, state: EqualizerState) {
         activeState = state
-        if (audioSessionId != sessionHolder.currentSessionId || sessionHolder.equalizerEffect == null) {
+        if (audioSessionId != sessionHolder.currentSessionId || sessionHolder.equalizerEffect == null || sessionHolder.currentBandCount != state.bandCount) {
             attachAudioSession(audioSessionId)
         } else {
             applyCurrentStateToHardware()
@@ -57,14 +58,18 @@ class EqualizerAudioFxManager @Inject constructor(
     }
 
     /**
-     * Applies the current active [EqualizerState] to underlying native AudioFX instances.
+     * Applies the current active [EqualizerState] to underlying native AudioFX and DSP instances.
      */
     private fun applyCurrentStateToHardware() {
+        if (sessionHolder.currentSessionId > 0 && sessionHolder.currentBandCount != activeState.bandCount) {
+            sessionHolder.attachSession(sessionHolder.currentSessionId, activeState)
+        }
         EqualizerHardwareApplier.applyStateToHardware(
             state = activeState,
             equalizerEffect = sessionHolder.equalizerEffect,
             bassBoostEffect = sessionHolder.bassBoostEffect,
-            virtualizerEffect = sessionHolder.virtualizerEffect
+            virtualizerEffect = sessionHolder.virtualizerEffect,
+            dynamicsProcessingEffect = sessionHolder.dynamicsProcessingEffect
         )
     }
 
