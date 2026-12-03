@@ -26,9 +26,21 @@ interface SongDao {
     @Query("SELECT genre, COUNT(*) AS trackCount FROM songs_cache WHERE genre != '' AND genre IS NOT NULL GROUP BY genre ORDER BY genre ASC")
     fun getGenresWithCountFlow(): Flow<List<GenreWithCount>>
 
+    @Query("SELECT * FROM songs_cache WHERE albumId = :albumId ORDER BY title ASC")
+    fun getAlbumSongsFlow(albumId: Long): Flow<List<SongEntity>>
+
+    @Query("SELECT * FROM songs_cache WHERE artist = :artistName OR (:artistName = 'Unknown Artist' AND (artist = '' OR artist IS NULL)) ORDER BY title ASC")
+    fun getArtistSongsFlow(artistName: String): Flow<List<SongEntity>>
+
+    @Query("SELECT * FROM songs_cache WHERE genre = :genreName OR (:genreName = 'Unknown Genre' AND (genre = '' OR genre IS NULL)) ORDER BY title ASC")
+    fun getGenreSongsFlow(genreName: String): Flow<List<SongEntity>>
+
     @Upsert
     suspend fun upsertSongs(songs: List<SongEntity>)
 
     @Query("DELETE FROM songs_cache WHERE path NOT IN (:activePaths)")
     suspend fun deleteStaleSongs(activePaths: List<String>)
+
+    @Query("DELETE FROM songs_cache WHERE id IN (:songIds)")
+    suspend fun deleteSongsByIds(songIds: List<Long>)
 }
