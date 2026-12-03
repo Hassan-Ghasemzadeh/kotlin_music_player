@@ -480,6 +480,7 @@ class WidgetMusicRepositoryImpl @Inject constructor(
         tickerJob = scope.launch(Dispatchers.Default) {
             var lastPublishedLyricIndex: Int? = null
             var lastPublishedPositionSecond: Long? = null
+            var lastPersistedSecond: Long? = null
 
             while (isActive) {
                 val current = _stateFlow.value
@@ -513,7 +514,13 @@ class WidgetMusicRepositoryImpl @Inject constructor(
                         lastUpdatedTimestamp = System.currentTimeMillis()
                     )
                     _stateFlow.value = updatedState
-                    persistStateToDataStore(updatedState)
+                    widgetStateNotifierProvider.get()?.updateAllWidgets(updatedState)
+
+                    // Throttle DataStore disk persistence to line changes or 10-second intervals
+                    if (lineChanged || lastPersistedSecond == null || (currentSecond - lastPersistedSecond) >= 10) {
+                        lastPersistedSecond = currentSecond
+                        persistStateToDataStore(updatedState)
+                    }
                 } else {
                     _stateFlow.value = current.copy(currentPositionMs = currentPos)
                 }
