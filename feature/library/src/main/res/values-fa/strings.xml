@@ -196,6 +196,11 @@
     <string name="eq_preset_pop">پاپ</string>
     <string name="eq_preset_jazz">جاز</string>
     <string name="eq_preset_classical">کلاسیک</string>
+    <string name="eq_preset_vocal">وکال</string>
+    <string name="eq_preset_electronic">الکترونیک</string>
+    <string name="eq_preset_dance">دنس</string>
+    <string name="eq_preset_hip_hop">هیپ‌هاپ</string>
+    <string name="eq_preset_acoustic">آکوستیک</string>
     <string name="eq_preset_custom">سفارشی</string>
 
     <!-- Search & Empty States -->
@@ -340,4 +345,9 @@
     <string name="toast_playlists_backup_failed">خطا در پشتیبان‌گیری از لیست‌های پخش: %1$s</string>
     <string name="toast_playlists_restore_success">بازیابی لیست‌های پخش با موفقیت انجام شد!</string>
     <string name="toast_playlists_restore_failed">خطا در بازیابی لیست‌های پخش: %1$s</string>
+
+    <!-- Equalizer Band Count -->
+    <string name="equalizer_band_count">تعداد باندهای اکولایزر</string>
+    <string name="equalizer_band_count_desc">انتخاب دقت باندهای فرکانسی برای اکولایزر (۵، ۱۰، ۱۶ یا ۲۴ باند)</string>
+    <string name="bands_format">%1$d باند</string>
 </resources>

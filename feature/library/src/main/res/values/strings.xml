@@ -196,6 +196,11 @@
     <string name="eq_preset_pop">Pop</string>
     <string name="eq_preset_jazz">Jazz</string>
     <string name="eq_preset_classical">Classical</string>
+    <string name="eq_preset_vocal">Vocal</string>
+    <string name="eq_preset_electronic">Electronic</string>
+    <string name="eq_preset_dance">Dance</string>
+    <string name="eq_preset_hip_hop">Hip-Hop</string>
+    <string name="eq_preset_acoustic">Acoustic</string>
     <string name="eq_preset_custom">Custom</string>
 
     <!-- Search & Empty States -->
@@ -340,4 +345,9 @@
     <string name="toast_playlists_backup_failed">Failed to backup playlists: %1$s</string>
     <string name="toast_playlists_restore_success">Playlists restored successfully!</string>
     <string name="toast_playlists_restore_failed">Failed to restore playlists: %1$s</string>
+
+    <!-- Equalizer Band Count -->
+    <string name="equalizer_band_count">Equalizer Band Count</string>
+    <string name="equalizer_band_count_desc">Select frequency band resolution for audio tuning (5, 10, 16, or 24 bands)</string>
+    <string name="bands_format">%1$d Bands</string>
 </resources>

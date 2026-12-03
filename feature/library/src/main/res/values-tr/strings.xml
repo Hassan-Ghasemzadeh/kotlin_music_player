@@ -196,6 +196,11 @@
     <string name="eq_preset_pop">Pop</string>
     <string name="eq_preset_jazz">Caz</string>
     <string name="eq_preset_classical">Klasik</string>
+    <string name="eq_preset_vocal">Vokal</string>
+    <string name="eq_preset_electronic">Elektronik</string>
+    <string name="eq_preset_dance">Dans</string>
+    <string name="eq_preset_hip_hop">Hip-Hop</string>
+    <string name="eq_preset_acoustic">Akustik</string>
     <string name="eq_preset_custom">Özel</string>
 
     <!-- Search & Empty States -->
@@ -340,4 +345,9 @@
     <string name="toast_playlists_backup_failed">Oynatma listeleri yedeklenemedi: %1$s</string>
     <string name="toast_playlists_restore_success">Oynatma listeleri başarıyla geri yüklendi!</string>
     <string name="toast_playlists_restore_failed">Oynatma listeleri geri yüklenemedi: %1$s</string>
+
+    <!-- Equalizer Band Count -->
+    <string name="equalizer_band_count">Ekolayzer Bant Sayısı</string>
+    <string name="equalizer_band_count_desc">Ses ayarı için frekans bant çözünürlüğünü seçin (5, 10, 16 veya 24 bant)</string>
+    <string name="bands_format">%1$d Bant</string>
 </resources>
