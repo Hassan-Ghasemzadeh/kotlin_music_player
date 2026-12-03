@@ -29,6 +29,11 @@ class UpdateAudioSettingsUseCase @Inject constructor(
         settingsRepository.updateSkipSilence(enabled)
     }
 
+    suspend fun setEqualizerBandCount(bandCount: Int) {
+        settingsRepository.updateEqualizerBandCount(bandCount)
+        equalizerRepository.setBandCount(bandCount)
+    }
+
     suspend fun setDefaultEqualizerPreset(preset: EqualizerPreset) {
         settingsRepository.updateDefaultEqualizerPreset(preset)
         when (preset) {

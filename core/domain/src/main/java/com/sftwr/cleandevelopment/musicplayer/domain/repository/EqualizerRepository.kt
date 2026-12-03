@@ -29,6 +29,11 @@ interface EqualizerRepository {
     suspend fun setPreset(preset: EqualizerPreset)
 
     /**
+     * Updates and saves the active equalizer band count (5, 10, 16, or 24 bands).
+     */
+    suspend fun setBandCount(bandCount: Int)
+
+    /**
      * Updates and saves a specific band's gain level in millibels.
      */
     suspend fun setBandLevel(bandIndex: Short, levelMb: Short)

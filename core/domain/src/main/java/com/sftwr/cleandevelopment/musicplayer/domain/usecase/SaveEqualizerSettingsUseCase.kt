@@ -31,6 +31,11 @@ class SaveEqualizerSettingsUseCase @Inject constructor(
         }
     }
 
+    suspend fun setBandCount(bandCount: Int) {
+        equalizerRepository.setBandCount(bandCount)
+        settingsRepository.updateEqualizerBandCount(bandCount)
+    }
+
     suspend fun unlockPreset(presetId: Short) {
         equalizerRepository.unlockPreset(presetId)
     }

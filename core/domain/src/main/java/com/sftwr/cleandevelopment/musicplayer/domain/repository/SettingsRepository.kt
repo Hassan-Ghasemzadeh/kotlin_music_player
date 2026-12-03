@@ -34,6 +34,7 @@ interface SettingsRepository {
     suspend fun updateSkipSilence(enabled: Boolean)
     suspend fun updateDefaultEqualizerPreset(preset: EqualizerPreset)
     suspend fun updateDefaultEqualizerPreset(preset: String)
+    suspend fun updateEqualizerBandCount(bandCount: Int)
     suspend fun updateCircularVisualizerType(typeKey: String)
     suspend fun updateReplayGainMode(mode: ReplayGainMode)
 
