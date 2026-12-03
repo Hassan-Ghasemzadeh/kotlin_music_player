@@ -53,6 +53,13 @@ class EqualizerViewModel @Inject constructor(
         }
     }
 
+    fun unlockAndSetEqualizerBandCount(bandCount: Int) {
+        viewModelScope.launch {
+            saveEqualizerSettingsUseCase.unlockBandCount(bandCount)
+            saveEqualizerSettingsUseCase.setBandCount(bandCount)
+        }
+    }
+
     fun unlockAndSelectPreset(preset: EqualizerPreset) {
         viewModelScope.launch {
             saveEqualizerSettingsUseCase.unlockPreset(preset.id)

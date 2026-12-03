@@ -294,6 +294,13 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun unlockAndSetEqualizerBandCount(bandCount: Int) {
+        viewModelScope.launch {
+            updateAudioSettingsUseCase.unlockBandCount(bandCount)
+            updateAudioSettingsUseCase.setEqualizerBandCount(bandCount)
+        }
+    }
+
     fun unlockAndSetEqualizerPreset(preset: EqualizerPreset) {
         viewModelScope.launch {
             updateAudioSettingsUseCase.unlockPreset(preset.id)
