@@ -235,6 +235,7 @@ fun EqualizerPreset.isFree(): Boolean =
  * @property virtualizerStrength Virtualizer effect strength (0..1000).
  * @property availablePresets List of selectable presets.
  * @property unlockedPresetId Single currently active/unlocked paid preset ID (null if no paid preset is unlocked).
+ * @property unlockedBandCount Single currently active/unlocked paid band count (null if no paid band count is unlocked).
  * @property isBassBoostSupported Whether BassBoost is hardware-supported.
  * @property isVirtualizerSupported Whether Virtualizer is hardware-supported.
  */
@@ -248,6 +249,7 @@ data class EqualizerState(
     val virtualizerStrength: Short = 0,
     val availablePresets: List<EqualizerPreset> = EqualizerPreset.DEFAULT_PRESETS,
     val unlockedPresetId: Short? = null,
+    val unlockedBandCount: Int? = null,
     val isBassBoostSupported: Boolean = true,
     val isVirtualizerSupported: Boolean = true
 )
@@ -258,5 +260,18 @@ data class EqualizerState(
 fun EqualizerState.isPresetUnlocked(preset: EqualizerPreset, isAdFree: Boolean): Boolean {
     if (isAdFree || preset.isFree()) return true
     return preset.id == unlockedPresetId
+}
+
+/**
+ * Returns true if the band count is free (5 bands).
+ */
+fun isBandCountFree(count: Int): Boolean = count == 5
+
+/**
+ * Returns true if the given band count is unlocked (either free, VIP/ad-free, or the single active unlocked band count).
+ */
+fun EqualizerState.isBandCountUnlocked(count: Int, isAdFree: Boolean): Boolean {
+    if (isAdFree || isBandCountFree(count)) return true
+    return count == unlockedBandCount
 }
 
