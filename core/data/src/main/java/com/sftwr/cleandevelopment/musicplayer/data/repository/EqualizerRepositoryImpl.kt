@@ -12,6 +12,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.model.EqualizerPreset
 import com.sftwr.cleandevelopment.musicplayer.domain.model.EqualizerState
 import com.sftwr.cleandevelopment.musicplayer.domain.model.adaptBandsToCount
 import com.sftwr.cleandevelopment.musicplayer.domain.model.getBandsForCount
+import com.sftwr.cleandevelopment.musicplayer.domain.model.isBandCountFree
 import com.sftwr.cleandevelopment.musicplayer.domain.model.isFree
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.EqualizerRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -146,6 +147,10 @@ class EqualizerRepositoryImpl @Inject constructor(
 
             preferences[Keys.BAND_COUNT] = bandCount
             preferences[Keys.BAND_LEVELS] = serializeBandLevels(adaptedMap)
+
+            if (isBandCountFree(bandCount)) {
+                preferences.remove(Keys.UNLOCKED_BAND_COUNT)
+            }
         }
     }
 
