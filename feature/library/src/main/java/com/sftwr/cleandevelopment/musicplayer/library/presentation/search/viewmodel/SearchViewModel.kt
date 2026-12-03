@@ -1,7 +1,6 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.search.viewmodel
 
 import android.content.Context
-import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -42,12 +41,16 @@ class SearchViewModel @Inject constructor(
     private val _deleteEvent = Channel<SearchPlayerUiEvent>()
     val deleteEvent = _deleteEvent.receiveAsFlow()
 
+    val currentPlayingSong = playerManager.currentSong
+    val isPlayerPlaying = playerManager.isPlaying
+
     val uiState: StateFlow<SearchUiState> = combine(
         _query,
         getDeviceSongsUseCase(),
         getPlaylistsUseCase(),
-        _targetSongForPlaylist
-    ) { query, domainSongs, playlists, targetSong ->
+        _targetSongForPlaylist,
+        combine(playerManager.currentSong, playerManager.isPlaying, ::Pair)
+    ) { query, domainSongs, playlists, targetSong, (currentSong, isPlaying) ->
         val songUiModels = domainSongs.map { song ->
             SongUiModel(
                 id = song.id.toString(),
@@ -83,7 +86,9 @@ class SearchViewModel @Inject constructor(
             playlists = playlists,
             targetSongForPlaylist = targetSong,
             isLoading = false,
-            isSearching = query.isNotBlank()
+            isSearching = query.isNotBlank(),
+            currentPlayingSongId = currentSong?.id,
+            isPlayingGlobal = isPlaying
         )
     }.stateIn(
         scope = viewModelScope,
