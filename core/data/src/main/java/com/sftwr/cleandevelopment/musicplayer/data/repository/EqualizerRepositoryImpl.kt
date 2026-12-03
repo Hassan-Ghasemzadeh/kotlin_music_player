@@ -36,6 +36,7 @@ class EqualizerRepositoryImpl @Inject constructor(
         val BASS_BOOST = intPreferencesKey("bass_boost_strength")
         val VIRTUALIZER = intPreferencesKey("virtualizer_strength")
         val UNLOCKED_PRESET_ID = intPreferencesKey("unlocked_preset_id")
+        val UNLOCKED_BAND_COUNT = intPreferencesKey("unlocked_band_count")
     }
 
     override fun getEqualizerState(): Flow<EqualizerState> {
@@ -49,6 +50,7 @@ class EqualizerRepositoryImpl @Inject constructor(
             val virtualizer = (preferences[Keys.VIRTUALIZER] ?: 0).toShort()
             val rawBandsStr = preferences[Keys.BAND_LEVELS] ?: ""
             val unlockedPresetId = preferences[Keys.UNLOCKED_PRESET_ID]?.toShort()
+            val unlockedBandCount = preferences[Keys.UNLOCKED_BAND_COUNT]
 
             val preset = EqualizerPreset.fromId(presetId)
             val updatedBands = if (preset != EqualizerPreset.CUSTOM) {
@@ -71,7 +73,8 @@ class EqualizerRepositoryImpl @Inject constructor(
                 bassBoostStrength = bassBoost,
                 virtualizerStrength = virtualizer,
                 availablePresets = EqualizerPreset.DEFAULT_PRESETS,
-                unlockedPresetId = unlockedPresetId
+                unlockedPresetId = unlockedPresetId,
+                unlockedBandCount = unlockedBandCount
             )
         }
     }
@@ -90,6 +93,12 @@ class EqualizerRepositoryImpl @Inject constructor(
                 preferences[Keys.UNLOCKED_PRESET_ID] = unlockedId.toInt()
             } else {
                 preferences.remove(Keys.UNLOCKED_PRESET_ID)
+            }
+            val unlockedBand = state.unlockedBandCount
+            if (unlockedBand != null) {
+                preferences[Keys.UNLOCKED_BAND_COUNT] = unlockedBand
+            } else {
+                preferences.remove(Keys.UNLOCKED_BAND_COUNT)
             }
         }
     }
@@ -169,6 +178,12 @@ class EqualizerRepositoryImpl @Inject constructor(
     override suspend fun unlockPreset(presetId: Short) {
         context.equalizerDataStore.edit { preferences ->
             preferences[Keys.UNLOCKED_PRESET_ID] = presetId.toInt()
+        }
+    }
+
+    override suspend fun unlockBandCount(bandCount: Int) {
+        context.equalizerDataStore.edit { preferences ->
+            preferences[Keys.UNLOCKED_BAND_COUNT] = bandCount
         }
     }
 
