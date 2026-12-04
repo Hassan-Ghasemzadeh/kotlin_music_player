@@ -332,7 +332,7 @@ fun FolderDetailScreen(
                                             }
                                             if (targetIndex != -1) {
                                                 coroutineScope.launch {
-                                                    listState.animateScrollToItem(targetIndex)
+                                                    listState.scrollToItem(targetIndex)
                                                 }
                                             }
                                         }
