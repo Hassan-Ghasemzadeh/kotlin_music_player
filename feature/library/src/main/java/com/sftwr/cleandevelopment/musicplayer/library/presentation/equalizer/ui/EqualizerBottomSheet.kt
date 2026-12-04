@@ -561,8 +561,13 @@ private fun EqualizerBandItem(
     modifier: Modifier = Modifier
 ) {
     var isDragging by remember { mutableStateOf(false) }
-    var localLevelMb by remember(band.index, band.centerFreqHz, band.currentLevelMb) {
+    var localLevelMb by remember(band.index, band.centerFreqHz) {
         mutableFloatStateOf(band.currentLevelMb.toFloat())
+    }
+    androidx.compose.runtime.LaunchedEffect(band.currentLevelMb, isDragging) {
+        if (!isDragging) {
+            localLevelMb = band.currentLevelMb.toFloat()
+        }
     }
     val displayLevelMb = if (isDragging) localLevelMb.toInt().toShort() else band.currentLevelMb
     val levelDb = displayLevelMb / 100f
