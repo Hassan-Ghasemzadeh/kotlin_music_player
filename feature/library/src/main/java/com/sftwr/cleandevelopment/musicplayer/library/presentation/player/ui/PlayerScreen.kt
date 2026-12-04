@@ -95,6 +95,9 @@ import com.sftwr.cleandevelopment.musicplayer.library.presentation.player.viewmo
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.sleeptimer.ui.SleepTimerDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.components.NeonCircularVisualizer
 import androidx.compose.material.icons.filled.Search
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sftwr.cleandevelopment.musicplayer.library.core.visualizer.AudioVisualizerManager
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.AddToPlaylistDialog
@@ -188,11 +191,48 @@ fun PlayerScreen(
         )
     }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var isResumed by remember {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> {
+                    isResumed = true
+                }
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP, Lifecycle.Event.ON_DESTROY -> {
+                    isResumed = false
+                    visualizerManager.stopListening()
+                }
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            visualizerManager.stopListening()
+        }
+    }
+
+    var isExiting by remember { mutableStateOf(false) }
+
+    val performExitNavigation: (() -> Unit) -> Unit = remember(visualizerManager) {
+        { action ->
+            if (!isExiting) {
+                isExiting = true
+                visualizerManager.stopListening()
+                action()
+            }
+        }
+    }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         hasAudioPermission = isGranted
-        if (isGranted && isPlaying) {
+        if (isGranted && isPlaying && !isExiting && isResumed) {
             val sessionId = viewModel.audioSessionId
             if (sessionId > 0) {
                 visualizerManager.startListening(sessionId)
@@ -208,15 +248,9 @@ fun PlayerScreen(
 
     val sessionId = viewModel.audioSessionId
 
-    var isExiting by remember { mutableStateOf(false) }
-
     val handleBack: () -> Unit = remember(onBackClick) {
         {
-            if (!isExiting) {
-                isExiting = true
-                visualizerManager.stopListening()
-                onBackClick()
-            }
+            performExitNavigation(onBackClick)
         }
     }
 
@@ -224,9 +258,9 @@ fun PlayerScreen(
         handleBack()
     }
 
-    // Bind and control the visualizer lifecycle based on playback state, active song, exit state, and audio recording permissions
-    DisposableEffect(isPlaying, hasAudioPermission, songState?.id, sessionId, isExiting) {
-        if (isPlaying && hasAudioPermission && sessionId > 0 && !isExiting) {
+    // Bind and control the visualizer lifecycle based on playback state, active song, exit state, lifecycle state, and audio recording permissions
+    DisposableEffect(isPlaying, hasAudioPermission, songState?.id, sessionId, isExiting, isResumed) {
+        if (isPlaying && hasAudioPermission && sessionId > 0 && !isExiting && isResumed) {
             Log.d("VisualizerDebug", "Active Session ID: $sessionId")
             visualizerManager.startListening(sessionId)
         } else {
@@ -407,7 +441,7 @@ fun PlayerScreen(
                         type = visualizerStyle.type,
                         fftData = fftData,
                         albumArtUrl = songState?.uri,
-                        isPlaying = isPlaying && !isExiting,
+                        isPlaying = isPlaying && !isExiting && isResumed,
                         modifier = Modifier.fillMaxSize(),
                         size = Dp.Unspecified,
                         discRatio = 0.86f
@@ -447,7 +481,7 @@ fun PlayerScreen(
                     )
                 }
 
-                IconButton(onClick = onNavigateToSoundEffect) {
+                IconButton(onClick = { performExitNavigation(onNavigateToSoundEffect) }) {
                     Icon(
                         imageVector = Icons.Default.AutoAwesome,
                         contentDescription = stringResource(R.string.sound_effects),
@@ -465,7 +499,7 @@ fun PlayerScreen(
                     )
                 }
 
-                IconButton(onClick = onNavigateToVisualizerSelection) {
+                IconButton(onClick = { performExitNavigation(onNavigateToVisualizerSelection) }) {
                     Icon(
                         imageVector = Icons.Default.GraphicEq,
                         contentDescription = "Visualizer Style",
@@ -1017,7 +1051,7 @@ fun PlayerScreen(
                 showManualEditDialog = true
             },
             onSelectManageSaved = {
-                onNavigateToLyricManagement()
+                performExitNavigation(onNavigateToLyricManagement)
             }
         )
     }
