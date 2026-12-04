@@ -93,6 +93,9 @@ class PlayerManager @Inject constructor(
     private val _isPlaying = MutableStateFlow(false)
     override val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
 
+    private val _audioSessionId = MutableStateFlow(0)
+    val audioSessionId: StateFlow<Int> = _audioSessionId.asStateFlow()
+
     private val _isShuffleEnabled = MutableStateFlow(false)
     val isShuffleEnabled: StateFlow<Boolean> = _isShuffleEnabled.asStateFlow()
 
@@ -375,6 +378,9 @@ class PlayerManager @Inject constructor(
             }
 
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
+                if (audioSessionId > 0) {
+                    _audioSessionId.value = audioSessionId
+                }
                 audioFxHelper.attachAudioFxSession(audioSessionId)
             }
 
@@ -382,7 +388,11 @@ class PlayerManager @Inject constructor(
                 updateIsPlayingState()
                 saveCurrentPlaybackState()
                 if (isPlayingState) {
-                    audioFxHelper.attachAudioFxSession(exoPlayer.audioSessionId)
+                    val sessionId = exoPlayer.audioSessionId
+                    if (sessionId > 0) {
+                        _audioSessionId.value = sessionId
+                    }
+                    audioFxHelper.attachAudioFxSession(sessionId)
                     _currentSong.value?.let { song ->
                         if (lastRecordedId != song.id) {
                             lastRecordedId = song.id
