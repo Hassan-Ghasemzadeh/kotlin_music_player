@@ -445,7 +445,7 @@ fun ArtistDetailScreen(
                                                 songs.lastIndex + headerOffset
                                             }
                                             coroutineScope.launch {
-                                                listState.animateScrollToItem(targetIndex)
+                                                listState.scrollToItem(targetIndex)
                                             }
                                         }
                                     },
