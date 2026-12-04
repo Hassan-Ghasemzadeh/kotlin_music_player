@@ -167,10 +167,9 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     override fun getArtistAlbums(artistName: String): Flow<List<Album>> {
-        return songDao.getAllSongsFlow()
+        return songDao.getArtistSongsFlow(artistName)
             .map { entities ->
-                entities.filter { it.artist.ifBlank { "Unknown Artist" } == artistName }
-                    .groupBy { it.albumId }
+                entities.groupBy { it.albumId }
                     .map { (albumId, songEntities) ->
                         val first = songEntities.first()
                         val isFav = songEntities.isNotEmpty() && songEntities.all { it.isFavorite }
@@ -225,7 +224,8 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     override fun getFolderSongs(folderPath: String): Flow<List<Song>> {
-        return songDao.getAllSongsFlow()
+        val pattern = if (folderPath.endsWith("/")) "${folderPath}%" else "${folderPath}/%"
+        return songDao.getSongsByPathPatternFlow(pattern)
             .map { entities ->
                 entities.filter { getParentFolderPath(it.path) == folderPath }
                     .map { it.toDomain() }
