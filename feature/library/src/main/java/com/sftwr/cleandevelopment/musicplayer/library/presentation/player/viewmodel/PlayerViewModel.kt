@@ -185,13 +185,7 @@ class PlayerViewModel @Inject constructor(
     }
 
     // Safely retrieve the active audio session ID for visualizers
-    val audioSessionId: Int
-        @OptIn(UnstableApi::class)
-        get() = try {
-            exoPlayer.audioSessionId
-        } catch (_: Exception) {
-            0
-        }
+    val audioSessionId: StateFlow<Int> = playerManager.audioSessionId
 
     // States are directly driven by PlayerManager or connected StateFlows
     val isPlaying: StateFlow<Boolean> = playerManager.isPlaying
@@ -292,11 +286,15 @@ class PlayerViewModel @Inject constructor(
      */
     private fun startPositionUpdater() {
         viewModelScope.launch {
-            while (true) {
-                if (isPlaying.value) {
+            isPlaying.collect { playing ->
+                if (playing) {
+                    while (isPlaying.value) {
+                        _currentPosition.value = runCatching { exoPlayer.currentPosition }.getOrDefault(0L).coerceAtLeast(0L)
+                        delay(200L.milliseconds)
+                    }
+                } else {
                     _currentPosition.value = runCatching { exoPlayer.currentPosition }.getOrDefault(0L).coerceAtLeast(0L)
                 }
-                delay(200L.milliseconds)
             }
         }
     }
