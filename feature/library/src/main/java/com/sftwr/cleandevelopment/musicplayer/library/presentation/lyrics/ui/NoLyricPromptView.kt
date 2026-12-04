@@ -21,8 +21,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import com.sftwr.cleandevelopment.musicplayer.designsystem.icon.CaptionSearch
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -138,7 +138,7 @@ fun NoLyricPromptView(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Search,
+                                imageVector = CaptionSearch,
                                 contentDescription = stringResource(R.string.lyric_click_to_find),
                                 tint = Color.White,
                                 modifier = Modifier.size(36.dp),
