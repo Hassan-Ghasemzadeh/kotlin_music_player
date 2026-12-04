@@ -271,8 +271,8 @@ fun PlayerScreen(
         }
     }
 
-    val fftData by visualizerManager.fftData.collectAsState()
-    val swipeArtworkToSkip by viewModel.swipeArtworkToSkip.collectAsState()
+    val fftData by visualizerManager.fftData.collectAsStateWithLifecycle()
+    val swipeArtworkToSkip by viewModel.swipeArtworkToSkip.collectAsStateWithLifecycle()
     val density = LocalDensity.current
     val screenWidthPx = with(density) { 350.dp.toPx() }
     var dragOffset by remember { mutableFloatStateOf(0f) }
