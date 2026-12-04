@@ -13,39 +13,46 @@ import com.sftwr.cleandevelopment.musicplayer.music_player.widget.player.Glassmo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+import android.util.Log
+
 /**
  * Utility helper responsible for updating Glance widget DataStore preferences across all active GlanceIds
  * and triggering immediate re-renders for both Glassmorphism Player Widget and Lyric Ticker Widget.
  */
 object WidgetStateUpdater {
 
+    private const val TAG = "WidgetStateUpdater"
+
     suspend fun updateAllWidgets(context: Context, state: WidgetPlaybackState? = null) {
         withContext(Dispatchers.IO) {
-            runCatching {
-                val manager = GlanceAppWidgetManager(context)
-                val playerGlanceIds = manager.getGlanceIds(GlassmorphismPlayerWidget::class.java)
-                val lyricGlanceIds = manager.getGlanceIds(LyricTickerWidget::class.java)
-                val allGlanceIds = playerGlanceIds + lyricGlanceIds
+            val manager = runCatching { GlanceAppWidgetManager(context) }.getOrNull() ?: return@withContext
+            val playerGlanceIds = runCatching { manager.getGlanceIds(GlassmorphismPlayerWidget::class.java) }.getOrDefault(emptyList())
+            val lyricGlanceIds = runCatching { manager.getGlanceIds(LyricTickerWidget::class.java) }.getOrDefault(emptyList())
+            val allGlanceIds = playerGlanceIds + lyricGlanceIds
 
-                if (allGlanceIds.isEmpty()) return@runCatching
+            if (allGlanceIds.isEmpty()) return@withContext
 
-                if (state != null) {
-                    for (glanceId in allGlanceIds) {
+            for (glanceId in allGlanceIds) {
+                runCatching {
+                    if (state != null) {
                         updateAppWidgetState(context, glanceId) { prefs ->
                             populatePreferences(prefs, state)
                         }
-                    }
-                } else {
-                    for (glanceId in allGlanceIds) {
+                    } else {
                         updateAppWidgetState(context, glanceId) { prefs ->
                             prefs[WidgetPreferencesKeys.KEY_REVISION] = System.currentTimeMillis()
                         }
                     }
+                }.onFailure { e ->
+                    Log.w(TAG, "Failed updating widget state for glanceId $glanceId: ${e.message}")
                 }
-
-                GlassmorphismPlayerWidget().updateAll(context)
-                LyricTickerWidget().updateAll(context)
             }
+
+            runCatching { GlassmorphismPlayerWidget().updateAll(context) }
+                .onFailure { e -> Log.w(TAG, "Error rendering GlassmorphismPlayerWidget: ${e.message}") }
+
+            runCatching { LyricTickerWidget().updateAll(context) }
+                .onFailure { e -> Log.w(TAG, "Error rendering LyricTickerWidget: ${e.message}") }
         }
     }
 
