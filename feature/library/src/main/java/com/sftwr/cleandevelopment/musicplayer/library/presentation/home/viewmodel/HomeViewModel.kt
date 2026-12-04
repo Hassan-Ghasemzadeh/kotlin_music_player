@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Song
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.MusicRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetDeviceSongsUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetGenresUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.ad.AdManager
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     getDeviceSongsUseCase: GetDeviceSongsUseCase,
+    getGenresUseCase: GetGenresUseCase,
     private val musicRepository: MusicRepository,
     val adManager: AdManager,
 ) : ViewModel() {
@@ -105,8 +107,8 @@ class HomeViewModel @Inject constructor(
         )
 
     // Automatically calculate and expose the total genre count as a reactive StateFlow
-    val genreCount: StateFlow<Int> = songsState
-        .map { songs -> songs.map { it.genre.ifBlank { "Unknown Genre" } }.distinct().size }
+    val genreCount: StateFlow<Int> = getGenresUseCase.invoke()
+        .map { genres -> genres.size }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
