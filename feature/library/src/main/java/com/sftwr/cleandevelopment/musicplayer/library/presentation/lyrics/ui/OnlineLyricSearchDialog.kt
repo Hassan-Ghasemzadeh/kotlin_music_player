@@ -15,8 +15,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
+import com.sftwr.cleandevelopment.musicplayer.designsystem.icon.CaptionSearch
+import androidx.compose.material.icons.filled.Close 
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -141,7 +141,7 @@ fun OnlineLyricSearchDialog(
                     enabled = titleText.isNotBlank() && searchState !is OnlineSearchState.Loading
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Search,
+                        imageVector = CaptionSearch,
                         contentDescription = stringResource(R.string.lyric_search_online),
                         modifier = Modifier.size(20.dp)
                     )
