@@ -10,15 +10,20 @@ import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SaveSoundEffectConf
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerController
 import com.sftwr.cleandevelopment.musicplayer.library.core.soundeffect.SoundEffectAudioFxManager
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
  * ViewModel managing reactive sound effect states and user audio controls.
+ * Provides immediate UI slider feedback while debouncing persistence and AudioFx updates.
  */
+@OptIn(FlowPreview::class)
 @HiltViewModel
 class SoundEffectViewModel @Inject constructor(
     getSoundEffectsUseCase: GetSoundEffectsUseCase,
@@ -28,32 +33,50 @@ class SoundEffectViewModel @Inject constructor(
     val adManager: AdManager
 ) : ViewModel() {
 
-    val uiState: StateFlow<SoundEffectState> = getSoundEffectsUseCase()
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = SoundEffectState()
-        )
+    private val _uiState = MutableStateFlow(SoundEffectState())
+    val uiState: StateFlow<SoundEffectState> = _uiState.asStateFlow()
+
+    private val volumeBoostUpdates = MutableSharedFlow<Float>(extraBufferCapacity = 64)
+
+    init {
+        viewModelScope.launch {
+            getSoundEffectsUseCase().collect { state ->
+                _uiState.value = state
+            }
+        }
+
+        viewModelScope.launch {
+            volumeBoostUpdates
+                .debounce(150L)
+                .collect { value ->
+                    saveSoundEffectConfigUseCase.setVolumeOrBoost(value)
+                }
+        }
+    }
 
     fun toggleEnabled(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(isEnabled = enabled)
         viewModelScope.launch {
             saveSoundEffectConfigUseCase.setEnabled(enabled)
         }
     }
 
     fun selectEffect(effect: SoundEffect) {
+        _uiState.value = _uiState.value.copy(currentEffect = effect)
         viewModelScope.launch {
             saveSoundEffectConfigUseCase.setCurrentEffect(effect)
         }
     }
 
     fun unlockAndSelectEffect(effect: SoundEffect) {
+        _uiState.value = _uiState.value.copy(currentEffect = effect, unlockedEffectId = effect.id)
         viewModelScope.launch {
             saveSoundEffectConfigUseCase.unlockAndSelectEffect(effect)
         }
     }
 
     fun unlockEffect(effect: SoundEffect) {
+        _uiState.value = _uiState.value.copy(unlockedEffectId = effect.id)
         viewModelScope.launch {
             saveSoundEffectConfigUseCase.unlockEffect(effect.id)
         }
@@ -74,8 +97,7 @@ class SoundEffectViewModel @Inject constructor(
     }
 
     fun setVolumeOrBoost(value: Float) {
-        viewModelScope.launch {
-            saveSoundEffectConfigUseCase.setVolumeOrBoost(value)
-        }
+        _uiState.value = _uiState.value.copy(volumeOrBoost = value.coerceIn(0f, 1f))
+        volumeBoostUpdates.tryEmit(value)
     }
 }
