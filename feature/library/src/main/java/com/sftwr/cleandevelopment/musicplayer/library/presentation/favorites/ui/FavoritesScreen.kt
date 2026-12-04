@@ -387,7 +387,7 @@ fun FavoritesScreen(
                                                         }
                                                         if (targetIndex != -1) {
                                                             coroutineScope.launch {
-                                                                listStateTracks.animateScrollToItem(targetIndex)
+                                                                listStateTracks.scrollToItem(targetIndex)
                                                             }
                                                         }
                                                     }
