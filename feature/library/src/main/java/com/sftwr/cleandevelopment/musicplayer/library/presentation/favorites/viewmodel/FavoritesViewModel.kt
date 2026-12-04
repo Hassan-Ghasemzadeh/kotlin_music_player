@@ -45,52 +45,59 @@ class FavoritesViewModel @Inject constructor(
     private val _toastChannel = Channel<String>()
     val toastEvent = _toastChannel.receiveAsFlow()
 
-    val uiState: StateFlow<FavoritesUiState> = combine(
-        _selectedTabIndex,
-        getPlaylistSongsUseCase(-4L, PlaylistType.FAVORITES),
+    private val favoriteSongUiModels: StateFlow<List<SongUiModel>> = getPlaylistSongsUseCase(-4L, PlaylistType.FAVORITES)
+        .map { domainSongs ->
+            domainSongs.map { song ->
+                SongUiModel(
+                    id = song.id.toString(),
+                    title = song.title,
+                    artist = song.artist,
+                    duration = song.duration.formatTime(),
+                    uri = song.path,
+                    year = song.year,
+                    album = song.album,
+                    genre = song.genre,
+                    albumId = song.albumId,
+                    albumArtUri = song.albumArtUri,
+                    isFavorite = song.isFavorite,
+                    durationInMs = song.duration
+                )
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    private data class FavoriteData(
+        val songs: List<SongUiModel>,
+        val albums: List<Album>,
+        val artists: List<Artist>,
+        val genres: List<GenreItem>
+    )
+
+    private val favoriteDataFlow = combine(
+        favoriteSongUiModels,
         getFavoriteAlbumsUseCase(),
         getFavoriteArtistsUseCase(),
         getFavoriteGenresUseCase(),
+        ::FavoriteData
+    )
+
+    val uiState: StateFlow<FavoritesUiState> = combine(
+        _selectedTabIndex,
+        favoriteDataFlow,
         getPlaylistsUseCase(),
         _targetSongForPlaylist,
         _isLoading
-    ) { args ->
-        val tabIndex = args[0] as Int
-        @Suppress("UNCHECKED_CAST")
-        val songs = args[1] as List<Song>
-        @Suppress("UNCHECKED_CAST")
-        val albums = args[2] as List<Album>
-        @Suppress("UNCHECKED_CAST")
-        val artists = args[3] as List<Artist>
-        @Suppress("UNCHECKED_CAST")
-        val genres = args[4] as List<GenreItem>
-        @Suppress("UNCHECKED_CAST")
-        val playlists = args[5] as List<Playlist>
-        val targetSong = args[6] as SongUiModel?
-        val isLoading = args[7] as Boolean
-
-        val songUiModels = songs.map { song ->
-            SongUiModel(
-                id = song.id.toString(),
-                title = song.title,
-                artist = song.artist,
-                duration = song.duration.formatTime(),
-                uri = song.path,
-                year = song.year,
-                album = song.album,
-                genre = song.genre,
-                albumId = song.albumId,
-                albumArtUri = song.albumArtUri,
-                isFavorite = song.isFavorite,
-                durationInMs = song.duration
-            )
-        }
+    ) { tabIndex, favData, playlists, targetSong, isLoading ->
         FavoritesUiState(
             selectedTabIndex = tabIndex,
-            favoriteSongs = songUiModels,
-            favoriteAlbums = albums,
-            favoriteArtists = artists,
-            favoriteGenres = genres,
+            favoriteSongs = favData.songs,
+            favoriteAlbums = favData.albums,
+            favoriteArtists = favData.artists,
+            favoriteGenres = favData.genres,
             playlists = playlists,
             targetSongForPlaylist = targetSong,
             isLoading = isLoading
