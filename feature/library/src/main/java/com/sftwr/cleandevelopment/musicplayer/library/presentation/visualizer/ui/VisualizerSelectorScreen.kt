@@ -20,8 +20,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -45,7 +45,7 @@ fun VisualizerSelectorScreen(
     onSelectType: (CircularVisualizerType) -> Unit
 ) {
     // Collecting real-time FFT frequency data from the visualizer manager
-    val fftData by audioVisualizerManager.fftData.collectAsState()
+    val fftData by audioVisualizerManager.fftData.collectAsStateWithLifecycle()
     val types = CircularVisualizerType.entries.toTypedArray()
     val primaryBackground = LocalColorPalette.current.primaryBackground
     val surface = LocalColorPalette.current.surfaceCard
