@@ -29,7 +29,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -119,10 +119,10 @@ fun TracksScreen(
     onDismissAddToPlaylistDialog: () -> Unit = {},
     viewModel: TracksViewModel = hiltViewModel(),
 ) {
-    val currentSong by viewModel.currentPlayingSong.collectAsState()
-    val isPlayingGlobal by viewModel.isPlayerPlaying.collectAsState()
+    val currentSong by viewModel.currentPlayingSong.collectAsStateWithLifecycle()
+    val isPlayingGlobal by viewModel.isPlayerPlaying.collectAsStateWithLifecycle()
 
-    val isAdFreeState = adManager?.isAdFree?.collectAsState()?.value ?: false
+    val isAdFreeState = adManager?.isAdFree?.collectAsStateWithLifecycle()?.value ?: false
     val songsWithAds = remember(songs, isAdFreeState) {
         songs.insertAdsEvery(interval = 10, isAdFree = isAdFreeState)
     }
