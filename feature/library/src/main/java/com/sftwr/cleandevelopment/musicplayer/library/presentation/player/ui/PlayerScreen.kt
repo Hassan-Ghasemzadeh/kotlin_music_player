@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import com.sftwr.cleandevelopment.musicplayer.designsystem.icon.CaptionSearch
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Close
@@ -373,7 +374,7 @@ fun PlayerScreen(
                     if (currentLyric != null) {
                         IconButton(onClick = { showLyricSourceDialog = true }) {
                             Icon(
-                                imageVector = Icons.Default.Search,
+                                imageVector = CaptionSearch,
                                 contentDescription = stringResource(R.string.lyric_title),
                                 tint = accent,
                                 modifier = Modifier.size(24.dp)
