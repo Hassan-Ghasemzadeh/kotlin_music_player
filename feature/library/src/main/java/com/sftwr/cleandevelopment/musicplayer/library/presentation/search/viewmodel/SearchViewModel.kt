@@ -44,30 +44,38 @@ class SearchViewModel @Inject constructor(
     val currentPlayingSong = playerManager.currentSong
     val isPlayerPlaying = playerManager.isPlaying
 
+    private val allSongUiModels: StateFlow<List<SongUiModel>> = getDeviceSongsUseCase()
+        .map { domainSongs ->
+            domainSongs.map { song ->
+                SongUiModel(
+                    id = song.id.toString(),
+                    title = song.title,
+                    artist = song.artist,
+                    duration = song.duration.formatTime(),
+                    uri = song.path,
+                    year = song.year,
+                    album = song.album,
+                    genre = song.genre,
+                    albumId = song.albumId,
+                    albumArtUri = song.albumArtUri,
+                    isFavorite = song.isFavorite,
+                    durationInMs = song.duration
+                )
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
     val uiState: StateFlow<SearchUiState> = combine(
         _query,
-        getDeviceSongsUseCase(),
+        allSongUiModels,
         getPlaylistsUseCase(),
         _targetSongForPlaylist,
         combine(playerManager.currentSong, playerManager.isPlaying, ::Pair)
-    ) { query, domainSongs, playlists, targetSong, (currentSong, isPlaying) ->
-        val songUiModels = domainSongs.map { song ->
-            SongUiModel(
-                id = song.id.toString(),
-                title = song.title,
-                artist = song.artist,
-                duration = song.duration.formatTime(),
-                uri = song.path,
-                year = song.year,
-                album = song.album,
-                genre = song.genre,
-                albumId = song.albumId,
-                albumArtUri = song.albumArtUri,
-                isFavorite = song.isFavorite,
-                durationInMs = song.duration
-            )
-        }
-
+    ) { query, songUiModels, playlists, targetSong, (currentSong, isPlaying) ->
         val searchResults = if (query.isBlank()) {
             emptyList()
         } else {
