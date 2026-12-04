@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -55,31 +57,41 @@ class TracksViewModel @Inject constructor(
     private val _isRefreshing = MutableStateFlow(false)
     private val _targetSongForPlaylist = MutableStateFlow<SongUiModel?>(null)
 
+    private val allSongUiModels: StateFlow<List<SongUiModel>> = musicRepository.getDeviceSongs()
+        .map { domainSongs ->
+            domainSongs.map { song ->
+                SongUiModel(
+                    id = song.id.toString(),
+                    title = song.title,
+                    artist = song.artist,
+                    duration = song.duration.formatTime(),
+                    uri = song.path,
+                    year = song.year,
+                    album = song.album,
+                    genre = song.genre,
+                    albumId = song.albumId,
+                    albumArtUri = song.albumArtUri,
+                    isFavorite = song.isFavorite,
+                    durationInMs = song.duration,
+                )
+            }
+        }
+        .onEach { songUiModels ->
+            playerManager.setSongs(songUiModels)
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
     val uiState: StateFlow<TracksUiState> = combine(
-        musicRepository.getDeviceSongs(),
+        allSongUiModels,
         getPlaylistsUseCase(),
         _targetSongForPlaylist,
         _isLoading,
         _isRefreshing
-    ) { domainSongs, playlists, targetSong, isLoading, isRefreshing ->
-        val songUiModels = domainSongs.map { song ->
-            SongUiModel(
-                id = song.id.toString(),
-                title = song.title,
-                artist = song.artist,
-                duration = song.duration.formatTime(),
-                uri = song.path,
-                year = song.year,
-                album = song.album,
-                genre = song.genre,
-                albumId = song.albumId,
-                albumArtUri = song.albumArtUri,
-                isFavorite = song.isFavorite,
-                durationInMs = song.duration,
-            )
-        }
-        playerManager.setSongs(songUiModels)
-
+    ) { songUiModels, playlists, targetSong, isLoading, isRefreshing ->
         TracksUiState(
             songs = songUiModels,
             playlists = playlists,
