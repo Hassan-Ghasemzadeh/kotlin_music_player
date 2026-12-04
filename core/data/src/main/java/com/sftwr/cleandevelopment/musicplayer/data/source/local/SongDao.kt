@@ -35,6 +35,9 @@ interface SongDao {
     @Query("SELECT * FROM songs_cache WHERE genre = :genreName OR (:genreName = 'Unknown Genre' AND (genre = '' OR genre IS NULL)) ORDER BY title ASC")
     fun getGenreSongsFlow(genreName: String): Flow<List<SongEntity>>
 
+    @Query("SELECT * FROM songs_cache WHERE path LIKE :pathPattern ORDER BY title ASC")
+    fun getSongsByPathPatternFlow(pathPattern: String): Flow<List<SongEntity>>
+
     @Upsert
     suspend fun upsertSongs(songs: List<SongEntity>)
 
