@@ -95,7 +95,7 @@ fun SlantedNavigationDrawerContent(
     val currentPalette = LocalColorPalette.current
 
     val menuItems = listOf(
-        DrawerMenuItem("Equalizer", stringResource(R.string.equalizer), Icons.Default.GraphicEq, onClick = onEqualizerClick),
+        DrawerMenuItem("Equalizer", stringResource(R.string.equalizer), Icons.Default.Equalizer, onClick = onEqualizerClick),
         DrawerMenuItem("Drive Mode", stringResource(R.string.drive_mode), Icons.Default.DirectionsCar, onClick = onDriveModeClick),
         DrawerMenuItem("Sleep Timer", stringResource(R.string.sleep_timer), Icons.Default.Timer, onClick = onSleepTimerClick),
         DrawerMenuItem("Scan Media", stringResource(R.string.scan_media), Icons.Default.FolderOpen, onClick = onScanMediaClick),
