@@ -71,6 +71,13 @@ class SettingsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(SettingsUiState())
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
+    private val appSettingsFlow: StateFlow<com.sftwr.cleandevelopment.musicplayer.domain.model.AppSettings> = getSettingsUseCase()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = com.sftwr.cleandevelopment.musicplayer.domain.model.AppSettings()
+        )
+
     val equalizerState: StateFlow<EqualizerState> = getEqualizerSettingsUseCase()
         .stateIn(
             scope = viewModelScope,
@@ -78,7 +85,7 @@ class SettingsViewModel @Inject constructor(
             initialValue = EqualizerState()
         )
 
-    val defaultEqualizerPreset: StateFlow<EqualizerPreset> = getSettingsUseCase()
+    val defaultEqualizerPreset: StateFlow<EqualizerPreset> = appSettingsFlow
         .map { it.defaultEqualizerPreset }
         .stateIn(
             scope = viewModelScope,
@@ -86,7 +93,7 @@ class SettingsViewModel @Inject constructor(
             initialValue = EqualizerPreset.FLAT
         )
 
-    val equalizerBandCount: StateFlow<Int> = getSettingsUseCase()
+    val equalizerBandCount: StateFlow<Int> = appSettingsFlow
         .map { it.equalizerBandCount }
         .stateIn(
             scope = viewModelScope,
@@ -94,7 +101,7 @@ class SettingsViewModel @Inject constructor(
             initialValue = 5
         )
 
-    val isGlassmorphicEnabled: StateFlow<Boolean> = getSettingsUseCase()
+    val isGlassmorphicEnabled: StateFlow<Boolean> = appSettingsFlow
         .map { it.glassmorphicStyleEnabled }
         .stateIn(
             scope = viewModelScope,
@@ -102,7 +109,7 @@ class SettingsViewModel @Inject constructor(
             initialValue = true
         )
 
-    val isAlbumArtworkEnabled: StateFlow<Boolean> = getSettingsUseCase()
+    val isAlbumArtworkEnabled: StateFlow<Boolean> = appSettingsFlow
         .map { it.isAlbumArtworkEnabled }
         .stateIn(
             scope = viewModelScope,
@@ -110,7 +117,7 @@ class SettingsViewModel @Inject constructor(
             initialValue = true
         )
 
-    val crossfadeDuration: StateFlow<Int> = getSettingsUseCase()
+    val crossfadeDuration: StateFlow<Int> = appSettingsFlow
         .map { it.crossfadeDurationSeconds }
         .stateIn(
             scope = viewModelScope,
@@ -118,7 +125,7 @@ class SettingsViewModel @Inject constructor(
             initialValue = 0
         )
 
-    val replayGainMode: StateFlow<ReplayGainMode> = getSettingsUseCase()
+    val replayGainMode: StateFlow<ReplayGainMode> = appSettingsFlow
         .map { it.replayGainMode }
         .stateIn(
             scope = viewModelScope,
@@ -126,7 +133,7 @@ class SettingsViewModel @Inject constructor(
             initialValue = ReplayGainMode.OFF
         )
 
-    val isLockscreenControlsEnabled: StateFlow<Boolean> = getSettingsUseCase()
+    val isLockscreenControlsEnabled: StateFlow<Boolean> = appSettingsFlow
         .map { it.lockscreenControlsEnabled }
         .stateIn(
             scope = viewModelScope,
@@ -134,7 +141,7 @@ class SettingsViewModel @Inject constructor(
             initialValue = true
         )
 
-    val isScreenOffPlaybackEnabled: StateFlow<Boolean> = getSettingsUseCase()
+    val isScreenOffPlaybackEnabled: StateFlow<Boolean> = appSettingsFlow
         .map { it.screenOffPlaybackEnabled }
         .stateIn(
             scope = viewModelScope,
@@ -142,7 +149,7 @@ class SettingsViewModel @Inject constructor(
             initialValue = true
         )
 
-    val isHeadsetControlsEnabled: StateFlow<Boolean> = getSettingsUseCase()
+    val isHeadsetControlsEnabled: StateFlow<Boolean> = appSettingsFlow
         .map { it.headsetControlsEnabled }
         .stateIn(
             scope = viewModelScope,
@@ -150,7 +157,7 @@ class SettingsViewModel @Inject constructor(
             initialValue = true
         )
 
-    val isAllowExternalDevicePlaybackEnabled: StateFlow<Boolean> = getSettingsUseCase()
+    val isAllowExternalDevicePlaybackEnabled: StateFlow<Boolean> = appSettingsFlow
         .map { it.allowExternalDevicePlayback }
         .stateIn(
             scope = viewModelScope,
@@ -158,7 +165,7 @@ class SettingsViewModel @Inject constructor(
             initialValue = true
         )
 
-    val isSwipeArtworkToSkipEnabled: StateFlow<Boolean> = getSettingsUseCase()
+    val isSwipeArtworkToSkipEnabled: StateFlow<Boolean> = appSettingsFlow
         .map { it.swipeArtworkToSkipEnabled }
         .stateIn(
             scope = viewModelScope,
@@ -168,7 +175,7 @@ class SettingsViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            getSettingsUseCase().collect { settings ->
+            appSettingsFlow.collect { settings ->
                 _uiState.update { currentState ->
                     currentState.copy(
                         settings = settings,
