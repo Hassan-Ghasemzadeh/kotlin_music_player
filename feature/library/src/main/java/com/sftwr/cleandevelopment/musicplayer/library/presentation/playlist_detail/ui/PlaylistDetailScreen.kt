@@ -47,7 +47,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -129,7 +129,7 @@ fun PlaylistDetailScreen(
         PlaylistType.CUSTOM -> Icons.AutoMirrored.Filled.QueueMusic
     }
 
-    val isAdFreeState = adManager?.isAdFree?.collectAsState()?.value ?: false
+    val isAdFreeState = adManager?.isAdFree?.collectAsStateWithLifecycle()?.value ?: false
     val songsWithAds = remember(songs, isAdFreeState) {
         songs.insertAdsEvery(interval = 10, isAdFree = isAdFreeState)
     }
