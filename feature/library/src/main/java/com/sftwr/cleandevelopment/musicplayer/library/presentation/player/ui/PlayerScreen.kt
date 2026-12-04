@@ -233,9 +233,9 @@ fun PlayerScreen(
     ) { isGranted ->
         hasAudioPermission = isGranted
         if (isGranted && isPlaying && !isExiting && isResumed) {
-            val sessionId = viewModel.audioSessionId
-            if (sessionId > 0) {
-                visualizerManager.startListening(sessionId)
+            val currentSessionId = viewModel.audioSessionId.value
+            if (currentSessionId > 0) {
+                visualizerManager.startListening(currentSessionId)
             }
         }
     }
@@ -246,7 +246,7 @@ fun PlayerScreen(
         }
     }
 
-    val sessionId = viewModel.audioSessionId
+    val sessionId by viewModel.audioSessionId.collectAsStateWithLifecycle()
 
     val handleBack: () -> Unit = remember(onBackClick) {
         {
