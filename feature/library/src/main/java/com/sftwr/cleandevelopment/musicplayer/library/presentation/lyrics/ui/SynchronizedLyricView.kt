@@ -56,7 +56,8 @@ fun SynchronizedLyricView(
     onSeekTo: (Long) -> Unit,
     onEditClick: () -> Unit,
     onCloseClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    shouldShowEdit: Boolean = true,
 ) {
     val accent = LocalColorPalette.current.accent
     val listState = rememberLazyListState()
@@ -110,7 +111,9 @@ fun SynchronizedLyricView(
                         )
                     )
                     Text(
-                        text = if (isSynced) stringResource(R.string.lyric_synced) else stringResource(R.string.lyric_plain_text),
+                        text = if (isSynced) stringResource(R.string.lyric_synced) else stringResource(
+                            R.string.lyric_plain_text
+                        ),
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = accent.copy(alpha = 0.8f)
                         )
@@ -118,19 +121,20 @@ fun SynchronizedLyricView(
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = onEditClick,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .background(Color.White.copy(alpha = 0.12f), CircleShape)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = stringResource(R.string.lyric_edit),
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    if (shouldShowEdit)
+                        IconButton(
+                            onClick = onEditClick,
+                            modifier = Modifier
+                                .size(36.dp)
+                                .background(Color.White.copy(alpha = 0.12f), CircleShape)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = stringResource(R.string.lyric_edit),
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
 
                     Spacer(modifier = Modifier.width(16.dp))
 
