@@ -59,6 +59,7 @@ class SettingsRepositoryImpl @Inject constructor(
 
         val LOCKSCREEN_CONTROLS = booleanPreferencesKey("lockscreen_controls")
         val LOCKSCREEN_CONTROLS_ENABLED = booleanPreferencesKey("lockscreen_controls_enabled")
+        val LOCK_SCREEN_PLAYER_ENABLED = booleanPreferencesKey("lock_screen_player_enabled")
         val SCREEN_OFF_PLAYBACK = booleanPreferencesKey("screen_off_playback")
         val SCREEN_OFF_PLAYBACK_ENABLED = booleanPreferencesKey("screen_off_playback_enabled")
         val HEADSET_CONTROLS = booleanPreferencesKey("headset_controls")
@@ -137,6 +138,7 @@ class SettingsRepositoryImpl @Inject constructor(
                 excludedFolders = preferences[PreferencesKeys.EXCLUDED_FOLDERS] ?: emptySet(),
                 minTrackDurationSeconds = preferences[PreferencesKeys.MIN_TRACK_DURATION] ?: 30,
                 lockscreenControlsEnabled = lockscreenEnabled,
+                lockScreenPlayerEnabled = preferences[PreferencesKeys.LOCK_SCREEN_PLAYER_ENABLED] ?: false,
                 screenOffPlaybackEnabled = screenOffEnabled,
                 headsetControlsEnabled = headsetEnabled,
                 allowExternalDevicePlayback = externalDeviceEnabled,
@@ -256,6 +258,12 @@ class SettingsRepositoryImpl @Inject constructor(
         context.appSettingsDataStore.edit { preferences ->
             preferences[PreferencesKeys.LOCKSCREEN_CONTROLS_ENABLED] = enabled
             preferences[PreferencesKeys.LOCKSCREEN_CONTROLS] = enabled
+        }
+    }
+
+    override suspend fun updateLockScreenPlayerEnabled(enabled: Boolean) {
+        context.appSettingsDataStore.edit { preferences ->
+            preferences[PreferencesKeys.LOCK_SCREEN_PLAYER_ENABLED] = enabled
         }
     }
 
