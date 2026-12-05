@@ -43,6 +43,7 @@ interface SettingsRepository {
     suspend fun updateMinTrackDuration(seconds: Int)
 
     suspend fun updateLockscreenControls(enabled: Boolean)
+    suspend fun updateLockScreenPlayerEnabled(enabled: Boolean) {}
     suspend fun updateScreenOffPlayback(enabled: Boolean)
     suspend fun updateHeadsetControls(enabled: Boolean)
     suspend fun updateAllowExternalDevicePlayback(enabled: Boolean)
