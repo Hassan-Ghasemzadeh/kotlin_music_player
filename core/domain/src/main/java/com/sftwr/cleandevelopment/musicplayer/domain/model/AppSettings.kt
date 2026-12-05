@@ -42,6 +42,7 @@ data class AppSettings(
 
     // Controls & Background Services
     val lockscreenControlsEnabled: Boolean = true,
+    val lockScreenPlayerEnabled: Boolean = false,
     val screenOffPlaybackEnabled: Boolean = true,
     val headsetControlsEnabled: Boolean = true,
     val allowExternalDevicePlayback: Boolean = true,
