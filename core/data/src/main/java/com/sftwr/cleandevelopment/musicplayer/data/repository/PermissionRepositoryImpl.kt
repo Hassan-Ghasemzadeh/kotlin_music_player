@@ -48,6 +48,22 @@ class PermissionRepositoryImpl @Inject constructor(
             )
         }
 
+        val isOverlayGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            android.provider.Settings.canDrawOverlays(context)
+        } else {
+            true
+        }
+
+        list.add(
+            PermissionItem(
+                permission = Manifest.permission.SYSTEM_ALERT_WINDOW,
+                title = "Lock Screen Player Overlay Permission",
+                description = "Allows displaying the custom full-screen player over the lock screen and other applications reliably.",
+                status = if (isOverlayGranted) PermissionStatus.GRANTED else PermissionStatus.DENIED,
+                isRequired = false
+            )
+        )
+
         return list
     }
 
