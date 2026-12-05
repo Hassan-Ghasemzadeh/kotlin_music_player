@@ -1,9 +1,9 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions.ui
 
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions.viewmodel.PermissionsViewModel
-
+import android.Manifest
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -29,12 +29,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -42,7 +45,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -58,20 +60,24 @@ import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorP
 import com.sftwr.cleandevelopment.musicplayer.domain.model.PermissionItem
 import com.sftwr.cleandevelopment.musicplayer.domain.model.PermissionStatus
 import com.sftwr.cleandevelopment.musicplayer.home.R
-
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.LockScreenPermissionHelper
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions.viewmodel.PermissionsViewModel
 
 /**
- * Screen component displaying app runtime permission statuses and grant controls.
+ * Screen component displaying app runtime permission statuses, Lock Screen Player settings, and grant controls.
  */
 @Composable
 fun PermissionsScreen(
-    viewModel: PermissionsViewModel, onBackClick: () -> Unit
+    viewModel: PermissionsViewModel,
+    onBackClick: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isLockScreenPlayerEnabled by viewModel.isLockScreenPlayerEnabled.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val permissionsNeonBlue = LocalColorPalette.current.accent
     val backgroundDarkGradient = LocalColorPalette.current.gradientBrush
+
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) {
@@ -129,7 +135,8 @@ fun PermissionsScreen(
             ) {
                 item {
                     GlassCard(
-                        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp)
                     ) {
                         Row(
                             modifier = Modifier
@@ -152,7 +159,8 @@ fun PermissionsScreen(
                                             0xFFFF9800
                                         ),
                                         CircleShape
-                                    ), contentAlignment = Alignment.Center
+                                    ),
+                                contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = if (uiState.allGranted) Icons.Default.CheckCircle else Icons.Default.Warning,
@@ -166,9 +174,8 @@ fun PermissionsScreen(
 
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = if (uiState.allGranted) stringResource(R.string.all_permissions_granted) else stringResource(
-                                        R.string.notification_permissions_status
-                                    ),
+                                    text = if (uiState.allGranted) stringResource(R.string.all_permissions_granted)
+                                    else stringResource(R.string.notification_permissions_status),
                                     color = Color.White,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold
@@ -186,8 +193,11 @@ fun PermissionsScreen(
 
                 items(uiState.permissions, key = { it.permission }) { item ->
                     PermissionCardItem(
-                        item = item, onRequestPermission = {
-                            if (item.permission.isNotEmpty()) {
+                        item = item,
+                        onRequestPermission = {
+                            if (item.permission == Manifest.permission.SYSTEM_ALERT_WINDOW) {
+                                LockScreenPermissionHelper.openOverlayPermissionSettings(context)
+                            } else if (item.permission.isNotEmpty()) {
                                 launcher.launch(item.permission)
                             } else {
                                 val intent =
@@ -196,7 +206,8 @@ fun PermissionsScreen(
                                     }
                                 context.startActivity(intent)
                             }
-                        })
+                        }
+                    )
                 }
             }
         }
@@ -205,14 +216,16 @@ fun PermissionsScreen(
 
 @Composable
 private fun PermissionCardItem(
-    item: PermissionItem, onRequestPermission: () -> Unit
+    item: PermissionItem,
+    onRequestPermission: () -> Unit
 ) {
     val isGranted = item.status == PermissionStatus.GRANTED
     val permissionsNeonBlue = LocalColorPalette.current.accent
     val primaryBackgroundHex = LocalColorPalette.current.primaryBackgroundHex
 
     GlassCard(
-        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp)
     ) {
         Row(
             modifier = Modifier
@@ -228,13 +241,20 @@ private fun PermissionCardItem(
                     .background(
                         if (isGranted) permissionsNeonBlue.copy(alpha = 0.15f)
                         else Color.White.copy(alpha = 0.08f)
-                    ), contentAlignment = Alignment.Center
+                    ),
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = when {
                         item.permission.contains(
-                            "NOTIFICATION", ignoreCase = true
+                            "NOTIFICATION",
+                            ignoreCase = true
                         ) -> Icons.Default.NotificationsActive
+
+                        item.permission.contains(
+                            "SYSTEM_ALERT_WINDOW",
+                            ignoreCase = true
+                        ) -> Icons.Default.Lock
 
                         else -> Icons.Default.LibraryMusic
                     },
@@ -268,10 +288,12 @@ private fun PermissionCardItem(
                 )
             } else {
                 Button(
-                    onClick = onRequestPermission, colors = ButtonDefaults.buttonColors(
+                    onClick = onRequestPermission,
+                    colors = ButtonDefaults.buttonColors(
                         containerColor = permissionsNeonBlue,
                         contentColor = Color(primaryBackgroundHex)
-                    ), shape = RoundedCornerShape(10.dp)
+                    ),
+                    shape = RoundedCornerShape(10.dp)
                 ) {
                     Text(
                         text = stringResource(R.string.grant),
