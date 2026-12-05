@@ -7,17 +7,20 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.util.Log
+import androidx.media3.common.Player
 import androidx.media3.session.MediaSession
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.LockScreenActivity
 
 /**
- * Handles registering and unregistering broadcast receivers for screen off state
- * and Bluetooth A2DP connection events.
+ * Handles registering and unregistering broadcast receivers for screen off state,
+ * Bluetooth A2DP connection events, and dedicated Lock Screen Player activation.
  */
 class ServiceBroadcastReceivers(
     private val context: Context,
     private val getMediaSession: () -> MediaSession?,
     private val getScreenOffPlaybackEnabled: () -> Boolean,
     private val getAllowExternalDevicePlayback: () -> Boolean,
+    private val getLockScreenPlayerEnabled: () -> Boolean = { false }
 ) {
 
     private var screenOffReceiver: BroadcastReceiver? = null
@@ -27,11 +30,26 @@ class ServiceBroadcastReceivers(
         screenOffReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent?.action == Intent.ACTION_SCREEN_OFF) {
+                    val player = getMediaSession()?.player
+
                     if (!getScreenOffPlaybackEnabled()) {
-                        getMediaSession()?.player?.let { p ->
+                        player?.let { p ->
                             if (p.isPlaying) {
                                 p.pause()
                             }
+                        }
+                    }
+
+                    // Dedicated Lock Screen Player launch condition
+                    if (getLockScreenPlayerEnabled() && player != null && (player.isPlaying || player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_READY)) {
+                        val lockIntent = Intent(context ?: this@ServiceBroadcastReceivers.context, LockScreenActivity::class.java).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                        }
+                        try {
+                            (context ?: this@ServiceBroadcastReceivers.context).startActivity(lockIntent)
+                            Log.d("ServiceBroadcastReceivers", "Successfully launched LockScreenActivity on SCREEN_OFF broadcast.")
+                        } catch (e: Exception) {
+                            Log.e("ServiceBroadcastReceivers", "Failed to launch LockScreenActivity on SCREEN_OFF: ${e.message}", e)
                         }
                     }
                 }
