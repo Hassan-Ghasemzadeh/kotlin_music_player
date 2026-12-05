@@ -13,6 +13,10 @@ class UpdateControlsSettingsUseCase @Inject constructor(
         settingsRepository.updateLockscreenControls(enabled)
     }
 
+    suspend fun setLockScreenPlayerEnabled(enabled: Boolean) {
+        settingsRepository.updateLockScreenPlayerEnabled(enabled)
+    }
+
     suspend fun setScreenOffPlayback(enabled: Boolean) {
         settingsRepository.updateScreenOffPlayback(enabled)
     }
