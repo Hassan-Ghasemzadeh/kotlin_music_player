@@ -50,6 +50,7 @@ class MusicPlaybackService : MediaSessionService() {
     private var playerManager: PlayerManager? = null
 
     private var lockscreenControlsEnabled = true
+    private var lockScreenPlayerEnabled = false
     private var screenOffPlaybackEnabled = true
     private var headsetControlsEnabled = true
     private var allowExternalDevicePlayback = true
@@ -104,7 +105,8 @@ class MusicPlaybackService : MediaSessionService() {
             context = this,
             getMediaSession = { mediaSession },
             getScreenOffPlaybackEnabled = { screenOffPlaybackEnabled },
-            getAllowExternalDevicePlayback = { allowExternalDevicePlayback }
+            getAllowExternalDevicePlayback = { allowExternalDevicePlayback },
+            getLockScreenPlayerEnabled = { lockScreenPlayerEnabled }
         )
         broadcastReceiversHelper.registerReceivers()
 
@@ -122,6 +124,7 @@ class MusicPlaybackService : MediaSessionService() {
             settingsUseCase().collect { settings ->
                 isAlbumArtworkEnabled = settings.isAlbumArtworkEnabled
                 lockscreenControlsEnabled = settings.lockscreenControlsEnabled
+                lockScreenPlayerEnabled = settings.lockScreenPlayerEnabled
                 screenOffPlaybackEnabled = settings.screenOffPlaybackEnabled
                 headsetControlsEnabled = settings.headsetControlsEnabled
                 allowExternalDevicePlayback = settings.allowExternalDevicePlayback
