@@ -19,6 +19,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.usecase.UpdateControlsSetti
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.UpdateLanguageUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.UpdateLibrarySettingsUseCase
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.LockScreenPermissionHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -139,6 +140,14 @@ class SettingsViewModel @Inject constructor(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = true
+        )
+
+    val isLockScreenPlayerEnabled: StateFlow<Boolean> = appSettingsFlow
+        .map { it.lockScreenPlayerEnabled }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false
         )
 
     val isScreenOffPlaybackEnabled: StateFlow<Boolean> = appSettingsFlow
@@ -356,6 +365,40 @@ class SettingsViewModel @Inject constructor(
     fun onLockscreenControlsToggle(enabled: Boolean) {
         viewModelScope.launch {
             updateControlsSettingsUseCase.setLockscreenControls(enabled)
+        }
+    }
+
+    fun onLockScreenPlayerToggle(
+        enabled: Boolean,
+        context: Context,
+        onRequestNotificationPermission: () -> Unit = {},
+        onOpenOverlaySettings: () -> Unit = {}
+    ) {
+        if (!enabled) {
+            viewModelScope.launch {
+                updateControlsSettingsUseCase.setLockScreenPlayerEnabled(false)
+            }
+            return
+        }
+
+        val notificationGranted = LockScreenPermissionHelper.isNotificationPermissionGranted(context)
+        val overlayGranted = LockScreenPermissionHelper.isOverlayPermissionGranted(context)
+
+        if (!notificationGranted) {
+            android.widget.Toast.makeText(context, context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.lockscreen_permission_notification_required), android.widget.Toast.LENGTH_SHORT).show()
+            onRequestNotificationPermission()
+            return
+        }
+
+        if (!overlayGranted) {
+            android.widget.Toast.makeText(context, context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.lockscreen_permission_overlay_recommended), android.widget.Toast.LENGTH_SHORT).show()
+            onOpenOverlaySettings()
+            return
+        }
+
+        viewModelScope.launch {
+            updateControlsSettingsUseCase.setLockScreenPlayerEnabled(true)
+            android.widget.Toast.makeText(context, context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.lockscreen_player_enabled_toast), android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 
