@@ -51,6 +51,7 @@ fun SettingsRoute(
     val crossfadeDuration by viewModel.crossfadeDuration.collectAsStateWithLifecycle()
     val replayGainMode by viewModel.replayGainMode.collectAsStateWithLifecycle()
     val isLockscreenControlsEnabled by viewModel.isLockscreenControlsEnabled.collectAsStateWithLifecycle()
+    val isLockScreenPlayerEnabled by viewModel.isLockScreenPlayerEnabled.collectAsStateWithLifecycle()
     val isScreenOffPlaybackEnabled by viewModel.isScreenOffPlaybackEnabled.collectAsStateWithLifecycle()
     val isHeadsetControlsEnabled by viewModel.isHeadsetControlsEnabled.collectAsStateWithLifecycle()
     val isAllowExternalDevicePlaybackEnabled by viewModel.isAllowExternalDevicePlaybackEnabled.collectAsStateWithLifecycle()
@@ -66,6 +67,7 @@ fun SettingsRoute(
         crossfadeDuration = crossfadeDuration,
         replayGainMode = replayGainMode,
         isLockscreenControlsEnabled = isLockscreenControlsEnabled,
+        isLockScreenPlayerEnabled = isLockScreenPlayerEnabled,
         isScreenOffPlaybackEnabled = isScreenOffPlaybackEnabled,
         isHeadsetControlsEnabled = isHeadsetControlsEnabled,
         isAllowExternalDevicePlaybackEnabled = isAllowExternalDevicePlaybackEnabled,
@@ -104,6 +106,16 @@ fun SettingsRoute(
         onMinTrackDurationChange = viewModel::onMinTrackDurationChange,
         onRescanMediaClick = viewModel::onRescanMedia,
         onLockscreenControlsToggle = viewModel::onLockscreenControlsToggle,
+        onLockScreenPlayerToggle = { enabled, ctx ->
+            viewModel.onLockScreenPlayerToggle(
+                enabled = enabled,
+                context = ctx,
+                onRequestNotificationPermission = onNavigateToPermissions,
+                onOpenOverlaySettings = {
+                    com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.LockScreenPermissionHelper.openOverlayPermissionSettings(ctx)
+                }
+            )
+        },
         onScreenOffPlaybackToggle = viewModel::onScreenOffPlaybackToggle,
         onHeadsetControlsToggle = viewModel::onHeadsetControlsToggle,
         onAllowExternalDeviceToggle = viewModel::onAllowExternalDevicePlayback,
