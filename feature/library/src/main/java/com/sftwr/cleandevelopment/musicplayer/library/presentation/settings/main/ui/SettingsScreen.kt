@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockClock
 import androidx.compose.ui.platform.LocalContext
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.LockScreenPermissionHelper
 import com.sftwr.cleandevelopment.musicplayer.domain.ad.AdManager
 import com.sftwr.cleandevelopment.musicplayer.domain.model.EqualizerState
 import com.sftwr.cleandevelopment.musicplayer.domain.model.isBandCountUnlocked
@@ -145,6 +146,7 @@ fun SettingsScreen(
     crossfadeDuration: Int,
     replayGainMode: ReplayGainMode = uiState.settings.replayGainMode,
     isLockscreenControlsEnabled: Boolean = uiState.settings.lockscreenControlsEnabled,
+    isLockScreenPlayerEnabled: Boolean = uiState.settings.lockScreenPlayerEnabled,
     isScreenOffPlaybackEnabled: Boolean = uiState.settings.screenOffPlaybackEnabled,
     isHeadsetControlsEnabled: Boolean = uiState.settings.headsetControlsEnabled,
     isAllowExternalDevicePlaybackEnabled: Boolean = uiState.settings.allowExternalDevicePlayback,
@@ -183,6 +185,7 @@ fun SettingsScreen(
     onMinTrackDurationChange: (Int) -> Unit,
     onRescanMediaClick: () -> Unit,
     onLockscreenControlsToggle: (Boolean) -> Unit,
+    onLockScreenPlayerToggle: (Boolean, android.content.Context) -> Unit = { _, _ -> },
     onScreenOffPlaybackToggle: (Boolean) -> Unit,
     onHeadsetControlsToggle: (Boolean) -> Unit,
     onAllowExternalDeviceToggle: (Boolean) -> Unit,
@@ -695,6 +698,62 @@ fun SettingsScreen(
                             checked = isLockscreenControlsEnabled,
                             onCheckedChange = onLockscreenControlsToggle
                         )
+
+                        SettingsDivider()
+
+                        val context = LocalContext.current
+
+                        // Dedicated Lock Screen Player Toggle
+                        SettingSwitchItem(
+                            title = stringResource(R.string.lockscreen_player_enabled),
+                            subtitle = stringResource(R.string.lockscreen_player_enabled_desc),
+                            icon = Icons.Default.Lock,
+                            checked = isLockScreenPlayerEnabled,
+                            onCheckedChange = { enabled ->
+                                onLockScreenPlayerToggle(enabled, context)
+                            }
+                        )
+
+                        if (isLockScreenPlayerEnabled) {
+                            val context = LocalContext.current
+                            val isOverlayGranted = remember(isLockScreenPlayerEnabled) {
+                                LockScreenPermissionHelper.isOverlayPermissionGranted(context)
+                            }
+                            if (!isOverlayGranted) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f))
+                                        .padding(12.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.lockscreen_player_permission_overlay),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = stringResource(R.string.lockscreen_player_permission_overlay_desc),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        text = stringResource(R.string.grant_permission),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .clickable { LockScreenPermissionHelper.openOverlayPermissionSettings(context) }
+                                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                                    )
+                                }
+                            }
+                        }
 
                         SettingsDivider()
 
