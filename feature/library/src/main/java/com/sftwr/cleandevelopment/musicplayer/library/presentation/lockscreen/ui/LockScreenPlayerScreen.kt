@@ -1,12 +1,9 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -76,6 +73,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -90,6 +88,7 @@ import coil.request.ImageRequest
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
 import com.sftwr.cleandevelopment.musicplayer.home.R
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.formatTime
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.viewmodel.LockScreenViewModel
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.lyrics.ui.SynchronizedLyricView
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -149,8 +148,7 @@ fun LockScreenPlayerScreen(
     }
 
     Surface(
-        modifier = modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background
+        modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background
     ) {
         Box(
             modifier = Modifier
@@ -255,20 +253,18 @@ fun LockScreenPlayerScreen(
                             ) {
                                 if (artworkModel != null) {
                                     AsyncImage(
-                                        model = ImageRequest.Builder(context)
-                                            .data(artworkModel)
-                                            .crossfade(true)
-                                            .build(),
+                                        model = ImageRequest.Builder(context).data(artworkModel)
+                                            .crossfade(true).build(),
                                         contentDescription = currentSong?.title,
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.fillMaxSize()
                                     )
                                 } else {
-                                    Icon(
-                                        imageVector = Icons.Default.MusicNote,
+                                    Image(
+                                        painter = painterResource(id = R.drawable.ic_default_album_art),
                                         contentDescription = null,
-                                        tint = accentColor.copy(alpha = 0.8f),
-                                        modifier = Modifier.size(80.dp)
+                                        modifier = Modifier.matchParentSize(),
+                                        contentScale = ContentScale.Crop,
                                     )
                                 }
                             }
@@ -310,22 +306,17 @@ fun LockScreenPlayerScreen(
                     val safePosition =
                         activePosition.coerceIn(0L, songDuration.coerceAtLeast(0L)).toFloat()
                     Slider(
-                        value = safePosition,
-                        onValueChange = {
+                        value = safePosition, onValueChange = {
                             isDraggingSlider = true
                             dragPosition = it
-                        },
-                        onValueChangeFinished = {
+                        }, onValueChangeFinished = {
                             isDraggingSlider = false
                             viewModel.seekTo(dragPosition.toLong())
-                        },
-                        valueRange = 0f..safeDuration,
-                        colors = SliderDefaults.colors(
+                        }, valueRange = 0f..safeDuration, colors = SliderDefaults.colors(
                             thumbColor = accentColor,
                             activeTrackColor = accentColor,
                             inactiveTrackColor = Color.White.copy(alpha = 0.25f)
-                        ),
-                        modifier = Modifier.fillMaxWidth()
+                        ), modifier = Modifier.fillMaxWidth()
                     )
 
                     Row(
@@ -346,84 +337,82 @@ fun LockScreenPlayerScreen(
                 }
 
                 // Transport Controls Row
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Shuffle
-                    IconButton(onClick = { viewModel.toggleShuffle() }) {
-                        Icon(
-                            imageVector = Icons.Default.Shuffle,
-                            contentDescription = null,
-                            tint = if (isShuffleEnabled) accentColor else Color.White.copy(alpha = 0.5f)
-                        )
-                    }
-
-                    // Skip Previous
-                    IconButton(
-                        onClick = { viewModel.skipPrevious() },
-                        modifier = Modifier.size(48.dp)
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.SkipPrevious,
-                            contentDescription = stringResource(R.string.previous_track),
-                            tint = Color.White,
-                            modifier = Modifier.size(32.dp)
-                        )
-                    }
-
-                    // Play/Pause Large FAB
-                    Box(
-                        modifier = Modifier
-                            .size(72.dp)
-                            .clip(CircleShape)
-                            .background(accentColor)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            ) { viewModel.togglePlayPause() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            contentDescription = if (isPlaying) stringResource(R.string.pause) else stringResource(
-                                R.string.play
-                            ),
-                            tint = Color.Black,
-                            modifier = Modifier.size(40.dp)
-                        )
-                    }
-
-                    // Skip Next
-                    IconButton(
-                        onClick = { viewModel.skipNext() },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.SkipNext,
-                            contentDescription = stringResource(R.string.next),
-                            tint = Color.White,
-                            modifier = Modifier.size(32.dp)
-                        )
-                    }
-
-                    // Favorite Toggle
-                    IconButton(onClick = { viewModel.toggleFavorite() }) {
-                        Icon(
-                            imageVector = if (currentSong?.isFavorite == true) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                            contentDescription = stringResource(R.string.favorites),
-                            tint = if (currentSong?.isFavorite == true) MaterialTheme.colorScheme.error else Color.White.copy(
-                                alpha = 0.7f
+                        // Shuffle
+                        IconButton(onClick = { viewModel.toggleShuffle() }) {
+                            Icon(
+                                imageVector = Icons.Default.Shuffle,
+                                contentDescription = null,
+                                tint = if (isShuffleEnabled) accentColor else Color.White.copy(alpha = 0.5f)
                             )
-                        )
+                        }
+
+                        // Skip Previous
+                        IconButton(
+                            onClick = { viewModel.skipPrevious() }, modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.SkipPrevious,
+                                contentDescription = stringResource(R.string.previous_track),
+                                tint = Color.White,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
+
+                        // Play/Pause Large FAB
+                        Box(
+                            modifier = Modifier
+                                .size(72.dp)
+                                .clip(CircleShape)
+                                .background(accentColor)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null
+                                ) { viewModel.togglePlayPause() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                contentDescription = if (isPlaying) stringResource(R.string.pause) else stringResource(
+                                    R.string.play
+                                ),
+                                tint = Color.Black,
+                                modifier = Modifier.size(40.dp)
+                            )
+                        }
+
+                        // Skip Next
+                        IconButton(
+                            onClick = { viewModel.skipNext() }, modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.SkipNext,
+                                contentDescription = stringResource(R.string.next),
+                                tint = Color.White,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
+
+                        // Favorite Toggle
+                        IconButton(onClick = { viewModel.toggleFavorite() }) {
+                            Icon(
+                                imageVector = if (currentSong?.isFavorite == true) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                contentDescription = stringResource(R.string.favorites),
+                                tint = if (currentSong?.isFavorite == true) MaterialTheme.colorScheme.error else Color.White.copy(
+                                    alpha = 0.7f
+                                )
+                            )
+                        }
                     }
                 }
-
                 // Bottom Draggable "Slide to Unlock" Control Bar
                 SlideToUnlockBar(
-                    onUnlock = onUnlockClick,
-                    modifier = Modifier.padding(top = 8.dp)
+                    onUnlock = onUnlockClick, modifier = Modifier.padding(top = 8.dp)
                 )
             }
         }
@@ -434,8 +423,7 @@ fun LockScreenPlayerScreen(
                 onDismissRequest = { showQueueSheet = false },
                 sheetState = rememberModalBottomSheetState(),
                 containerColor = Color.Transparent,
-                dragHandle = { BottomSheetDefaults.DragHandle(color = Color.White.copy(alpha = 0.4f)) }
-            ) {
+                dragHandle = { BottomSheetDefaults.DragHandle(color = Color.White.copy(alpha = 0.4f)) }) {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Box(
                         modifier = Modifier
@@ -455,8 +443,7 @@ fun LockScreenPlayerScreen(
                                 Text(
                                     text = stringResource(R.string.playing_queue),
                                     style = MaterialTheme.typography.titleLarge.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White
+                                        fontWeight = FontWeight.Bold, color = Color.White
                                     )
                                 )
                                 Text(
@@ -501,10 +488,8 @@ fun LockScreenPlayerScreen(
                                                             alpha = 0.3f
                                                         ) else Color(
                                                             0x22FFFFFF
-                                                        ),
-                                                        shape = MaterialTheme.shapes.small
-                                                    ),
-                                                contentAlignment = Alignment.Center
+                                                        ), shape = MaterialTheme.shapes.small
+                                                    ), contentAlignment = Alignment.Center
                                             ) {
                                                 if (isCurrentSong && isPlaying) {
                                                     Icon(
@@ -548,8 +533,7 @@ fun LockScreenPlayerScreen(
                                             }
 
                                             IconButton(
-                                                onClick = { viewModel.removeFromQueue(index) }
-                                            ) {
+                                                onClick = { viewModel.removeFromQueue(index) }) {
                                                 Icon(
                                                     imageVector = Icons.Default.Close,
                                                     contentDescription = "Remove from Queue",
@@ -575,20 +559,17 @@ fun LockScreenPlayerScreen(
  */
 @Composable
 private fun LockScreenNoLyricView(
-    onCloseClick: () -> Unit,
-    modifier: Modifier = Modifier
+    onCloseClick: () -> Unit, modifier: Modifier = Modifier
 ) {
     val accentColor = LocalColorPalette.current.accent
 
     Surface(
-        modifier = modifier.fillMaxSize(),
-        color = Color.Black.copy(alpha = 0.85f)
+        modifier = modifier.fillMaxSize(), color = Color.Black.copy(alpha = 0.85f)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(20.dp),
-            contentAlignment = Alignment.Center
+                .padding(20.dp), contentAlignment = Alignment.Center
         ) {
             IconButton(
                 onClick = onCloseClick,
@@ -637,8 +618,7 @@ private fun LockScreenNoLyricView(
  */
 @Composable
 private fun SlideToUnlockBar(
-    onUnlock: () -> Unit,
-    modifier: Modifier = Modifier
+    onUnlock: () -> Unit, modifier: Modifier = Modifier
 ) {
     val accentColor = LocalColorPalette.current.accent
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -667,8 +647,7 @@ private fun SlideToUnlockBar(
             .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(50))
             .onGloballyPositioned { coordinates ->
                 widthPx = coordinates.size.width.toFloat()
-            },
-        contentAlignment = Alignment.CenterStart
+            }, contentAlignment = Alignment.CenterStart
     ) {
         // Center Prompt Text (fades out as handle is dragged)
         Text(
@@ -691,25 +670,20 @@ private fun SlideToUnlockBar(
                 .clip(CircleShape)
                 .background(accentColor)
                 .pointerInput(maxDragPx) {
-                    detectHorizontalDragGestures(
-                        onDragEnd = {
-                            if (offsetX >= maxDragPx * 0.65f) {
-                                onUnlock()
-                            } else {
-                                offsetX = 0f
-                            }
-                        },
-                        onDragCancel = {
+                    detectHorizontalDragGestures(onDragEnd = {
+                        if (offsetX >= maxDragPx * 0.65f) {
+                            onUnlock()
+                        } else {
                             offsetX = 0f
-                        },
-                        onHorizontalDrag = { change, dragAmount ->
-                            change.consume()
-                            val delta = if (isRtl) -dragAmount else dragAmount
-                            offsetX = (offsetX + delta).coerceIn(0f, maxDragPx)
                         }
-                    )
-                },
-            contentAlignment = Alignment.Center
+                    }, onDragCancel = {
+                        offsetX = 0f
+                    }, onHorizontalDrag = { change, dragAmount ->
+                        change.consume()
+                        val delta = if (isRtl) -dragAmount else dragAmount
+                        offsetX = (offsetX + delta).coerceIn(0f, maxDragPx)
+                    })
+                }, contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = if (isRtl) Icons.AutoMirrored.Filled.KeyboardArrowLeft else Icons.AutoMirrored.Filled.KeyboardArrowRight,

@@ -3,6 +3,7 @@ package com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen
 import android.content.Context
 import android.util.Log
 import androidx.annotation.OptIn
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.util.UnstableApi
@@ -93,20 +94,17 @@ class LockScreenViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = null
         )
-
     val artworkModel: StateFlow<Any?> = currentSong
         .map { song ->
             if (song == null) return@map null
             val uriStr = song.albumArtUri
             if (!uriStr.isNullOrEmpty()) {
-                uriStr
-            } else if (song.albumId > 0) {
-                "content://media/external/audio/albumart/${song.albumId}"
-            } else {
                 withContext(Dispatchers.IO) {
                     runCatching { song.uri.toUri().extractAlbumArt(context) }.getOrNull()
                         ?: runCatching { song.uri.extractAlbumArt() }.getOrNull()
                 }
+            } else {
+                null
             }
         }
         .stateIn(
@@ -155,10 +153,16 @@ class LockScreenViewModel @Inject constructor(
                 Triple(playing, song, enabled)
             }.collect { (playing, song, enabled) ->
                 if (!enabled) {
-                    Log.d(TAG, "LockScreenPlayer setting disabled by user. Emitting FinishActivity.")
+                    Log.d(
+                        TAG,
+                        "LockScreenPlayer setting disabled by user. Emitting FinishActivity."
+                    )
                     _uiEvent.emit(LockScreenUiEvent.FinishActivity)
                 } else if (song == null && !playing) {
-                    Log.d(TAG, "Playback stopped/ended and song is null after grace period. Emitting FinishActivity.")
+                    Log.d(
+                        TAG,
+                        "Playback stopped/ended and song is null after grace period. Emitting FinishActivity."
+                    )
                     _uiEvent.emit(LockScreenUiEvent.FinishActivity)
                 }
             }
