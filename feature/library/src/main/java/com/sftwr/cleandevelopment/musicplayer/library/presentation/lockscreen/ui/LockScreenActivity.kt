@@ -1,7 +1,6 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.ui
 
 import android.app.KeyguardManager
-import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -11,13 +10,20 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.ui.LockScreenPlayerScreen
+import com.sftwr.cleandevelopment.musicplayer.data.util.LocaleHelper
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
+import com.sftwr.cleandevelopment.musicplayer.domain.model.AppLanguage
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.viewmodel.LockScreenUiEvent
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.viewmodel.LockScreenViewModel
 import dagger.hilt.android.AndroidEntryPoint
@@ -52,9 +58,23 @@ class LockScreenActivity : ComponentActivity() {
         observeUiEvents()
 
         setContent {
+            val settings by viewModel.settings.collectAsStateWithLifecycle()
             val palette by viewModel.colorPalette.collectAsStateWithLifecycle()
-            androidx.compose.runtime.CompositionLocalProvider(
-                com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette provides palette
+
+            val currentLanguage = settings.language
+            val layoutDirection = when (currentLanguage) {
+                AppLanguage.PERSIAN -> LayoutDirection.Rtl
+                else -> LayoutDirection.Ltr
+            }
+            val context = LocalContext.current
+
+            LaunchedEffect(currentLanguage) {
+                LocaleHelper.applyLanguage(context, currentLanguage)
+            }
+
+            CompositionLocalProvider(
+                LocalLayoutDirection provides layoutDirection,
+                LocalColorPalette provides palette
             ) {
                 MaterialTheme {
                     LockScreenPlayerScreen(
@@ -104,7 +124,7 @@ class LockScreenActivity : ComponentActivity() {
 
     private fun dismissKeyguard() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+            val keyguardManager = getSystemService(KEYGUARD_SERVICE) as? KeyguardManager
             keyguardManager?.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
                 override fun onDismissSucceeded() {
                     Log.d(TAG, "Keyguard dismiss succeeded. Finishing activity.")
