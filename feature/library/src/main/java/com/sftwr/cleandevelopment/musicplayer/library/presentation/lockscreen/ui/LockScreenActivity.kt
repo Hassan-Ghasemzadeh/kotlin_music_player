@@ -45,9 +45,13 @@ class LockScreenActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Log.d(TAG, "onCreate called. Initializing LockScreenActivity flags and Compose UI.")
+        val timestamp = System.currentTimeMillis()
+        Log.d(
+            TAG,
+            "[$timestamp] onCreate called. Initializing LockScreenActivity flags and Compose UI. Intent action=${intent?.action}, flags=${intent?.flags}"
+        )
 
-        setupLockScreenFlags()
+        observeTurnScreenOnSetting()
 
         enableEdgeToEdge()
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -87,20 +91,61 @@ class LockScreenActivity : ComponentActivity() {
         }
     }
 
-    private fun setupLockScreenFlags() {
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val timestamp = System.currentTimeMillis()
+        val turnScreenOn = viewModel.isTurnScreenOnEnabled.value
+        Log.d(
+            TAG,
+            "[$timestamp] onNewIntent called. Intent action=${intent.action}, flags=${intent.flags}, turnScreenOnEnabled=$turnScreenOn. Re-applying lock screen flags."
+        )
+        updateLockScreenFlags(turnScreenOn)
+    }
+
+    private fun observeTurnScreenOnSetting() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.CREATED) {
+                viewModel.isTurnScreenOnEnabled.collect { turnScreenOn ->
+                    val timestamp = System.currentTimeMillis()
+                    Log.d(TAG, "[$timestamp] Observed isTurnScreenOnEnabled change: turnScreenOn = $turnScreenOn")
+                    updateLockScreenFlags(turnScreenOn)
+                }
+            }
+        }
+    }
+
+    private fun updateLockScreenFlags(turnScreenOn: Boolean) {
+        val timestamp = System.currentTimeMillis()
+        val callerStack = Log.getStackTraceString(Throwable())
+        Log.d(
+            TAG,
+            "[$timestamp] updateLockScreenFlags called: turnScreenOn = $turnScreenOn, SDK = ${Build.VERSION.SDK_INT}.\nCaller stack:\n$callerStack"
+        )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
-            setTurnScreenOn(true)
+            setTurnScreenOn(turnScreenOn)
+            Log.d(TAG, "[$timestamp] Applied API 27+ flags: setShowWhenLocked(true), setTurnScreenOn($turnScreenOn)")
         } else {
             @Suppress("DEPRECATION")
-            window.addFlags(
-                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                        WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
-                        WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD or
-                        WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
-            )
+            if (turnScreenOn) {
+                window.addFlags(
+                    WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                            WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                )
+                Log.d(TAG, "[$timestamp] Applied legacy window flags: FLAG_SHOW_WHEN_LOCKED and FLAG_TURN_SCREEN_ON set")
+            } else {
+                window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
+                window.clearFlags(WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+                Log.d(TAG, "[$timestamp] Applied legacy window flags: FLAG_SHOW_WHEN_LOCKED set, FLAG_TURN_SCREEN_ON cleared")
+            }
         }
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        @Suppress("DEPRECATION")
+        window.clearFlags(
+            WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
+                    WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
+        )
+        Log.d(TAG, "[$timestamp] Cleared FLAG_KEEP_SCREEN_ON and FLAG_DISMISS_KEYGUARD flags.")
     }
 
     private fun observeUiEvents() {
