@@ -91,6 +91,14 @@ class LockScreenViewModel @Inject constructor(
             initialValue = true
         )
 
+    val isTurnScreenOnEnabled: StateFlow<Boolean> = getSettingsUseCase()
+        .map { it.lockScreenTurnScreenOnEnabled }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false
+        )
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val currentLyric: StateFlow<Lyric?> = currentSong
         .flatMapLatest { song ->
