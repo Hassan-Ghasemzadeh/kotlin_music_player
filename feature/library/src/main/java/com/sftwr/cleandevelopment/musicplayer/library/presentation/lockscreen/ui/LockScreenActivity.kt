@@ -1,6 +1,10 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.ui
 
 import android.app.KeyguardManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -24,15 +28,19 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.sftwr.cleandevelopment.musicplayer.data.util.LocaleHelper
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
 import com.sftwr.cleandevelopment.musicplayer.domain.model.AppLanguage
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.helper.LockScreenStateHelper
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.viewmodel.LockScreenUiEvent
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.viewmodel.LockScreenViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 
 /**
- * Dedicated Lock Screen Player Activity designed to run securely over keyguard.
+ * Dedicated Lock Screen Player Activity designed to run securely ONLY over keyguard.
  * Uses [setShowWhenLocked] and [setTurnScreenOn] flags for Android 8.1+ (API 27+)
  * and fallback window parameters for legacy platforms.
+ *
+ * Verifies keyguard lock state on every lifecycle event and dismisses immediately
+ * if the device keyguard is unlocked or if the user is in an unlocked interactive session.
  */
 @AndroidEntryPoint
 class LockScreenActivity : ComponentActivity() {
@@ -42,14 +50,20 @@ class LockScreenActivity : ComponentActivity() {
     }
 
     private val viewModel: LockScreenViewModel by viewModels()
+    private var lockStateReceiver: BroadcastReceiver? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val timestamp = System.currentTimeMillis()
         Log.d(
             TAG,
-            "[$timestamp] onCreate called. Initializing LockScreenActivity flags and Compose UI. Intent action=${intent?.action}, flags=${intent?.flags}"
+            "[$timestamp] onCreate called. Initializing LockScreenActivity. Intent action=${intent?.action}, flags=${intent?.flags}"
         )
+
+        if (!verifyLockStateGuard("onCreate")) {
+            Log.d(TAG, "[$timestamp] onCreate lock state check failed. Aborting activity display.")
+            return
+        }
 
         observeTurnScreenOnSetting()
 
@@ -91,16 +105,132 @@ class LockScreenActivity : ComponentActivity() {
         }
     }
 
-    override fun onNewIntent(intent: android.content.Intent) {
+    override fun onStart() {
+        super.onStart()
+        val timestamp = System.currentTimeMillis()
+        Log.d(TAG, "[$timestamp] onStart called. Registering lock state broadcast receiver.")
+        registerLockStateReceiver()
+        verifyLockStateGuard("onStart")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val timestamp = System.currentTimeMillis()
+        Log.d(TAG, "[$timestamp] onResume called. Re-verifying keyguard lock state guard.")
+        verifyLockStateGuard("onResume")
+    }
+
+    override fun onStop() {
+        super.onStop()
+        val timestamp = System.currentTimeMillis()
+        Log.d(TAG, "[$timestamp] onStop called. Unregistering lock state broadcast receiver.")
+        unregisterLockStateReceiver()
+    }
+
+    override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         val timestamp = System.currentTimeMillis()
         val turnScreenOn = viewModel.isTurnScreenOnEnabled.value
         Log.d(
             TAG,
-            "[$timestamp] onNewIntent called. Intent action=${intent.action}, flags=${intent.flags}, turnScreenOnEnabled=$turnScreenOn. Re-applying lock screen flags."
+            "[$timestamp] onNewIntent called. Intent action=${intent.action}, flags=${intent.flags}, turnScreenOnEnabled=$turnScreenOn."
         )
+
+        if (!verifyLockStateGuard("onNewIntent")) {
+            Log.d(TAG, "[$timestamp] onNewIntent lock state check failed. Finishing activity.")
+            return
+        }
+
         updateLockScreenFlags(turnScreenOn)
+    }
+
+    /**
+     * Verifies whether the device is currently in a locked keyguard state and whether the Lock Screen Player feature is enabled.
+     * Logs diagnostic state details (`isKeyguardLocked`, `isInteractive`, `lockScreenEnabled`, `lifecycleState`).
+     * If keyguard is unlocked or disabled, finishes the activity immediately to prevent remaining over an unlocked session.
+     *
+     * @return `true` if display check passes, `false` otherwise.
+     */
+    private fun verifyLockStateGuard(lifecycleState: String): Boolean {
+        val lockScreenEnabled = viewModel.isLockScreenPlayerEnabled.value
+        val isKeyguardLocked = LockScreenStateHelper.isKeyguardLocked(this)
+        val isInteractive = LockScreenStateHelper.isInteractive(this)
+        val timestamp = System.currentTimeMillis()
+
+        Log.d(
+            TAG,
+            "[$timestamp] verifyLockStateGuard check at '$lifecycleState': " +
+                    "isKeyguardLocked=$isKeyguardLocked, isInteractive=$isInteractive, " +
+                    "lockScreenEnabled=$lockScreenEnabled"
+        )
+
+        val canDisplay = LockScreenStateHelper.shouldDisplayLockScreenPlayer(this, lockScreenEnabled, lifecycleState)
+
+        if (!canDisplay) {
+            Log.d(
+                TAG,
+                "[$timestamp] Lock state guard check failed at '$lifecycleState'. " +
+                        "Finishing LockScreenActivity immediately."
+            )
+            finish()
+            return false
+        }
+        return true
+    }
+
+    private fun registerLockStateReceiver() {
+        if (lockStateReceiver != null) return
+
+        lockStateReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                val action = intent?.action ?: return
+                val timestamp = System.currentTimeMillis()
+                val isKeyguardLocked = LockScreenStateHelper.isKeyguardLocked(this@LockScreenActivity)
+                val isInteractive = LockScreenStateHelper.isInteractive(this@LockScreenActivity)
+                val lockScreenEnabled = viewModel.isLockScreenPlayerEnabled.value
+
+                Log.d(
+                    TAG,
+                    "[$timestamp] LockScreenActivity broadcast receiver onReceive action='$action': " +
+                            "isKeyguardLocked=$isKeyguardLocked, isInteractive=$isInteractive, " +
+                            "lockScreenEnabled=$lockScreenEnabled"
+                )
+
+                if (action == Intent.ACTION_USER_PRESENT) {
+                    Log.d(
+                        TAG,
+                        "[$timestamp] Keyguard unlocked (ACTION_USER_PRESENT). " +
+                                "Finishing LockScreenActivity immediately to reveal unlocked session."
+                    )
+                    finish()
+                } else {
+                    verifyLockStateGuard("receiver:$action")
+                }
+            }
+        }
+
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_USER_PRESENT)
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction("android.intent.action.KEYGUARD_CHANGED")
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(lockStateReceiver, filter, RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(lockStateReceiver, filter)
+        }
+    }
+
+    private fun unregisterLockStateReceiver() {
+        lockStateReceiver?.let {
+            try {
+                unregisterReceiver(it)
+            } catch (_: Exception) {}
+            lockStateReceiver = null
+        }
     }
 
     private fun observeTurnScreenOnSetting() {
