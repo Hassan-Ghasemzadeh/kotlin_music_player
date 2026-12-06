@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -219,8 +220,16 @@ fun SlantedNavigationDrawerContent(
             }
 
             // Footer version
+            val context = LocalContext.current
+            val versionName = remember(context) {
+                try {
+                    context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "3.2.0"
+                } catch (_: Exception) {
+                    "3.2.0"
+                }
+            }
             Text(
-                text = stringResource(R.string.version, "3.1.1"),
+                text = stringResource(R.string.version, versionName),
                 color = Color.White.copy(alpha = 0.5f),
                 fontSize = 11.sp,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -233,6 +242,14 @@ fun SlantedNavigationDrawerContent(
 fun SettingsDialog(
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
+    val versionName = remember(context) {
+        try {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "3.2.0"
+        } catch (_: Exception) {
+            "3.2.0"
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Color(0xFF1B1238),
@@ -250,7 +267,7 @@ fun SettingsDialog(
                 Text("Audio Engine: Native AudioFX & ExoPlayer", color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp)
                 Text("Theme: Dark Glassmorphic (Neon Blue #91D8FB)", color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp)
                 Text("Storage: Local MediaStore & Room Database", color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp)
-                Text(stringResource(R.string.version, "3.0.7"), color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp)
+                Text(stringResource(R.string.version, versionName), color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp)
             }
         },
         confirmButton = {
