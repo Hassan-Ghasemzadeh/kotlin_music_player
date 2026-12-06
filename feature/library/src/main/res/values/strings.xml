@@ -118,6 +118,8 @@
     <string name="lockscreen_player_title">Lock Screen Player</string>
     <string name="lockscreen_player_enabled">Dedicated Lock Screen Player</string>
     <string name="lockscreen_player_enabled_desc">Show full-screen custom media player UI on lock screen when playing music</string>
+    <string name="lockscreen_turn_screen_on">Turn screen on</string>
+    <string name="lockscreen_turn_screen_on_desc">Automatically wake display when lock screen player appears</string>
     <string name="lockscreen_player_permission_overlay">System Overlay Permission (Recommended)</string>
     <string name="lockscreen_player_permission_overlay_desc">Allow drawing over other apps to launch lock screen player reliably on custom Android ROMs</string>
     <string name="lockscreen_unlock_device">Unlock Device</string>
