@@ -9,7 +9,7 @@ import android.os.Build
 import android.util.Log
 import androidx.media3.common.Player
 import androidx.media3.session.MediaSession
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.LockScreenActivity
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.ui.LockScreenActivity
 
 /**
  * Handles registering and unregistering broadcast receivers for screen off state,
