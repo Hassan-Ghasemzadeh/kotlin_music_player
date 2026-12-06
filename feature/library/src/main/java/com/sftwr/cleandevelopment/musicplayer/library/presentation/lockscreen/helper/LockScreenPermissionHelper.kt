@@ -1,4 +1,4 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.helper
 
 import android.Manifest
 import android.content.Context
