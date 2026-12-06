@@ -1,5 +1,5 @@
 <resources>
-    <string name="drawer_title">ChamakTune</string>
+    <string name="drawer_title">AraTune</string>
     <string name="drawer_subtitle">Mükemmel Müzik Deneyimi</string>
     <string name="equalizer">Ekolayzer</string>
     <string name="drive_mode">Sürüş Modu</string>
