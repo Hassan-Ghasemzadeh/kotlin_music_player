@@ -1,11 +1,11 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.viewmodel
 
 /**
- * UI events dispatched by [com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.viewmodel.LockScreenViewModel] to [LockScreenActivity].
+ * UI events dispatched by [LockScreenViewModel] to [com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.ui.LockScreenActivity].
  */
 sealed interface LockScreenUiEvent {
     /**
-     * Finishes [LockScreenActivity] cleanly.
+     * Finishes [com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.ui.LockScreenActivity] cleanly.
      */
     data object FinishActivity : LockScreenUiEvent
 
