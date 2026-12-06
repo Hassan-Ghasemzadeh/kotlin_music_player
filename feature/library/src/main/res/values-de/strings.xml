@@ -118,6 +118,8 @@
     <string name="lockscreen_player_title">Sperrbildschirm-Player</string>
     <string name="lockscreen_player_enabled">Eigener Sperrbildschirm-Player</string>
     <string name="lockscreen_player_enabled_desc">Vollbild-Player-UI auf dem Sperrbildschirm bei der Musikwiedergabe anzeigen</string>
+    <string name="lockscreen_turn_screen_on">Bildschirm einschalten</string>
+    <string name="lockscreen_turn_screen_on_desc">Display automatisch einschalten, wenn der Sperrbildschirm-Player angezeigt wird</string>
     <string name="lockscreen_player_permission_overlay">Overlay-Berechtigung (Empfohlen)</string>
     <string name="lockscreen_player_permission_overlay_desc">Einblenden über anderen Apps erlauben für zuverlässigen Start auf allen Android-Systemen</string>
     <string name="lockscreen_unlock_device">Gerät entsperren</string>
