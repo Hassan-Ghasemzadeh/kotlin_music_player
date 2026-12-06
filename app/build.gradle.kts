@@ -27,7 +27,7 @@ android {
         applicationId = "com.sftwr.cleandevelopment.musicplayer.music_player"
         minSdk = 24
         targetSdk = 37
-        versionCode = 44
+        versionCode = 43
         versionName = "3.2.0"
         addManifestPlaceholders(
             mapOf("TapsellMediationAppKey" to "bkmtlebgltcebmnpnlcoqrcraorfjjdjffqefsmrtebidmqakgicbddqojdalabtmeegmr")
