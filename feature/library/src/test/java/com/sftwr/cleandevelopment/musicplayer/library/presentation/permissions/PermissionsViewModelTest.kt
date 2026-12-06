@@ -136,6 +136,9 @@ private class FakeSettingsRepositoryForPermissions : SettingsRepository {
     override suspend fun updateLockScreenPlayerEnabled(enabled: Boolean) {
         settingsFlow.value = settingsFlow.value.copy(lockScreenPlayerEnabled = enabled)
     }
+    override suspend fun updateLockScreenTurnScreenOn(enabled: Boolean) {
+        settingsFlow.value = settingsFlow.value.copy(lockScreenTurnScreenOnEnabled = enabled)
+    }
     override suspend fun updateScreenOffPlayback(enabled: Boolean) {}
     override suspend fun updateHeadsetControls(enabled: Boolean) {}
     override suspend fun updateAllowExternalDevicePlayback(enabled: Boolean) {}
