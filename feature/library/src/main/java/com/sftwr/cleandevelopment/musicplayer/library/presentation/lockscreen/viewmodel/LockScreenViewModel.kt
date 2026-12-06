@@ -1,12 +1,13 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.viewmodel
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.util.Log
 import androidx.annotation.OptIn
-import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.util.UnstableApi
+import com.sftwr.cleandevelopment.musicplayer.domain.model.AppSettings
 import com.sftwr.cleandevelopment.musicplayer.domain.model.ColorPalette
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetLyricForSongUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetSettingsUseCase
@@ -67,6 +68,13 @@ class LockScreenViewModel @Inject constructor(
 
     val exoPlayer = playerManager.exoPlayer
 
+    val settings: StateFlow<AppSettings> = getSettingsUseCase()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = AppSettings()
+        )
+
     val colorPalette: StateFlow<ColorPalette> = getSettingsUseCase()
         .map { it.colorPalette }
         .stateIn(
@@ -94,14 +102,16 @@ class LockScreenViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = null
         )
-    val artworkModel: StateFlow<Any?> = currentSong
+    val artworkModel: StateFlow<Bitmap?> = currentSong
         .map { song ->
             if (song == null) return@map null
-            val uriStr = song.albumArtUri
-            if (!uriStr.isNullOrEmpty()) {
+            val songUriStr = song.uri
+            if (songUriStr.isNotBlank()) {
                 withContext(Dispatchers.IO) {
-                    runCatching { song.uri.toUri().extractAlbumArt(context) }.getOrNull()
-                        ?: runCatching { song.uri.extractAlbumArt() }.getOrNull()
+                    runCatching { songUriStr.toUri().extractAlbumArt(context) }.getOrNull()
+                        ?: song.albumArtUri?.let { artUri ->
+                            runCatching { artUri.toUri().extractAlbumArt(context) }.getOrNull()
+                        }
                 }
             } else {
                 null
