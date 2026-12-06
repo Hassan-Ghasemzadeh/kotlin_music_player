@@ -60,6 +60,8 @@ class SettingsRepositoryImpl @Inject constructor(
         val LOCKSCREEN_CONTROLS = booleanPreferencesKey("lockscreen_controls")
         val LOCKSCREEN_CONTROLS_ENABLED = booleanPreferencesKey("lockscreen_controls_enabled")
         val LOCK_SCREEN_PLAYER_ENABLED = booleanPreferencesKey("lock_screen_player_enabled")
+        val LOCK_SCREEN_TURN_SCREEN_ON_ENABLED = booleanPreferencesKey("lock_screen_turn_screen_on_enabled")
+        val LOCK_SCREEN_TURN_SCREEN_ON = booleanPreferencesKey("lock_screen_turn_screen_on")
         val SCREEN_OFF_PLAYBACK = booleanPreferencesKey("screen_off_playback")
         val SCREEN_OFF_PLAYBACK_ENABLED = booleanPreferencesKey("screen_off_playback_enabled")
         val HEADSET_CONTROLS = booleanPreferencesKey("headset_controls")
@@ -139,6 +141,9 @@ class SettingsRepositoryImpl @Inject constructor(
                 minTrackDurationSeconds = preferences[PreferencesKeys.MIN_TRACK_DURATION] ?: 30,
                 lockscreenControlsEnabled = lockscreenEnabled,
                 lockScreenPlayerEnabled = preferences[PreferencesKeys.LOCK_SCREEN_PLAYER_ENABLED] ?: false,
+                lockScreenTurnScreenOnEnabled = preferences[PreferencesKeys.LOCK_SCREEN_TURN_SCREEN_ON_ENABLED]
+                    ?: preferences[PreferencesKeys.LOCK_SCREEN_TURN_SCREEN_ON]
+                    ?: false,
                 screenOffPlaybackEnabled = screenOffEnabled,
                 headsetControlsEnabled = headsetEnabled,
                 allowExternalDevicePlayback = externalDeviceEnabled,
@@ -264,6 +269,13 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun updateLockScreenPlayerEnabled(enabled: Boolean) {
         context.appSettingsDataStore.edit { preferences ->
             preferences[PreferencesKeys.LOCK_SCREEN_PLAYER_ENABLED] = enabled
+        }
+    }
+
+    override suspend fun updateLockScreenTurnScreenOn(enabled: Boolean) {
+        context.appSettingsDataStore.edit { preferences ->
+            preferences[PreferencesKeys.LOCK_SCREEN_TURN_SCREEN_ON_ENABLED] = enabled
+            preferences[PreferencesKeys.LOCK_SCREEN_TURN_SCREEN_ON] = enabled
         }
     }
 
