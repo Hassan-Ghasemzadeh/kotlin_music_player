@@ -20,7 +20,8 @@ class ServiceBroadcastReceivers(
     private val getMediaSession: () -> MediaSession?,
     private val getScreenOffPlaybackEnabled: () -> Boolean,
     private val getAllowExternalDevicePlayback: () -> Boolean,
-    private val getLockScreenPlayerEnabled: () -> Boolean = { false }
+    private val getLockScreenPlayerEnabled: () -> Boolean = { false },
+    private val getLockScreenTurnScreenOnEnabled: () -> Boolean = { false }
 ) {
 
     private var screenOffReceiver: BroadcastReceiver? = null
@@ -30,26 +31,41 @@ class ServiceBroadcastReceivers(
         screenOffReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent?.action == Intent.ACTION_SCREEN_OFF) {
+                    val timestamp = System.currentTimeMillis()
                     val player = getMediaSession()?.player
+                    val isLockScreenEnabled = getLockScreenPlayerEnabled()
+                    val isTurnScreenOnEnabled = getLockScreenTurnScreenOnEnabled()
+                    val isPlaying = player?.isPlaying ?: false
+                    val playbackState = player?.playbackState
+
+                    Log.d(
+                        "ServiceBroadcastReceivers",
+                        "[$timestamp] ACTION_SCREEN_OFF broadcast received. lockScreenPlayerEnabled=$isLockScreenEnabled, turnScreenOnEnabled=$isTurnScreenOnEnabled, isPlaying=$isPlaying, playbackState=$playbackState"
+                    )
 
                     if (!getScreenOffPlaybackEnabled()) {
                         player?.let { p ->
                             if (p.isPlaying) {
+                                Log.d("ServiceBroadcastReceivers", "[$timestamp] Screen off playback disabled. Pausing player.")
                                 p.pause()
                             }
                         }
                     }
 
                     // Dedicated Lock Screen Player launch condition
-                    if (getLockScreenPlayerEnabled() && player != null && (player.isPlaying || player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_READY)) {
+                    if (isLockScreenEnabled && player != null && (player.isPlaying || player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_READY)) {
                         val lockIntent = Intent(context ?: this@ServiceBroadcastReceivers.context, LockScreenActivity::class.java).apply {
                             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                         }
                         try {
+                            Log.d(
+                                "ServiceBroadcastReceivers",
+                                "[$timestamp] Launching LockScreenActivity on SCREEN_OFF. lockScreenPlayerEnabled=$isLockScreenEnabled, turnScreenOnEnabled=$isTurnScreenOnEnabled."
+                            )
                             (context ?: this@ServiceBroadcastReceivers.context).startActivity(lockIntent)
-                            Log.d("ServiceBroadcastReceivers", "Successfully launched LockScreenActivity on SCREEN_OFF broadcast.")
+                            Log.d("ServiceBroadcastReceivers", "[$timestamp] Successfully called startActivity for LockScreenActivity.")
                         } catch (e: Exception) {
-                            Log.e("ServiceBroadcastReceivers", "Failed to launch LockScreenActivity on SCREEN_OFF: ${e.message}", e)
+                            Log.e("ServiceBroadcastReceivers", "[$timestamp] Failed to launch LockScreenActivity on SCREEN_OFF: ${e.message}", e)
                         }
                     }
                 }
