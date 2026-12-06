@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.helper.LockScreenPermissionHelper
 
 /**
  * Stateful route wrapper for the Settings screen collecting ViewModel state.
@@ -112,7 +113,7 @@ fun SettingsRoute(
                 context = ctx,
                 onRequestNotificationPermission = onNavigateToPermissions,
                 onOpenOverlaySettings = {
-                    com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.LockScreenPermissionHelper.openOverlayPermissionSettings(ctx)
+                    LockScreenPermissionHelper.openOverlayPermissionSettings(ctx)
                 }
             )
         },
