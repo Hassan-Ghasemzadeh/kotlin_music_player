@@ -1,5 +1,5 @@
 <resources>
-    <string name="drawer_title">ChamakTune</string>
+    <string name="drawer_title">AraTune</string>
     <string name="drawer_subtitle">Das ultimative Erlebnis</string>
     <string name="equalizer">Equalizer</string>
     <string name="drive_mode">Fahrmodus</string>
