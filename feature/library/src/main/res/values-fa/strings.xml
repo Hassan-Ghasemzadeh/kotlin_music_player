@@ -1,6 +1,6 @@
 <resources>
     <!-- App & General -->
-    <string name="app_name">Navira</string>
+    <string name="app_name">ChamakTune</string>
     <string name="media_notification_channel_name">کنترل‌های پخش موسیقی</string>
     <string name="back">بازگشت</string>
     <string name="save">ذخیره</string>
@@ -14,7 +14,7 @@
     <string name="version">نسخه %1$s</string>
 
     <!-- Navigation Drawer -->
-    <string name="drawer_title">Navira</string>
+    <string name="drawer_title">ChamakTune</string>
     <string name="drawer_subtitle">تجربه بی‌نظیر موسیقی</string>
     <string name="equalizer">اکولایزر</string>
     <string name="drive_mode">حالت رانندگی</string>
@@ -165,7 +165,7 @@
     <string name="developed_by">توسعه‌داده‌شده توسط %1$s</string>
 
     <!-- Rate Us Bottom Sheet -->
-    <string name="rate_us_desc">اگر از Navira لذت می‌برید، لطفا با امتیاز دادن در مارکت به ما انرژی بدهید!</string>
+    <string name="rate_us_desc">اگر از ChamakTune لذت می‌برید، لطفا با امتیاز دادن در مارکت به ما انرژی بدهید!</string>
     <string name="tap_to_rate">برای ثبت امتیاز در %1$s کلیک کنید</string>
 
     <!-- Scan Media Dialog -->
