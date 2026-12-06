@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">ChamakTune</string>
+    <string name="app_name">AraTune</string>
     <string name="media_notification_channel_name">Müzik Oynatma Kontrolleri</string>
 
     <!-- App Shortcuts -->
