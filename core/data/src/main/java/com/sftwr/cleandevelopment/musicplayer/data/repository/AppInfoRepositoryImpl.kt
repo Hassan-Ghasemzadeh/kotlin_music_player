@@ -15,7 +15,7 @@ class AppInfoRepositoryImpl @Inject constructor(
 ) : AppInfoRepository {
 
     override suspend fun getAppInfo(): AppInfo = withContext(Dispatchers.IO) {
-        var version = "v3.1.1"
+        var version = "v3.2.0"
         try {
             val pInfo = context.packageManager.getPackageInfo(context.packageName, 0)
             val pkgVersion = pInfo.versionName
@@ -25,8 +25,15 @@ class AppInfoRepositoryImpl @Inject constructor(
         } catch (_: Exception) {
         }
 
+        val appName = try {
+            val stringId = context.applicationInfo.labelRes
+            if (stringId != 0) context.getString(stringId) else "Soulora"
+        } catch (_: Exception) {
+            "Soulora"
+        }
+
         AppInfo(
-            appName = "Music Player",
+            appName = appName,
             versionName = version,
             developerName = "CodeAraStudio",
             githubUrl = "https://github.com/Hassan-Ghasemzadeh"
