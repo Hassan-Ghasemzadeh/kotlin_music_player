@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.Headset
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockClock
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.ui.platform.LocalContext
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.helper.LockScreenPermissionHelper
 import com.sftwr.cleandevelopment.musicplayer.domain.ad.AdManager
@@ -138,6 +139,7 @@ fun SettingsScreen(
     replayGainMode: ReplayGainMode = uiState.settings.replayGainMode,
     isLockscreenControlsEnabled: Boolean = uiState.settings.lockscreenControlsEnabled,
     isLockScreenPlayerEnabled: Boolean = uiState.settings.lockScreenPlayerEnabled,
+    isLockScreenTurnScreenOnEnabled: Boolean = uiState.settings.lockScreenTurnScreenOnEnabled,
     isScreenOffPlaybackEnabled: Boolean = uiState.settings.screenOffPlaybackEnabled,
     isHeadsetControlsEnabled: Boolean = uiState.settings.headsetControlsEnabled,
     isAllowExternalDevicePlaybackEnabled: Boolean = uiState.settings.allowExternalDevicePlayback,
@@ -177,6 +179,7 @@ fun SettingsScreen(
     onRescanMediaClick: () -> Unit,
     onLockscreenControlsToggle: (Boolean) -> Unit,
     onLockScreenPlayerToggle: (Boolean, android.content.Context) -> Unit = { _, _ -> },
+    onLockScreenTurnScreenOnToggle: (Boolean) -> Unit = {},
     onScreenOffPlaybackToggle: (Boolean) -> Unit,
     onHeadsetControlsToggle: (Boolean) -> Unit,
     onAllowExternalDeviceToggle: (Boolean) -> Unit,
@@ -706,7 +709,17 @@ fun SettingsScreen(
                         )
 
                         if (isLockScreenPlayerEnabled) {
-                            val context = LocalContext.current
+                            SettingsDivider()
+
+                            // Turn Screen On Toggle
+                            SettingSwitchItem(
+                                title = stringResource(R.string.lockscreen_turn_screen_on),
+                                subtitle = stringResource(R.string.lockscreen_turn_screen_on_desc),
+                                icon = Icons.Default.WbSunny,
+                                checked = isLockScreenTurnScreenOnEnabled,
+                                onCheckedChange = onLockScreenTurnScreenOnToggle
+                            )
+
                             val isOverlayGranted = remember(isLockScreenPlayerEnabled) {
                                 LockScreenPermissionHelper.isOverlayPermissionGranted(context)
                             }
