@@ -1,6 +1,6 @@
 <resources>
     <!-- App & General -->
-    <string name="app_name">Music Player</string>
+    <string name="app_name">Soulora</string>
     <string name="media_notification_channel_name">Music Playback Controls</string>
     <string name="back">Back</string>
     <string name="save">Save</string>
@@ -14,7 +14,7 @@
     <string name="version">Version %1$s</string>
 
     <!-- Navigation Drawer -->
-    <string name="drawer_title">Music Player</string>
+    <string name="drawer_title">Soulora</string>
     <string name="drawer_subtitle">Ultimate Experience</string>
     <string name="equalizer">Equalizer</string>
     <string name="drive_mode">Drive Mode</string>
@@ -165,7 +165,7 @@
     <string name="developed_by">Developed by %1$s</string>
 
     <!-- Rate Us Bottom Sheet -->
-    <string name="rate_us_desc">If you enjoy using Music Player, please take a moment to rate us on your favorite store. Your support means the world to us!</string>
+    <string name="rate_us_desc">If you enjoy using Soulora, please take a moment to rate us on your favorite store. Your support means the world to us!</string>
     <string name="tap_to_rate">Tap to rate on %1$s</string>
 
     <!-- Scan Media Dialog -->
