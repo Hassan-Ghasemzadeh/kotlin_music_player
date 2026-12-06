@@ -118,6 +118,8 @@
     <string name="lockscreen_player_title">Kilit Ekranı Oynatıcısı</string>
     <string name="lockscreen_player_enabled">Özel Kilit Ekranı Oynatıcısı</string>
     <string name="lockscreen_player_enabled_desc">Müzik çalarken kilit ekranında tam ekran oynatıcı arayüzünü gösterin</string>
+    <string name="lockscreen_turn_screen_on">Ekranı aç</string>
+    <string name="lockscreen_turn_screen_on_desc">Kilit ekranı oynatıcısı göründüğünde ekranı otomatik olarak uyandırın</string>
     <string name="lockscreen_player_permission_overlay">Diğer Uygulamaların Üzerinde Gösterim İzni (Önerilen)</string>
     <string name="lockscreen_player_permission_overlay_desc">Kilit ekranı oynatıcısının güvenilir şekilde başlatılması için izin verin</string>
     <string name="lockscreen_unlock_device">Cihaz Kilidini Aç</string>
