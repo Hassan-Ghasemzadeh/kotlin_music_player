@@ -19,7 +19,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.usecase.UpdateControlsSetti
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.UpdateLanguageUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.UpdateLibrarySettingsUseCase
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.LockScreenPermissionHelper
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.helper.LockScreenPermissionHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
