@@ -27,9 +27,9 @@ class AppInfoRepositoryImpl @Inject constructor(
 
         val appName = try {
             val stringId = context.applicationInfo.labelRes
-            if (stringId != 0) context.getString(stringId) else "ChamakTune"
+            if (stringId != 0) context.getString(stringId) else "AraTune"
         } catch (_: Exception) {
-            "ChamakTune"
+            "AraTune"
         }
 
         AppInfo(
