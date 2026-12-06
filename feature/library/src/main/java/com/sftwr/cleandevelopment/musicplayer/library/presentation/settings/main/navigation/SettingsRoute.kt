@@ -53,6 +53,7 @@ fun SettingsRoute(
     val replayGainMode by viewModel.replayGainMode.collectAsStateWithLifecycle()
     val isLockscreenControlsEnabled by viewModel.isLockscreenControlsEnabled.collectAsStateWithLifecycle()
     val isLockScreenPlayerEnabled by viewModel.isLockScreenPlayerEnabled.collectAsStateWithLifecycle()
+    val isLockScreenTurnScreenOnEnabled by viewModel.isLockScreenTurnScreenOnEnabled.collectAsStateWithLifecycle()
     val isScreenOffPlaybackEnabled by viewModel.isScreenOffPlaybackEnabled.collectAsStateWithLifecycle()
     val isHeadsetControlsEnabled by viewModel.isHeadsetControlsEnabled.collectAsStateWithLifecycle()
     val isAllowExternalDevicePlaybackEnabled by viewModel.isAllowExternalDevicePlaybackEnabled.collectAsStateWithLifecycle()
@@ -69,6 +70,7 @@ fun SettingsRoute(
         replayGainMode = replayGainMode,
         isLockscreenControlsEnabled = isLockscreenControlsEnabled,
         isLockScreenPlayerEnabled = isLockScreenPlayerEnabled,
+        isLockScreenTurnScreenOnEnabled = isLockScreenTurnScreenOnEnabled,
         isScreenOffPlaybackEnabled = isScreenOffPlaybackEnabled,
         isHeadsetControlsEnabled = isHeadsetControlsEnabled,
         isAllowExternalDevicePlaybackEnabled = isAllowExternalDevicePlaybackEnabled,
@@ -117,6 +119,7 @@ fun SettingsRoute(
                 }
             )
         },
+        onLockScreenTurnScreenOnToggle = viewModel::onLockScreenTurnScreenOnToggle,
         onScreenOffPlaybackToggle = viewModel::onScreenOffPlaybackToggle,
         onHeadsetControlsToggle = viewModel::onHeadsetControlsToggle,
         onAllowExternalDeviceToggle = viewModel::onAllowExternalDevicePlayback,
