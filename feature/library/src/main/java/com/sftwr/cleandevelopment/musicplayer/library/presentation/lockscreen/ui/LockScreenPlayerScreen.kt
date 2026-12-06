@@ -1,5 +1,6 @@
-package com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen
+package com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.ui
 
+import android.util.Log
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -36,7 +37,6 @@ import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shuffle
@@ -86,13 +86,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
+import com.sftwr.cleandevelopment.musicplayer.designsystem.icon.CaptionSearch
 import com.sftwr.cleandevelopment.musicplayer.home.R
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.formatTime
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.viewmodel.LockScreenViewModel
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.lyrics.ui.SynchronizedLyricView
+import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -136,14 +139,17 @@ fun LockScreenPlayerScreen(
     var currentTimeString by remember { mutableStateOf("") }
     var currentDateString by remember { mutableStateOf("") }
 
-    LaunchedEffect(Unit) {
-        val timeFormat = SimpleDateFormat("hh:mm", Locale.getDefault())
-        val dateFormat = SimpleDateFormat("EEEE, dd MMMM", Locale.getDefault())
+    val layoutDirection = LocalLayoutDirection.current
+
+    LaunchedEffect(layoutDirection) {
+        val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
+        val timeFormat = SimpleDateFormat("hh:mm", locale)
+        val dateFormat = SimpleDateFormat("EEEE, dd MMMM", locale)
         while (true) {
             val now = Date()
             currentTimeString = timeFormat.format(now)
             currentDateString = dateFormat.format(now)
-            kotlinx.coroutines.delay(1000L.milliseconds)
+            delay(1000L.milliseconds)
         }
     }
 
@@ -253,8 +259,10 @@ fun LockScreenPlayerScreen(
                             ) {
                                 if (artworkModel != null) {
                                     AsyncImage(
-                                        model = ImageRequest.Builder(context).data(artworkModel)
-                                            .crossfade(true).build(),
+                                        model = ImageRequest.Builder(context)
+                                            .data(artworkModel)
+                                            .crossfade(true)
+                                            .build(),
                                         contentDescription = currentSong?.title,
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.fillMaxSize()
@@ -424,123 +432,121 @@ fun LockScreenPlayerScreen(
                 sheetState = rememberModalBottomSheetState(),
                 containerColor = Color.Transparent,
                 dragHandle = { BottomSheetDefaults.DragHandle(color = Color.White.copy(alpha = 0.4f)) }) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .fillMaxHeight(0.7f)
-                            .background(brush = gradientBrush)
-                            .padding(16.dp)
-                    ) {
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(bottom = 12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.playing_queue),
-                                    style = MaterialTheme.typography.titleLarge.copy(
-                                        fontWeight = FontWeight.Bold, color = Color.White
-                                    )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight(0.7f)
+                        .background(brush = gradientBrush)
+                        .padding(16.dp)
+                ) {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.playing_queue),
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontWeight = FontWeight.Bold, color = Color.White
                                 )
-                                Text(
-                                    text = "${queue.size} tracks",
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        color = Color.White.copy(alpha = 0.7f)
-                                    )
+                            )
+                            Text(
+                                text = "${queue.size} tracks",
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    color = Color.White.copy(alpha = 0.7f)
                                 )
-                            }
+                            )
+                        }
 
-                            LazyColumn(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                itemsIndexed(queue) { index, song ->
-                                    val isCurrentSong = song.id == currentSong?.id
-                                    Card(
-                                        onClick = {
-                                            viewModel.playQueueItem(index)
-                                        },
-                                        colors = CardDefaults.cardColors(
-                                            containerColor = if (isCurrentSong) accentColor.copy(
-                                                alpha = 0.3f
-                                            ) else Color(0x11FFFFFF)
-                                        ),
-                                        shape = MaterialTheme.shapes.medium,
-                                        modifier = Modifier.fillMaxWidth()
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            itemsIndexed(queue) { index, song ->
+                                val isCurrentSong = song.id == currentSong?.id
+                                Card(
+                                    onClick = {
+                                        viewModel.playQueueItem(index)
+                                    },
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = if (isCurrentSong) accentColor.copy(
+                                            alpha = 0.3f
+                                        ) else Color(0x11FFFFFF)
+                                    ),
+                                    shape = MaterialTheme.shapes.medium,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Row(
+                                        Box(
                                             modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(12.dp),
-                                            verticalAlignment = Alignment.CenterVertically
+                                                .size(48.dp)
+                                                .background(
+                                                    color = if (isCurrentSong) accentColor.copy(
+                                                        alpha = 0.3f
+                                                    ) else Color(
+                                                        0x22FFFFFF
+                                                    ), shape = MaterialTheme.shapes.small
+                                                ), contentAlignment = Alignment.Center
                                         ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(48.dp)
-                                                    .background(
-                                                        color = if (isCurrentSong) accentColor.copy(
-                                                            alpha = 0.3f
-                                                        ) else Color(
-                                                            0x22FFFFFF
-                                                        ), shape = MaterialTheme.shapes.small
-                                                    ), contentAlignment = Alignment.Center
-                                            ) {
-                                                if (isCurrentSong && isPlaying) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.PlayArrow,
-                                                        contentDescription = "Playing",
-                                                        tint = accentColor,
-                                                        modifier = Modifier.size(24.dp)
-                                                    )
-                                                } else {
-                                                    Text(
-                                                        text = "${index + 1}",
-                                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                                            color = Color.White.copy(alpha = 0.7f),
-                                                            fontWeight = FontWeight.Bold
-                                                        )
-                                                    )
-                                                }
-                                            }
-
-                                            Spacer(modifier = Modifier.width(12.dp))
-
-                                            Column(
-                                                modifier = Modifier.weight(1f)
-                                            ) {
-                                                Text(
-                                                    text = song.title,
-                                                    style = MaterialTheme.typography.bodyLarge.copy(
-                                                        fontWeight = if (isCurrentSong) FontWeight.Bold else FontWeight.Medium,
-                                                        color = if (isCurrentSong) accentColor else Color.White
-                                                    ),
-                                                    maxLines = 1
-                                                )
-                                                Spacer(modifier = Modifier.height(2.dp))
-                                                Text(
-                                                    text = song.artist,
-                                                    style = MaterialTheme.typography.bodySmall.copy(
-                                                        color = Color.White.copy(alpha = 0.6f)
-                                                    ),
-                                                    maxLines = 1
-                                                )
-                                            }
-
-                                            IconButton(
-                                                onClick = { viewModel.removeFromQueue(index) }) {
+                                            if (isCurrentSong && isPlaying) {
                                                 Icon(
-                                                    imageVector = Icons.Default.Close,
-                                                    contentDescription = "Remove from Queue",
-                                                    tint = Color.White.copy(alpha = 0.6f),
-                                                    modifier = Modifier.size(20.dp)
+                                                    imageVector = Icons.Default.PlayArrow,
+                                                    contentDescription = "Playing",
+                                                    tint = accentColor,
+                                                    modifier = Modifier.size(24.dp)
+                                                )
+                                            } else {
+                                                Text(
+                                                    text = "${index + 1}",
+                                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                                        color = Color.White.copy(alpha = 0.7f),
+                                                        fontWeight = FontWeight.Bold
+                                                    )
                                                 )
                                             }
+                                        }
+
+                                        Spacer(modifier = Modifier.width(12.dp))
+
+                                        Column(
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Text(
+                                                text = song.title,
+                                                style = MaterialTheme.typography.bodyLarge.copy(
+                                                    fontWeight = if (isCurrentSong) FontWeight.Bold else FontWeight.Medium,
+                                                    color = if (isCurrentSong) accentColor else Color.White
+                                                ),
+                                                maxLines = 1
+                                            )
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Text(
+                                                text = song.artist,
+                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                    color = Color.White.copy(alpha = 0.6f)
+                                                ),
+                                                maxLines = 1
+                                            )
+                                        }
+
+                                        IconButton(
+                                            onClick = { viewModel.removeFromQueue(index) }) {
+                                            Icon(
+                                                imageVector = Icons.Default.Close,
+                                                contentDescription = "Remove from Queue",
+                                                tint = Color.White.copy(alpha = 0.6f),
+                                                modifier = Modifier.size(20.dp)
+                                            )
                                         }
                                     }
                                 }
@@ -564,7 +570,7 @@ private fun LockScreenNoLyricView(
     val accentColor = LocalColorPalette.current.accent
 
     Surface(
-        modifier = modifier.fillMaxSize(), color = Color.Black.copy(alpha = 0.85f)
+        modifier = modifier.fillMaxSize(), color = Color.Black.copy(alpha = 0.5f),
     ) {
         Box(
             modifier = Modifier
@@ -593,7 +599,7 @@ private fun LockScreenNoLyricView(
                 modifier = Modifier.padding(horizontal = 16.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.MusicNote,
+                    imageVector = CaptionSearch,
                     contentDescription = null,
                     tint = accentColor.copy(alpha = 0.7f),
                     modifier = Modifier.size(44.dp)
@@ -614,83 +620,128 @@ private fun LockScreenNoLyricView(
 
 /**
  * Interactive draggable "Slide to unlock" gesture control bar.
- * Allows horizontal sliding to dismiss keyguard / unlock device cleanly with smooth spring snapping.
+ * In LTR mode (e.g., English / چپ به راست): handle starts at physical LEFT, user drags RIGHT (--->),
+ * fill expands from Left to Right, arrow points RIGHT.
+ * In RTL mode (e.g., Persian / راست به چپ): handle starts at physical RIGHT, user drags LEFT (<---),
+ * fill expands from Right to Left, arrow points LEFT.
  */
 @Composable
 private fun SlideToUnlockBar(
-    onUnlock: () -> Unit, modifier: Modifier = Modifier
+    onUnlock: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val accentColor = LocalColorPalette.current.accent
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
-    var offsetX by remember { mutableFloatStateOf(0f) }
-    var widthPx by remember { mutableFloatStateOf(0f) }
-    val thumbSizeDp = 48.dp
-    val density = LocalDensity.current
-    val thumbSizePx = with(density) { thumbSizeDp.toPx() }
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        val accentColor = LocalColorPalette.current.accent
 
-    val maxDragPx = (widthPx - thumbSizePx - 16f).coerceAtLeast(1f)
-    val dragFraction = (offsetX / maxDragPx).coerceIn(0f, 1f)
+        var offsetX by remember { mutableFloatStateOf(0f) }
+        var widthPx by remember { mutableFloatStateOf(0f) }
 
-    val animatedOffsetX by animateFloatAsState(
-        targetValue = offsetX,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "SlideOffset"
-    )
+        val barHeight = 56.dp
+        val paddingDp = 4.dp
+        val thumbSizeDp = 48.dp
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(56.dp)
-            .clip(RoundedCornerShape(50))
-            .background(Color.White.copy(alpha = 0.15f))
-            .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(50))
-            .onGloballyPositioned { coordinates ->
-                widthPx = coordinates.size.width.toFloat()
-            }, contentAlignment = Alignment.CenterStart
-    ) {
-        // Center Prompt Text (fades out as handle is dragged)
-        Text(
-            text = stringResource(R.string.slide_to_unlock),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = Color.White.copy(alpha = (1f - dragFraction * 1.5f).coerceIn(0f, 1f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 60.dp),
-            textAlign = TextAlign.Center
+        val density = LocalDensity.current
+        val paddingPx = with(density) { paddingDp.toPx() }
+        val thumbSizePx = with(density) { thumbSizeDp.toPx() }
+
+        // Total horizontal drag distance available for the thumb handle
+        val maxDragPx = (widthPx - thumbSizePx - (2f * paddingPx)).coerceAtLeast(1f)
+        val dragFraction = (offsetX / maxDragPx).coerceIn(0f, 1f)
+
+        val animatedOffsetX by animateFloatAsState(
+            targetValue = offsetX,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMediumLow
+            ),
+            label = "SlideOffset"
         )
 
-        // Draggable Thumb Handle
         Box(
-            modifier = Modifier
-                .offset { IntOffset(animatedOffsetX.toInt(), 0) }
-                .padding(4.dp)
-                .size(thumbSizeDp)
-                .clip(CircleShape)
-                .background(accentColor)
-                .pointerInput(maxDragPx) {
-                    detectHorizontalDragGestures(onDragEnd = {
-                        if (offsetX >= maxDragPx * 0.65f) {
-                            onUnlock()
-                        } else {
-                            offsetX = 0f
-                        }
-                    }, onDragCancel = {
-                        offsetX = 0f
-                    }, onHorizontalDrag = { change, dragAmount ->
-                        change.consume()
-                        val delta = if (isRtl) -dragAmount else dragAmount
-                        offsetX = (offsetX + delta).coerceIn(0f, maxDragPx)
-                    })
-                }, contentAlignment = Alignment.Center
+            modifier = modifier
+                .fillMaxWidth()
+                .height(barHeight)
+                .clip(RoundedCornerShape(50))
+                .background(Color.White.copy(alpha = 0.15f))
+                .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(50))
+                .onGloballyPositioned { coordinates ->
+                    widthPx = coordinates.size.width.toFloat()
+                },
+            contentAlignment = if (isRtl) Alignment.CenterEnd else Alignment.CenterStart
         ) {
-            Icon(
-                imageVector = if (isRtl) Icons.AutoMirrored.Filled.KeyboardArrowLeft else Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = Color.Black,
-                modifier = Modifier.size(24.dp)
+            // Active progress fill expanding behind the handle in the direction of drag
+            val animatedFillWidthDp = with(density) {
+                (paddingPx + thumbSizePx + animatedOffsetX).toDp()
+            }
+            Box(
+                modifier = Modifier
+                    .align(if (isRtl) Alignment.CenterEnd else Alignment.CenterStart)
+                    .width(animatedFillWidthDp)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(50))
+                    .background(accentColor.copy(alpha = 0.25f))
             )
+
+            // Center Prompt Text (localized, fades out as handle is dragged)
+            Text(
+                text = stringResource(R.string.slide_to_unlock),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White.copy(alpha = (1f - dragFraction * 1.5f).coerceIn(0f, 1f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 60.dp),
+                textAlign = TextAlign.Center
+            )
+
+            // Draggable Thumb Handle
+            // In LTR: starts at Left, offset +animatedOffsetX shifts it Right (--->)
+            // In RTL: starts at Right, offset -animatedOffsetX shifts it Left (<---)
+            val thumbOffsetPx = if (isRtl) -animatedOffsetX else animatedOffsetX
+
+            Box(
+                modifier = Modifier
+                    .offset { IntOffset(thumbOffsetPx.roundToInt(), 0) }
+                    .padding(paddingDp)
+                    .size(thumbSizeDp)
+                    .clip(CircleShape)
+                    .background(accentColor)
+                    .pointerInput(maxDragPx, isRtl) {
+                        detectHorizontalDragGestures(
+                            onDragStart = { },
+                            onDragEnd = {
+                                if (offsetX >= maxDragPx * 0.65f) {
+                                    Log.d(
+                                        "SlideToUnlockBar",
+                                        "Unlock threshold reached (65%). Triggering onUnlock()."
+                                    )
+                                    onUnlock()
+                                }
+                                offsetX = 0f
+                            },
+                            onDragCancel = {
+                                offsetX = 0f
+                            },
+                            onHorizontalDrag = { change, dragAmount ->
+                                change.consume()
+                                // In LTR, user swipes RIGHT (dragAmount > 0) -> delta = +dragAmount
+                                // In RTL, user swipes LEFT (dragAmount < 0) -> delta = -dragAmount
+                                val delta = if (isRtl) -dragAmount else dragAmount
+                                offsetX = (offsetX + delta).coerceIn(0f, maxDragPx)
+                            }
+                        )
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (isRtl) Icons.AutoMirrored.Filled.KeyboardArrowLeft else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = Color.Black,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
         }
     }
 }
