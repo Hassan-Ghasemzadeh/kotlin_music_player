@@ -9,7 +9,7 @@ package com.sftwr.cleandevelopment.musicplayer.domain.model
  * @property githubUrl GitHub repository or profile URL.
  */
 data class AppInfo(
-    val appName: String = "ChamakTune",
+    val appName: String = "AraTune",
     val versionName: String = "v3.2.0",
     val developerName: String = "Clean Development Studio",
     val githubUrl: String = "https://github.com"
