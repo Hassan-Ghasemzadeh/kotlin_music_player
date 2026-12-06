@@ -118,6 +118,8 @@
     <string name="lockscreen_player_title">پخش‌کننده صفحه قفل</string>
     <string name="lockscreen_player_enabled">پخش‌کننده اختصاصی صفحه قفل</string>
     <string name="lockscreen_player_enabled_desc">نمایش رابط کاربری کامل پخش‌کننده صوتی در صفحه قفل هنگام پخش موسیقی</string>
+    <string name="lockscreen_turn_screen_on">روشن کردن صفحه نمایش</string>
+    <string name="lockscreen_turn_screen_on_desc">روشن شدن خودکار صفحه هنگام نمایش پخش‌کننده در صفحه قفل</string>
     <string name="lockscreen_player_permission_overlay">مجوز روی بقیه برنامه‌ها (توصیه‌شده)</string>
     <string name="lockscreen_player_permission_overlay_desc">اجازه نمایش روی سایر برنامه‌ها برای اجرای مطمئن در رابط‌های کاربری خاص</string>
     <string name="lockscreen_unlock_device">باز کردن قفل دستگاه</string>
