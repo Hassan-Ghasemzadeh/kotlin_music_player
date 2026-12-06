@@ -1,6 +1,6 @@
 <resources>
     <!-- App & General -->
-    <string name="app_name">Soulora</string>
+    <string name="app_name">Navira</string>
     <string name="media_notification_channel_name">Müzik Oynatma Kontrolleri</string>
     <string name="back">Geri</string>
     <string name="save">Kaydet</string>
@@ -14,7 +14,7 @@
     <string name="version">Sürüm %1$s</string>
 
     <!-- Navigation Drawer -->
-    <string name="drawer_title">Soulora</string>
+    <string name="drawer_title">Navira</string>
     <string name="drawer_subtitle">Mükemmel Müzik Deneyimi</string>
     <string name="equalizer">Ekolayzer</string>
     <string name="drive_mode">Sürüş Modu</string>
@@ -165,7 +165,7 @@
     <string name="developed_by">%1$s tarafından geliştirildi</string>
 
     <!-- Rate Us Bottom Sheet -->
-    <string name="rate_us_desc">Soulora\'yı kullanmaktan keyif alıyorsanız, lütfen mağazada bizi değerlendirin! Desteğiniz bizim için çok değerli.</string>
+    <string name="rate_us_desc">Navira\'yı kullanmaktan keyif alıyorsanız, lütfen mağazada bizi değerlendirin! Desteğiniz bizim için çok değerli.</string>
     <string name="tap_to_rate">%1$s üzerinde değerlendirmek için dokunun</string>
 
     <!-- Scan Media Dialog -->
