@@ -150,6 +150,14 @@ class SettingsViewModel @Inject constructor(
             initialValue = false
         )
 
+    val isLockScreenTurnScreenOnEnabled: StateFlow<Boolean> = appSettingsFlow
+        .map { it.lockScreenTurnScreenOnEnabled }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false
+        )
+
     val isScreenOffPlaybackEnabled: StateFlow<Boolean> = appSettingsFlow
         .map { it.screenOffPlaybackEnabled }
         .stateIn(
@@ -399,6 +407,12 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             updateControlsSettingsUseCase.setLockScreenPlayerEnabled(true)
             android.widget.Toast.makeText(context, context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.lockscreen_player_enabled_toast), android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun onLockScreenTurnScreenOnToggle(enabled: Boolean) {
+        viewModelScope.launch {
+            updateControlsSettingsUseCase.setLockScreenTurnScreenOn(enabled)
         }
     }
 
