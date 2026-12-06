@@ -3,7 +3,6 @@ package com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions.
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,8 +35,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -60,7 +57,7 @@ import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorP
 import com.sftwr.cleandevelopment.musicplayer.domain.model.PermissionItem
 import com.sftwr.cleandevelopment.musicplayer.domain.model.PermissionStatus
 import com.sftwr.cleandevelopment.musicplayer.home.R
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.LockScreenPermissionHelper
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.helper.LockScreenPermissionHelper
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions.viewmodel.PermissionsViewModel
 
 /**
