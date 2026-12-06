@@ -64,7 +64,7 @@
         </activity>
 
         <activity
-            android:name="com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.LockScreenActivity"
+            android:name="com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.ui.LockScreenActivity"
             android:exported="false"
             android:showWhenLocked="true"
             android:turnScreenOn="true"
