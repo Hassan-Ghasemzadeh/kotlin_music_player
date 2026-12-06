@@ -258,7 +258,7 @@ fun ThemePickerScreen(
                                                     .background(palette.accent)
                                             )
                                             Text(
-                                                text = "Music Player",
+                                                text = androidx.compose.ui.res.stringResource(com.sftwr.cleandevelopment.musicplayer.home.R.string.app_name),
                                                 color = Color.White,
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.Bold

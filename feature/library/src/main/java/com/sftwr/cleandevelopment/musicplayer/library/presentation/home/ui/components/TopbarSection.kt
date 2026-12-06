@@ -22,6 +22,9 @@ import androidx.compose.ui.unit.sp
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.GlassCard
 
 
+import androidx.compose.ui.res.stringResource
+import com.sftwr.cleandevelopment.musicplayer.home.R
+
 /**
  * Top bar component containing navigation menu, title, and search action.
  */
@@ -50,7 +53,7 @@ fun TopBarSection(
                 )
             }
             Text(
-                text = "Music Player",
+                text = stringResource(R.string.app_name),
                 color = Color.White,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold
