@@ -3,6 +3,7 @@ package com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.u
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.matching.CommandMatcher
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.viewmodel.DriveModeUiState
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.viewmodel.DriveModeViewModel
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.PlayingQueueBottomSheet
 
 
 import android.Manifest
@@ -596,141 +597,15 @@ fun DriveModeScreen(
 
         // Playing Queue Modal Bottom Sheet
         if (showQueueSheet) {
-            ModalBottomSheet(
+            PlayingQueueBottomSheet(
+                queue = queue,
+                currentSongId = song?.id,
+                isPlaying = isPlaying,
                 onDismissRequest = { showQueueSheet = false },
-                sheetState = rememberModalBottomSheetState(),
-                containerColor = Color.Transparent,
-                dragHandle = { BottomSheetDefaults.DragHandle(color = Color.White.copy(alpha = 0.4f)) }
-            ) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .fillMaxHeight(0.75f)
-                            .background(brush = gradientBrush)
-                            .padding(16.dp)
-                    ) {
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(bottom = 12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.playing_queue),
-                                    style = MaterialTheme.typography.titleLarge.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White
-                                    )
-                                )
-                                Text(
-                                    text = "${queue.size} tracks",
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        color = Color.White.copy(alpha = 0.7f)
-                                    )
-                                )
-                            }
-
-                            LazyColumn(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                itemsIndexed(queue) { index, item ->
-                                    val isCurrentSong = item.id == song?.id
-                                    Card(
-                                        onClick = {
-                                            onPlayQueueItem(index)
-                                        },
-                                        colors = CardDefaults.cardColors(
-                                            containerColor = if (isCurrentSong) accent.copy(alpha = 0.3f) else Color(
-                                                0x11FFFFFF
-                                            )
-                                        ),
-                                        shape = MaterialTheme.shapes.medium,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(14.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(48.dp)
-                                                    .background(
-                                                        color = if (isCurrentSong) accent.copy(alpha = 0.3f) else Color(
-                                                            0x22FFFFFF
-                                                        ),
-                                                        shape = MaterialTheme.shapes.small
-                                                    ),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                if (isCurrentSong && isPlaying) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.PlayArrow,
-                                                        contentDescription = "Playing",
-                                                        tint = accent,
-                                                        modifier = Modifier.size(24.dp)
-                                                    )
-                                                } else {
-                                                    Text(
-                                                        text = "${index + 1}",
-                                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                                            color = Color.White.copy(alpha = 0.7f),
-                                                            fontWeight = FontWeight.Bold
-                                                        )
-                                                    )
-                                                }
-                                            }
-
-                                            Spacer(modifier = Modifier.width(12.dp))
-
-                                            Column(
-                                                modifier = Modifier.weight(1f)
-                                            ) {
-                                                Text(
-                                                    text = item.title,
-                                                    style = MaterialTheme.typography.bodyLarge.copy(
-                                                        fontWeight = if (isCurrentSong) FontWeight.Bold else FontWeight.Medium,
-                                                        color = if (isCurrentSong) accent else Color.White
-                                                    ),
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                                Spacer(modifier = Modifier.height(2.dp))
-                                                Text(
-                                                    text = item.artist,
-                                                    style = MaterialTheme.typography.bodySmall.copy(
-                                                        color = Color.White.copy(alpha = 0.6f)
-                                                    ),
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                            }
-
-                                            IconButton(
-                                                onClick = { onRemoveFromQueue(index) }
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Close,
-                                                    contentDescription = "Remove from Queue",
-                                                    tint = Color.White.copy(alpha = 0.6f),
-                                                    modifier = Modifier.size(22.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+                onPlayQueueItem = onPlayQueueItem,
+                onRemoveFromQueue = onRemoveFromQueue,
+                maxHeightFraction = 0.75f
+            )
         }
     }
 }
