@@ -141,7 +141,7 @@ class PlaylistRepositoryImpl @Inject constructor(
                             name = artistName,
                             trackCount = songEntities.size,
                             albumCount = albumCount,
-                            artistArtUri = "content://media/external/audio/albumart/${first.albumId}",
+                            artistArtUri = if (first.albumId > 0) "content://media/external/audio/albumart/${first.albumId}" else null,
                             isFavorite = true
                         )
                     }
