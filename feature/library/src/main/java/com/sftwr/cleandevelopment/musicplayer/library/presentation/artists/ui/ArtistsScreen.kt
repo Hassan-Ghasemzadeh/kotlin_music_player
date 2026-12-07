@@ -21,15 +21,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.SubcomposeAsyncImage
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalAlbumArtworkEnabled
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalGlassmorphicEnabled
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Artist
+import com.sftwr.cleandevelopment.musicplayer.domain.model.ColorPalette
 import com.sftwr.cleandevelopment.musicplayer.home.R
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.rememberPlayerAwareBottomPadding
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.ScrollToTopButton
@@ -169,6 +173,7 @@ fun ArtistItemCard(
     modifier: Modifier = Modifier
 ) {
     val isGlassmorphic = LocalGlassmorphicEnabled.current
+    val isAlbumArtworkEnabled = LocalAlbumArtworkEnabled.current
     val palette = LocalColorPalette.current
     val backgroundColor = if (isGlassmorphic) Color.White.copy(alpha = 0.06f) else palette.secondaryBackground
     val borderColor = if (isGlassmorphic) Color.White.copy(alpha = 0.1f) else Color.White.copy(alpha = 0.05f)
@@ -191,12 +196,23 @@ fun ArtistItemCard(
                 .background(imageBackground),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Default.Person,
-                contentDescription = null,
-                tint = palette.accent.copy(alpha = 0.6f),
-                modifier = Modifier.size(48.dp)
-            )
+            val artUri = artist.artistArtUri
+            if (isAlbumArtworkEnabled && !artUri.isNullOrBlank()) {
+                SubcomposeAsyncImage(
+                    model = artUri,
+                    contentDescription = artist.name,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                    loading = {
+                        DefaultArtistPlaceholder(palette = palette)
+                    },
+                    error = {
+                        DefaultArtistPlaceholder(palette = palette)
+                    }
+                )
+            } else {
+                DefaultArtistPlaceholder(palette = palette)
+            }
         }
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -220,6 +236,24 @@ fun ArtistItemCard(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun DefaultArtistPlaceholder(
+    palette: ColorPalette,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.Person,
+            contentDescription = null,
+            tint = palette.accent.copy(alpha = 0.6f),
+            modifier = Modifier.size(48.dp)
         )
     }
 }
