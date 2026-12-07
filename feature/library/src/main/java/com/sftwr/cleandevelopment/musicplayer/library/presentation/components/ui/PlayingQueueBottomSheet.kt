@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalGlassmorphicEnabled
 import com.sftwr.cleandevelopment.musicplayer.home.R
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 
@@ -65,6 +66,7 @@ fun PlayingQueueBottomSheet(
     maxHeightFraction: Float = 0.7f
 ) {
     val palette = LocalColorPalette.current
+    val isGlassmorphic = LocalGlassmorphicEnabled.current
     val accent = palette.accent
     val gradientBrush = palette.gradientBrush
 
@@ -140,10 +142,20 @@ fun PlayingQueueBottomSheet(
                     ) {
                         itemsIndexed(queue) { index, song ->
                             val isCurrentSong = song.id == currentSongId
+                            val itemContainerColor = when {
+                                isCurrentSong -> accent.copy(alpha = 0.3f)
+                                isGlassmorphic -> Color(0x11FFFFFF)
+                                else -> palette.secondaryBackground
+                            }
+                            val badgeBackgroundColor = when {
+                                isCurrentSong -> accent.copy(alpha = 0.3f)
+                                isGlassmorphic -> Color(0x22FFFFFF)
+                                else -> palette.surfaceCard
+                            }
                             Card(
                                 onClick = { onPlayQueueItem(index) },
                                 colors = CardDefaults.cardColors(
-                                    containerColor = if (isCurrentSong) accent.copy(alpha = 0.3f) else Color(0x11FFFFFF)
+                                    containerColor = itemContainerColor
                                 ),
                                 shape = MaterialTheme.shapes.medium,
                                 modifier = Modifier.fillMaxWidth()
@@ -158,7 +170,7 @@ fun PlayingQueueBottomSheet(
                                         modifier = Modifier
                                             .size(48.dp)
                                             .background(
-                                                color = if (isCurrentSong) accent.copy(alpha = 0.3f) else Color(0x22FFFFFF),
+                                                color = badgeBackgroundColor,
                                                 shape = MaterialTheme.shapes.small
                                             ),
                                         contentAlignment = Alignment.Center
