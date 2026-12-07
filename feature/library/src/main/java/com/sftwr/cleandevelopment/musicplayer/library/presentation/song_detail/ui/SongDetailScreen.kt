@@ -32,6 +32,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalGlassmorphicEnabled
 import com.sftwr.cleandevelopment.musicplayer.home.R
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.extractAlbumArt
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.rememberPlayerAwareBottomPadding
@@ -48,9 +50,11 @@ fun SongDetailScreen(
     modifier: Modifier = Modifier,
     error: String? = null
 ) {
-    val neonBlue = Color(0xFF00D2FF)
-    val darkPurple = Color(0xFF0F0B21)
-    val glassColor = Color.White.copy(alpha = 0.05f)
+    val palette = LocalColorPalette.current
+    val isGlassmorphic = LocalGlassmorphicEnabled.current
+    val neonBlue = palette.accent
+    val darkPurple = palette.primaryBackground
+    val glassColor = if (isGlassmorphic) Color.White.copy(alpha = 0.05f) else palette.secondaryBackground
 
     val albumArtBytes by produceState<ByteArray?>(initialValue = null, key1 = songDetail?.path) {
         val path = songDetail?.path
@@ -216,7 +220,7 @@ fun SongDetailScreen(
                             .background(glassColor)
                             .border(
                                 1.dp,
-                                Color.White.copy(alpha = 0.12f),
+                                if (isGlassmorphic) Color.White.copy(alpha = 0.12f) else palette.accent.copy(alpha = 0.15f),
                                 RoundedCornerShape(20.dp)
                             )
                             .padding(20.dp)
