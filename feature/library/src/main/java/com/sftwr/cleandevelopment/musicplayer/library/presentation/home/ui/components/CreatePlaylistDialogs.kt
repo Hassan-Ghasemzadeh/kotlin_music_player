@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalGlassmorphicEnabled
 import com.sftwr.cleandevelopment.musicplayer.home.R
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 
@@ -421,15 +422,24 @@ private fun TrackSelectionItem(
     onClick: () -> Unit
 ) {
     val palette = LocalColorPalette.current
+    val isGlassmorphic = LocalGlassmorphicEnabled.current
+    val backgroundColor = when {
+        isSelected -> palette.accent.copy(alpha = 0.15f)
+        isGlassmorphic -> Color.White.copy(alpha = 0.06f)
+        else -> palette.secondaryBackground
+    }
+    val borderColor = when {
+        isSelected -> palette.accent.copy(alpha = 0.6f)
+        isGlassmorphic -> Color.White.copy(alpha = 0.1f)
+        else -> palette.accent.copy(alpha = 0.15f)
+    }
+
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        color = if (isSelected) palette.accent.copy(alpha = 0.15f) else Color.White.copy(alpha = 0.06f),
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            if (isSelected) palette.accent.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.1f)
-        )
+        color = backgroundColor,
+        border = androidx.compose.foundation.BorderStroke(1.dp, borderColor)
     ) {
         Row(
             modifier = Modifier
@@ -442,7 +452,7 @@ private fun TrackSelectionItem(
                     .size(24.dp)
                     .clip(CircleShape)
                     .background(
-                        if (isSelected) palette.accent else Color.White.copy(alpha = 0.1f)
+                        if (isSelected) palette.accent else if (isGlassmorphic) Color.White.copy(alpha = 0.1f) else palette.surfaceCard
                     )
                     .border(
                         1.5.dp,
@@ -467,7 +477,7 @@ private fun TrackSelectionItem(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color.White.copy(alpha = 0.1f)),
+                    .background(if (isGlassmorphic) Color.White.copy(alpha = 0.1f) else palette.surfaceCard),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
