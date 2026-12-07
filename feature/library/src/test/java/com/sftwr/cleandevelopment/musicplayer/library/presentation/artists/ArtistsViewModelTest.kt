@@ -69,8 +69,8 @@ class ArtistsViewModelTest {
     @Test
     fun uiState_emitsArtistsFromUseCase() = runTest {
         val sampleArtists = listOf(
-            Artist(name = "Adele", trackCount = 12, albumCount = 3),
-            Artist(name = "Coldplay", trackCount = 20, albumCount = 4)
+            Artist(name = "Adele", trackCount = 12, albumCount = 3, artistArtUri = "content://media/external/audio/albumart/1"),
+            Artist(name = "Coldplay", trackCount = 20, albumCount = 4, artistArtUri = null)
         )
         artistsFlow.value = sampleArtists
 
@@ -81,6 +81,8 @@ class ArtistsViewModelTest {
         val state = viewModel.uiState.value
         assertEquals(2, state.artists.size)
         assertEquals("Adele", state.artists[0].name)
+        assertEquals("content://media/external/audio/albumart/1", state.artists[0].artistArtUri)
+        assertEquals(null, state.artists[1].artistArtUri)
     }
 
     @Test
