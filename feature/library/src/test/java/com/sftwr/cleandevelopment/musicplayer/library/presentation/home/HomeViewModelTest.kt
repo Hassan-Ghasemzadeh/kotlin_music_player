@@ -1,5 +1,6 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.home
 
+import android.net.TestUri
 import com.sftwr.cleandevelopment.musicplayer.domain.ad.AdManager
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Album
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Artist
@@ -11,6 +12,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.repository.MusicRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.UpdateTagResult
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetDeviceSongsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetGenresUseCase
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.viewmodel.HomeUiEvent
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.viewmodel.HomeViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,6 +26,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -33,6 +36,9 @@ class HomeViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private val songsFlow = MutableStateFlow<List<Song>>(emptyList())
     private val genresFlow = MutableStateFlow<List<GenreItem>>(emptyList())
+    private var syncCount = 0
+
+    private val dummyUri = TestUri()
 
     private val fakeRepository = object : MusicRepository {
         override fun getDeviceSongs(): Flow<List<Song>> = songsFlow
@@ -56,7 +62,9 @@ class HomeViewModelTest {
             genre: String
         ): UpdateTagResult = UpdateTagResult.Success
 
-        override suspend fun syncWithDevice() {}
+        override suspend fun syncWithDevice() {
+            syncCount++
+        }
     }
 
     private val fakeAdManager = object : AdManager {
@@ -100,6 +108,7 @@ class HomeViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+        syncCount = 0
     }
 
     @After
@@ -108,12 +117,32 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun genreCount_matchesGenresFromGetGenresUseCase() = runTest {
-        val sampleGenres = (1..13).map { index ->
-            GenreItem(name = "Genre $index", trackCount = index)
-        }
+    fun init_triggersDeviceSync() = runTest {
+        HomeViewModel(
+            getDeviceSongsUseCase = getDeviceSongsUseCase,
+            getGenresUseCase = getGenresUseCase,
+            musicRepository = fakeRepository,
+            adManager = fakeAdManager
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(syncCount >= 1)
+    }
+
+    @Test
+    fun homeSectionCounts_calculateCorrectlyFromSongsAndGenres() = runTest {
+        val sampleSongs = listOf(
+            Song(id = 1, title = "Song A", artist = "Artist 1", album = "Album A", albumId = 100, contentUri = dummyUri, path = "/storage/emulated/0/Music/Pop/songA.mp3", genre = "Pop", isFavorite = true),
+            Song(id = 2, title = "Song B", artist = "Artist 1", album = "Album A", albumId = 100, contentUri = dummyUri, path = "/storage/emulated/0/Music/Pop/songB.mp3", genre = "Pop", isFavorite = false),
+            Song(id = 3, title = "Song C", artist = "Artist 2", album = "Album B", albumId = 200, contentUri = dummyUri, path = "/storage/emulated/0/Music/Rock/songC.mp3", genre = "Rock", isFavorite = true)
+        )
+        val sampleGenres = listOf(
+            GenreItem(name = "Pop", trackCount = 2),
+            GenreItem(name = "Rock", trackCount = 1)
+        )
+
+        songsFlow.value = sampleSongs
         genresFlow.value = sampleGenres
-        songsFlow.value = emptyList()
 
         val viewModel = HomeViewModel(
             getDeviceSongsUseCase = getDeviceSongsUseCase,
@@ -122,9 +151,77 @@ class HomeViewModelTest {
             adManager = fakeAdManager
         )
 
+        backgroundScope.launch { viewModel.songsState.collect {} }
+        backgroundScope.launch { viewModel.trackCount.collect {} }
+        backgroundScope.launch { viewModel.albumCount.collect {} }
+        backgroundScope.launch { viewModel.artistCount.collect {} }
+        backgroundScope.launch { viewModel.favoriteCount.collect {} }
+        backgroundScope.launch { viewModel.folderCount.collect {} }
         backgroundScope.launch { viewModel.genreCount.collect {} }
         testDispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals(13, viewModel.genreCount.value)
+        assertEquals(3, viewModel.trackCount.value)
+        assertEquals(2, viewModel.albumCount.value)
+        assertEquals(2, viewModel.artistCount.value)
+        assertEquals(2, viewModel.favoriteCount.value)
+        assertEquals(2, viewModel.folderCount.value)
+        assertEquals(2, viewModel.genreCount.value)
+    }
+
+    @Test
+    fun favoriteToggling_updatesFavoriteCountReflectively() = runTest {
+        val initialSongs = listOf(
+            Song(id = 1, title = "Song 1", artist = "Artist 1", album = "Album 1", albumId = 10, contentUri = dummyUri, isFavorite = false),
+            Song(id = 2, title = "Song 2", artist = "Artist 1", album = "Album 1", albumId = 10, contentUri = dummyUri, isFavorite = false)
+        )
+        songsFlow.value = initialSongs
+
+        val viewModel = HomeViewModel(
+            getDeviceSongsUseCase = getDeviceSongsUseCase,
+            getGenresUseCase = getGenresUseCase,
+            musicRepository = fakeRepository,
+            adManager = fakeAdManager
+        )
+
+        backgroundScope.launch { viewModel.songsState.collect {} }
+        backgroundScope.launch { viewModel.favoriteCount.collect {} }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(0, viewModel.favoriteCount.value)
+
+        // Toggle favorite on Song 1
+        val updatedSongs = listOf(
+            Song(id = 1, title = "Song 1", artist = "Artist 1", album = "Album 1", albumId = 10, contentUri = dummyUri, isFavorite = true),
+            Song(id = 2, title = "Song 2", artist = "Artist 1", album = "Album 1", albumId = 10, contentUri = dummyUri, isFavorite = false)
+        )
+        songsFlow.value = updatedSongs
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(1, viewModel.favoriteCount.value)
+    }
+
+    @Test
+    fun uiEvents_emittedCorrectlyOnUserActions() = runTest {
+        val viewModel = HomeViewModel(
+            getDeviceSongsUseCase = getDeviceSongsUseCase,
+            getGenresUseCase = getGenresUseCase,
+            musicRepository = fakeRepository,
+            adManager = fakeAdManager
+        )
+
+        val emittedEvents = mutableListOf<HomeUiEvent>()
+        backgroundScope.launch {
+            viewModel.uiEvent.collect { emittedEvents.add(it) }
+        }
+
+        viewModel.onSearchClicked()
+        viewModel.onSongPlayClicked("123")
+        viewModel.onPlaylistClicked("Rock Classics")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(3, emittedEvents.size)
+        assertTrue(emittedEvents[0] is HomeUiEvent.NavigateToSearch)
+        assertEquals("123", (emittedEvents[1] as HomeUiEvent.NavigateToPlayer).songId)
+        assertEquals("Rock Classics", (emittedEvents[2] as HomeUiEvent.OpenPlaylist).playlistTitle)
     }
 }
