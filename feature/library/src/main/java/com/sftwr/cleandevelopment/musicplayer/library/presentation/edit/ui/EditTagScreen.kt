@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import coil.compose.AsyncImage
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalGlassmorphicEnabled
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.extractAlbumArt
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.edit.viewmodel.EditTagState
 import kotlinx.coroutines.Dispatchers
@@ -43,18 +45,15 @@ fun EditTagScreen(
     onSaveClick: () -> Unit,
     onBackClick: () -> Unit
 ) {
-    val neonBlue = Color(0xFF91D8FB)
+    val palette = LocalColorPalette.current
+    val isGlassmorphic = LocalGlassmorphicEnabled.current
+    val neonBlue = palette.accent
+    val containerBg = if (isGlassmorphic) palette.secondaryBackground.copy(alpha = 0.85f) else palette.secondaryBackground
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF0F0B21), Color(0xFF181035), Color(0xFF2C1454)
-                    )
-                )
-            ),
+            .background(palette.gradientBrush),
         contentAlignment = Alignment.Center
     ) {
         // Top Back Button & Title Header
@@ -94,7 +93,7 @@ fun EditTagScreen(
                     .wrapContentHeight()
                     .border(1.5.dp, neonBlue.copy(alpha = 0.3f), RoundedCornerShape(24.dp)),
                 shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF181035).copy(alpha = 0.85f)),
+                colors = CardDefaults.cardColors(containerColor = containerBg),
                 elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
             ) {
                 Column(
