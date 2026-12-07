@@ -152,7 +152,7 @@ class MusicRepositoryImpl @Inject constructor(
                         name = result.name.ifBlank { "Unknown Artist" },
                         trackCount = result.trackCount,
                         albumCount = result.albumCount,
-                        artistArtUri = "content://media/external/audio/albumart/${result.albumId}",
+                        artistArtUri = if (result.albumId > 0) "content://media/external/audio/albumart/${result.albumId}" else null,
                         isFavorite = result.isFavorite
                     )
                 }
