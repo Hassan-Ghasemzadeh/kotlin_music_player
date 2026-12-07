@@ -1,7 +1,5 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.genres
 
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.genres.viewmodel.GenresViewModel
-
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Album
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Artist
 import com.sftwr.cleandevelopment.musicplayer.domain.model.FolderItem
@@ -11,6 +9,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.repository.DeleteResult
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.MusicRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.UpdateTagResult
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetGenresUseCase
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.genres.viewmodel.GenresViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +21,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -30,6 +31,7 @@ class GenresViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private val genresFlow = MutableStateFlow<List<GenreItem>>(emptyList())
+    private var syncCount = 0
 
     private val fakeRepository = object : MusicRepository {
         override fun getDeviceSongs(): Flow<List<Song>> = error("Not implemented")
@@ -53,7 +55,9 @@ class GenresViewModelTest {
             genre: String
         ): UpdateTagResult = UpdateTagResult.Success
 
-        override suspend fun syncWithDevice() {}
+        override suspend fun syncWithDevice() {
+            syncCount++
+        }
     }
 
     private val getGenresUseCase = GetGenresUseCase(fakeRepository)
@@ -61,6 +65,7 @@ class GenresViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+        syncCount = 0
     }
 
     @After
@@ -69,31 +74,64 @@ class GenresViewModelTest {
     }
 
     @Test
-    fun uiState_emitsGenresFromUseCase() = runTest {
+    fun uiState_initialState_triggersDeviceSyncAndEmitsGenres() = runTest {
         val sampleGenres = listOf(
             GenreItem(name = "Pop", trackCount = 15),
             GenreItem(name = "Jazz", trackCount = 7)
         )
         genresFlow.value = sampleGenres
 
-        val viewModel = GenresViewModel(getGenresUseCase)
+        val viewModel = GenresViewModel(getGenresUseCase, fakeRepository)
         backgroundScope.launch { viewModel.uiState.collect {} }
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
         assertEquals(2, state.genres.size)
         assertEquals("Pop", state.genres[0].name)
+        assertFalse(state.isLoading)
+        assertTrue(syncCount >= 1)
+    }
+
+    @Test
+    fun loadGenres_initiallyEmptyThenPopulatedOnPermissionGrantOrRetry() = runTest {
+        genresFlow.value = emptyList()
+
+        val viewModel = GenresViewModel(getGenresUseCase, fakeRepository)
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        var state = viewModel.uiState.value
+        assertTrue(state.genres.isEmpty())
+        assertFalse(state.isLoading)
+
+        // Simulate permission granted & MediaStore populated with genres
+        val sampleGenres = listOf(
+            GenreItem(name = "Rock", trackCount = 20),
+            GenreItem(name = "Hip-Hop", trackCount = 12)
+        )
+        genresFlow.value = sampleGenres
+
+        // Trigger retry / re-sync
+        viewModel.loadGenres()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        state = viewModel.uiState.value
+        assertEquals(2, state.genres.size)
+        assertEquals("Rock", state.genres[0].name)
+        assertFalse(state.isLoading)
+        assertTrue(syncCount >= 2)
     }
 
     @Test
     fun searchQuery_filtersGenresCorrectly() = runTest {
         val sampleGenres = listOf(
             GenreItem(name = "Pop", trackCount = 15),
-            GenreItem(name = "Jazz", trackCount = 7)
+            GenreItem(name = "Jazz", trackCount = 7),
+            GenreItem(name = "Rock", trackCount = 10)
         )
         genresFlow.value = sampleGenres
 
-        val viewModel = GenresViewModel(getGenresUseCase)
+        val viewModel = GenresViewModel(getGenresUseCase, fakeRepository)
         backgroundScope.launch { viewModel.uiState.collect {} }
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -103,5 +141,25 @@ class GenresViewModelTest {
         val state = viewModel.uiState.value
         assertEquals(1, state.genres.size)
         assertEquals("Jazz", state.genres[0].name)
+    }
+
+    @Test
+    fun searchQuery_caseInsensitiveFiltering() = runTest {
+        val sampleGenres = listOf(
+            GenreItem(name = "Classical", trackCount = 5),
+            GenreItem(name = "Electronic", trackCount = 8)
+        )
+        genresFlow.value = sampleGenres
+
+        val viewModel = GenresViewModel(getGenresUseCase, fakeRepository)
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onSearchQueryChanged("CLASSICAL")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(1, state.genres.size)
+        assertEquals("Classical", state.genres[0].name)
     }
 }
