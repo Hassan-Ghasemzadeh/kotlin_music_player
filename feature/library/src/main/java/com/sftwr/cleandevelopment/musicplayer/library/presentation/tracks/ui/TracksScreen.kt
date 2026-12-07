@@ -459,15 +459,14 @@ fun TrackItem(
 ) {
     val ctx = LocalContext.current
     val isGlassmorphic = LocalGlassmorphicEnabled.current
-    val accent = LocalColorPalette.current.accent
+    val palette = LocalColorPalette.current
+    val accent = palette.accent
     val borderColor =
-        if (isPlaying) accent else if (isGlassmorphic) Color.White.copy(alpha = 0.12f) else Color.White.copy(
-            alpha = 0.05f
-        )
+        if (isPlaying) accent else if (isGlassmorphic) Color.White.copy(alpha = 0.12f) else palette.accent.copy(alpha = 0.15f)
     val backgroundColor = when {
         isPlaying -> accent.copy(alpha = 0.15f)
         isGlassmorphic -> Color.White.copy(alpha = 0.07f)
-        else -> Color(0xFF1B1238)
+        else -> palette.secondaryBackground
     }
 
     Surface(
@@ -505,14 +504,14 @@ fun TrackItem(
                         modifier = Modifier
                             .size(50.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.15f))
+                            .background(if (isGlassmorphic) Color.White.copy(alpha = 0.15f) else palette.surfaceCard)
                     )
                 } else {
                     Box(
                         modifier = Modifier
                             .size(50.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.15f)),
+                            .background(if (isGlassmorphic) Color.White.copy(alpha = 0.15f) else palette.surfaceCard),
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
