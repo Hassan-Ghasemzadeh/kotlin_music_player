@@ -4,6 +4,8 @@ import com.sftwr.cleandevelopment.musicplayer.data.repository.EqualizerRepositor
 import com.sftwr.cleandevelopment.musicplayer.data.repository.MusicRepositoryImpl
 import com.sftwr.cleandevelopment.musicplayer.data.repository.PlaylistRepositoryImpl
 import com.sftwr.cleandevelopment.musicplayer.data.repository.SongPreferencesRepositoryImpl
+import com.sftwr.cleandevelopment.musicplayer.data.source.ContentStreamProvider
+import com.sftwr.cleandevelopment.musicplayer.data.source.DefaultContentStreamProvider
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.EqualizerRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.MusicRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.PlaylistRepository
@@ -44,6 +46,15 @@ abstract class RepositoryModule {
     abstract fun bindPlaylistRepository(
         playlistRepositoryImpl: PlaylistRepositoryImpl,
     ): PlaylistRepository
+
+    /**
+     * Binds the implementation of ContentStreamProvider to its default implementation.
+     */
+    @Binds
+    @Singleton
+    abstract fun bindContentStreamProvider(
+        defaultContentStreamProvider: DefaultContentStreamProvider,
+    ): ContentStreamProvider
 
     /**
      * Binds the implementation of EqualizerRepository to its interface.
