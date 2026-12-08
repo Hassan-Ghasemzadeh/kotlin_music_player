@@ -250,9 +250,9 @@
     <string name="playlist_backup_restore_desc">Özel oynatma listelerinizi dışa aktarın veya geri yükleyin</string>
     <string name="playlist_backup_dialog_title">Oynatma Listesi Yedekleme ve Geri Yükleme</string>
     <string name="export_playlists">Yedek Oluştur (Dışa Aktar)</string>
-    <string name="export_playlists_desc">JSON dosyasına aktarılacak özel listeleri seçin</string>
+    <string name="export_playlists_desc">M3U dosyasına aktarılacak özel listeleri seçin</string>
     <string name="restore_playlists">Dosyadan Geri Yükle (İçe Aktar)</string>
-    <string name="restore_playlists_desc">Yedek JSON dosyasından özel listeleri içe aktarın</string>
+    <string name="restore_playlists_desc">M3U veya JSON dosyasından özel listeleri içe aktarın</string>
     <string name="create_backup">Yedek Oluştur</string>
     <string name="restore_from_file">Dosyadan Geri Yükle</string>
     <string name="backup_success">Oynatma listeleri başarıyla yedeplendi!</string>

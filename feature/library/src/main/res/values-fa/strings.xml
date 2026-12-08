@@ -250,9 +250,9 @@
     <string name="playlist_backup_restore_desc">صادرات یا بازیابی لیست‌های پخش سفارشی</string>
     <string name="playlist_backup_dialog_title">پشتیبان‌گیری و بازیابی لیست‌های پخش</string>
     <string name="export_playlists">ایجاد پشتیبان (صادرات)</string>
-    <string name="export_playlists_desc">انتخاب لیست‌های پخش سفارشی برای خروجی JSON</string>
+    <string name="export_playlists_desc">انتخاب لیست‌های پخش سفارشی برای خروجی M3U</string>
     <string name="restore_playlists">بازیابی از فایل (واردات)</string>
-    <string name="restore_playlists_desc">وارد کردن لیست‌های پخش از فایل پشتیبان JSON</string>
+    <string name="restore_playlists_desc">وارد کردن لیست‌های پخش از فایل M3U یا JSON</string>
     <string name="create_backup">ایجاد پشتیبان</string>
     <string name="restore_from_file">بازیابی از فایل</string>
     <string name="backup_success">پشتیبان‌گیری لیست‌های پخش با موفقیت انجام شد!</string>

@@ -250,9 +250,9 @@
     <string name="playlist_backup_restore_desc">Export or restore your custom playlists</string>
     <string name="playlist_backup_dialog_title">Playlist Backup &amp; Restore</string>
     <string name="export_playlists">Create Backup (Export)</string>
-    <string name="export_playlists_desc">Select custom playlists to export to JSON</string>
+    <string name="export_playlists_desc">Select custom playlists to export to M3U</string>
     <string name="restore_playlists">Restore from File (Import)</string>
-    <string name="restore_playlists_desc">Import custom playlists from backup JSON file</string>
+    <string name="restore_playlists_desc">Import custom playlists from M3U or JSON file</string>
     <string name="create_backup">Create Backup</string>
     <string name="restore_from_file">Restore from File</string>
     <string name="backup_success">Playlists backed up successfully!</string>

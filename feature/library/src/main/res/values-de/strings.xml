@@ -250,9 +250,9 @@
     <string name="playlist_backup_restore_desc">Benutzerdefinierte Playlists exportieren oder wiederherstellen</string>
     <string name="playlist_backup_dialog_title">Playlist-Backup &amp; Wiederherstellung</string>
     <string name="export_playlists">Backup erstellen (Export)</string>
-    <string name="export_playlists_desc">Benutzerdefinierte Playlists als JSON exportieren</string>
+    <string name="export_playlists_desc">Benutzerdefinierte Playlists als M3U exportieren</string>
     <string name="restore_playlists">Aus Datei wiederherstellen (Import)</string>
-    <string name="restore_playlists_desc">Benutzerdefinierte Playlists aus JSON-Datei importieren</string>
+    <string name="restore_playlists_desc">Benutzerdefinierte Playlists aus M3U- oder JSON-Datei importieren</string>
     <string name="create_backup">Backup erstellen</string>
     <string name="restore_from_file">Aus Datei wiederherstellen</string>
     <string name="backup_success">Playlists erfolgreich gesichert!</string>
