@@ -91,12 +91,12 @@ interface PlaylistRepository {
     fun getCustomPlaylistsForBackup(): Flow<List<CustomPlaylistBackupInfo>>
 
     /**
-     * Exports selected custom playlists and their tracks to a JSON file via Uri.
+     * Exports selected custom playlists and their tracks to a standard M3U file via Uri.
      */
     suspend fun exportCustomPlaylists(playlistIds: List<Long>, uri: Uri)
 
     /**
-     * Imports custom playlists and tracks from a JSON file via Uri into the Room database.
+     * Imports custom playlists and tracks from an M3U or legacy JSON file via Uri into the Room database.
      */
     suspend fun importCustomPlaylists(uri: Uri)
 }
