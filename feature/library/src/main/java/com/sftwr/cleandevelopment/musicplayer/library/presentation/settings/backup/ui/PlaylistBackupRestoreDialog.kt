@@ -70,7 +70,7 @@ fun PlaylistBackupRestoreDialog(
     val accent = palette.accent
 
     val createBackupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json")
+        contract = ActivityResultContracts.CreateDocument("audio/x-mpegurl")
     ) { uri: Uri? ->
         uri?.let { viewModel.exportPlaylists(it) }
     }
@@ -236,7 +236,7 @@ fun PlaylistBackupRestoreDialog(
 
                         Button(
                             onClick = {
-                                val fileName = "playlists_backup_${System.currentTimeMillis()}.json"
+                                val fileName = "playlists_backup_${System.currentTimeMillis()}.m3u"
                                 createBackupLauncher.launch(fileName)
                             },
                             enabled = uiState.playlists.any { it.isSelected },
@@ -285,7 +285,16 @@ fun PlaylistBackupRestoreDialog(
 
                     OutlinedButton(
                         onClick = {
-                            restoreBackupLauncher.launch(arrayOf("application/json", "*/*"))
+                            restoreBackupLauncher.launch(
+                                arrayOf(
+                                    "audio/x-mpegurl",
+                                    "audio/mpegurl",
+                                    "application/x-mpegurl",
+                                    "text/plain",
+                                    "application/json",
+                                    "*/*"
+                                )
+                            )
                         },
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.outlinedButtonColors(
