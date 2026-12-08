@@ -21,6 +21,10 @@ import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistBackupContain
 import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistType
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Song
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.PlaylistRepository
+import com.sftwr.cleandevelopment.musicplayer.data.source.ContentStreamProvider
+import com.sftwr.cleandevelopment.musicplayer.data.source.DefaultContentStreamProvider
+import com.sftwr.cleandevelopment.musicplayer.data.util.M3uPlaylistParser
+import com.sftwr.cleandevelopment.musicplayer.data.util.M3uTrack
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -34,7 +38,8 @@ import javax.inject.Inject
 class PlaylistRepositoryImpl @Inject constructor(
     private val playlistDao: PlaylistDao,
     private val songDao: SongDao,
-    @param:ApplicationContext private val context: Context
+    @param:ApplicationContext private val context: Context,
+    private val contentStreamProvider: ContentStreamProvider = DefaultContentStreamProvider(context)
 ) : PlaylistRepository {
 
     override fun getPlaylists(): Flow<List<Playlist>> {
@@ -228,8 +233,6 @@ class PlaylistRepositoryImpl @Inject constructor(
             .flowOn(Dispatchers.IO)
     }
 
-    private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }
-
     override suspend fun exportCustomPlaylists(playlistIds: List<Long>, uri: Uri) = withContext(Dispatchers.IO) {
         val playlistsToExport = if (playlistIds.isEmpty()) {
             playlistDao.getAllCustomPlaylistsOnce()
@@ -259,28 +262,111 @@ class PlaylistRepositoryImpl @Inject constructor(
             )
         }
 
-        val container = PlaylistBackupContainer(
-            version = 1,
-            exportedAt = System.currentTimeMillis(),
-            playlists = exportedPlaylists
-        )
+        val m3uContent = M3uPlaylistParser.exportToM3u(exportedPlaylists)
 
-        val jsonString = json.encodeToString(PlaylistBackupContainer.serializer(), container)
-
-        context.contentResolver.openOutputStream(uri)?.use { outputStream ->
-            outputStream.write(jsonString.toByteArray(Charsets.UTF_8))
+        contentStreamProvider.openOutputStream(uri)?.use { outputStream ->
+            outputStream.write(m3uContent.toByteArray(Charsets.UTF_8))
         } ?: throw IllegalStateException("Unable to open output stream for URI: $uri")
     }
 
     private val containerJson = Json { ignoreUnknownKeys = true }
 
     override suspend fun importCustomPlaylists(uri: Uri) = withContext(Dispatchers.IO) {
-        val jsonString = context.contentResolver.openInputStream(uri)?.use { inputStream ->
+        val content = contentStreamProvider.openInputStream(uri)?.use { inputStream ->
             inputStream.bufferedReader(Charsets.UTF_8).readText()
         } ?: throw IllegalStateException("Unable to open input stream for URI: $uri")
 
-        val container = containerJson.decodeFromString<PlaylistBackupContainer>(jsonString)
+        val trimmedContent = content.trim()
 
+        // Check for legacy JSON backup format for backward compatibility
+        if (trimmedContent.startsWith("{") || trimmedContent.contains("\"playlists\":")) {
+            val legacyImportResult = runCatching {
+                val container = containerJson.decodeFromString<PlaylistBackupContainer>(trimmedContent)
+                importJsonPlaylists(container)
+            }
+            if (legacyImportResult.isSuccess) {
+                return@withContext
+            }
+        }
+
+        // Standard M3U Import
+        val fallbackName = getFileNameFromUri(uri)
+        val parsedPlaylists = M3uPlaylistParser.parseM3u(content, fallbackName)
+
+        if (parsedPlaylists.isEmpty()) return@withContext
+
+        val allExistingSongs = songDao.getAllSongsOnce()
+        val songsByExactPath = allExistingSongs.associateBy { it.path }
+        val songsByNormalizedPath = allExistingSongs.associateBy { normalizePath(it.path) }
+        val songsByFileName = allExistingSongs.groupBy { extractFileName(it.path).lowercase() }
+        val songsByTitleAndArtist = allExistingSongs.associateBy { "${it.artist.trim().lowercase()}|${it.title.trim().lowercase()}" }
+        val songsByTitle = allExistingSongs.groupBy { it.title.trim().lowercase() }
+        val songsById = allExistingSongs.associateBy { it.id }
+
+        val now = System.currentTimeMillis()
+
+        for (m3uPlaylist in parsedPlaylists) {
+            val newPlaylistEntity = PlaylistEntity(
+                name = m3uPlaylist.name,
+                createdAt = now
+            )
+            val newPlaylistId = playlistDao.insertPlaylist(newPlaylistEntity)
+
+            val crossRefs = mutableListOf<PlaylistSongCrossRef>()
+
+            for (m3uTrack in m3uPlaylist.tracks) {
+                var matchedSong: SongEntity? = findMatchingSong(
+                    m3uTrack = m3uTrack,
+                    songsByExactPath = songsByExactPath,
+                    songsByNormalizedPath = songsByNormalizedPath,
+                    songsByFileName = songsByFileName,
+                    songsByTitleAndArtist = songsByTitleAndArtist,
+                    songsByTitle = songsByTitle,
+                    songsById = songsById
+                )
+
+                if (matchedSong == null) {
+                    val rawPath = m3uTrack.path.removePrefix("file://")
+                    val file = java.io.File(rawPath)
+                    if (file.exists() && file.isFile) {
+                        val songId = kotlin.math.abs(rawPath.hashCode().toLong()).let { if (it == 0L) now else it }
+                        val title = m3uTrack.title ?: file.nameWithoutExtension
+                        val artist = m3uTrack.artist ?: "Unknown Artist"
+                        val durationMs = (m3uTrack.durationSeconds ?: 0L) * 1000L
+                        val newSong = SongEntity(
+                            id = songId,
+                            title = title,
+                            artist = artist,
+                            album = "Unknown Album",
+                            albumId = -1L,
+                            duration = durationMs,
+                            size = file.length(),
+                            path = rawPath,
+                            dateAdded = now
+                        )
+                        songDao.upsertSongs(listOf(newSong))
+                        matchedSong = newSong
+                    }
+                }
+
+                if (matchedSong != null) {
+                    crossRefs.add(
+                        PlaylistSongCrossRef(
+                            playlistId = newPlaylistId,
+                            songId = matchedSong.id,
+                            addedAt = now
+                        )
+                    )
+                }
+            }
+
+            if (crossRefs.isNotEmpty()) {
+                playlistDao.insertPlaylistSongCrossRefs(crossRefs)
+            }
+        }
+    }
+
+    private suspend fun importJsonPlaylists(container: PlaylistBackupContainer) {
         for ((name, createdAt, tracks) in container.playlists) {
             val newPlaylistEntity = PlaylistEntity(
                 name = name,
@@ -321,6 +407,96 @@ class PlaylistRepositoryImpl @Inject constructor(
                 playlistDao.insertPlaylistSongCrossRefs(crossRefs)
             }
         }
+    }
+
+    private fun getFileNameFromUri(uri: Uri): String {
+        val fileName = contentStreamProvider.getFileName(uri)
+        if (fileName.isNullOrBlank()) {
+            return "Imported Playlist"
+        }
+        return fileName.substringBeforeLast(".")
+    }
+
+    private fun findMatchingSong(
+        m3uTrack: M3uTrack,
+        songsByExactPath: Map<String, SongEntity>,
+        songsByNormalizedPath: Map<String, SongEntity>,
+        songsByFileName: Map<String, List<SongEntity>>,
+        songsByTitleAndArtist: Map<String, SongEntity>,
+        songsByTitle: Map<String, List<SongEntity>>,
+        songsById: Map<Long, SongEntity>
+    ): SongEntity? {
+        // 1. Exact path match
+        songsByExactPath[m3uTrack.path]?.let { return it }
+
+        // 2. Normalized path match
+        val normPath = normalizePath(m3uTrack.path)
+        songsByNormalizedPath[normPath]?.let { return it }
+
+        // 3. ID / Content URI match
+        val idFromUri = extractSongIdFromPathOrUri(m3uTrack.path)
+        if (idFromUri != null) {
+            songsById[idFromUri]?.let { return it }
+        }
+
+        // 4. Filename match
+        val fileName = extractFileName(m3uTrack.path).lowercase()
+        if (fileName.isNotBlank()) {
+            val candidateSongs = songsByFileName[fileName]
+            if (!candidateSongs.isNullOrEmpty()) {
+                if (candidateSongs.size == 1) return candidateSongs.first()
+                if (!m3uTrack.artist.isNullOrBlank() || !m3uTrack.title.isNullOrBlank()) {
+                    val match = candidateSongs.find { song ->
+                        (m3uTrack.artist.isNullOrBlank() || song.artist.equals(m3uTrack.artist, ignoreCase = true)) &&
+                                (m3uTrack.title.isNullOrBlank() || song.title.equals(m3uTrack.title, ignoreCase = true))
+                    }
+                    if (match != null) return match
+                }
+                return candidateSongs.first()
+            }
+        }
+
+        // 5. Title & Artist match
+        if (!m3uTrack.artist.isNullOrBlank() && !m3uTrack.title.isNullOrBlank()) {
+            val key = "${m3uTrack.artist.trim().lowercase()}|${m3uTrack.title.trim().lowercase()}"
+            songsByTitleAndArtist[key]?.let { return it }
+        }
+
+        // 6. Title match
+        if (!m3uTrack.title.isNullOrBlank()) {
+            val candidateSongs = songsByTitle[m3uTrack.title.trim().lowercase()]
+            if (!candidateSongs.isNullOrEmpty()) {
+                if (!m3uTrack.artist.isNullOrBlank()) {
+                    candidateSongs.find { it.artist.equals(m3uTrack.artist, ignoreCase = true) }?.let { return it }
+                }
+                return candidateSongs.first()
+            }
+        }
+
+        return null
+    }
+
+    private fun normalizePath(path: String): String {
+        return runCatching {
+            java.net.URLDecoder.decode(path, "UTF-8")
+        }.getOrDefault(path)
+            .removePrefix("file://")
+            .replace('\\', '/')
+            .trim()
+            .lowercase()
+    }
+
+    private fun extractFileName(path: String): String {
+        val norm = normalizePath(path)
+        return norm.substringAfterLast('/')
+    }
+
+    private fun extractSongIdFromPathOrUri(path: String): Long? {
+        if (path.startsWith("content://", ignoreCase = true)) {
+            val idSegment = path.substringAfterLast('/')
+            return idSegment.toLongOrNull()
+        }
+        return path.toLongOrNull()
     }
 }
 
