@@ -48,11 +48,15 @@ object WidgetStateUpdater {
                 }
             }
 
-            runCatching { GlassmorphismPlayerWidget().updateAll(context) }
-                .onFailure { e -> Log.w(TAG, "Error rendering GlassmorphismPlayerWidget: ${e.message}") }
+            if (playerGlanceIds.isNotEmpty()) {
+                runCatching { GlassmorphismPlayerWidget().updateAll(context) }
+                    .onFailure { e -> Log.w(TAG, "Error rendering GlassmorphismPlayerWidget: ${e.message}") }
+            }
 
-            runCatching { LyricTickerWidget().updateAll(context) }
-                .onFailure { e -> Log.w(TAG, "Error rendering LyricTickerWidget: ${e.message}") }
+            if (lyricGlanceIds.isNotEmpty()) {
+                runCatching { LyricTickerWidget().updateAll(context) }
+                    .onFailure { e -> Log.w(TAG, "Error rendering LyricTickerWidget: ${e.message}") }
+            }
         }
     }
 
