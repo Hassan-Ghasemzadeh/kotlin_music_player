@@ -202,6 +202,10 @@ class PlayerManager @Inject constructor(
         audioFocusManager.abandonAudioFocus()
     }
 
+    override fun getCurrentPosition(): Long {
+        return runCatching { crossfadeCoordinator.currentPlayer.currentPosition }.getOrDefault(0L).coerceAtLeast(0L)
+    }
+
     init {
         audioFocusManager.initialize(
             onPauseAllPlayersInternal = { pauseAllPlayersInternal() },
