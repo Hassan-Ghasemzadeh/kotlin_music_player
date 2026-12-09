@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import androidx.annotation.OptIn
+import androidx.core.app.ServiceCompat
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
@@ -57,8 +58,17 @@ class MusicPlaybackService : MediaSessionService() {
     private var allowExternalDevicePlayback = true
     private var isAlbumArtworkEnabled = true
 
-    internal var isForegroundService = false
-    internal var foregroundStartFailed = false
+    internal var isForegroundService: Boolean
+        get() = notificationManagerHelper.isForegroundServiceState
+        set(value) {
+            notificationManagerHelper.isForegroundServiceState = value
+        }
+
+    internal var foregroundStartFailed: Boolean
+        get() = notificationManagerHelper.foregroundStartFailedState
+        set(value) {
+            notificationManagerHelper.foregroundStartFailedState = value
+        }
 
     private lateinit var notificationManagerHelper: ServiceNotificationManager
     private lateinit var broadcastReceiversHelper: ServiceBroadcastReceivers
@@ -71,34 +81,18 @@ class MusicPlaybackService : MediaSessionService() {
         @Volatile
         var isForeground: Boolean = false
             internal set
-
-        internal var isForegroundServiceState: Boolean
-            get() = (MediaSessionServiceHolder.currentService?.isForegroundService ?: false)
-            set(value) {
-                MediaSessionServiceHolder.currentService?.isForegroundService = value
-            }
-
-        internal var foregroundStartFailedState: Boolean
-            get() = (MediaSessionServiceHolder.currentService?.foregroundStartFailed ?: false)
-            set(value) {
-                MediaSessionServiceHolder.currentService?.foregroundStartFailed = value
-            }
-
-        private object MediaSessionServiceHolder {
-            var currentService: MusicPlaybackService? = null
-        }
     }
 
     override fun onCreate() {
         super.onCreate()
-        MediaSessionServiceHolder.currentService = this
         isRunning = true
         Log.d("MusicPlaybackService", "onCreate called. isRunning=$isRunning")
 
         notificationManagerHelper = ServiceNotificationManager(
             service = this,
             playerManagerProvider = { playerManager },
-            getLockscreenControlsEnabled = { lockscreenControlsEnabled }
+            getLockscreenControlsEnabled = { lockscreenControlsEnabled },
+            getMediaSession = { mediaSession }
         )
         notificationManagerHelper.createNotificationChannel()
 
@@ -185,6 +179,12 @@ class MusicPlaybackService : MediaSessionService() {
         if (inFg) {
             foregroundStartFailed = false
         }
+
+        val isPlaying = mediaSession?.player?.isPlaying == true
+        if (isPlaying && !isForegroundService) {
+            notificationManagerHelper.tryPromoteToForeground()
+        }
+
         return try {
             super.onStartCommand(intent, flags, startId)
         } catch (e: Throwable) {
@@ -210,7 +210,10 @@ class MusicPlaybackService : MediaSessionService() {
         override fun onActivityResumed(activity: Activity) {
             resumedActivityCount++
             foregroundStartFailed = false
-            notificationManagerHelper.tryPromoteToForeground()
+            val isPlaying = mediaSession?.player?.isPlaying == true
+            if (isPlaying && !isForegroundService) {
+                notificationManagerHelper.tryPromoteToForeground()
+            }
             playerManager?.checkResumeOnForeground()
         }
 
@@ -248,13 +251,28 @@ class MusicPlaybackService : MediaSessionService() {
 
     @OptIn(UnstableApi::class)
     override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
-        try {
-            super.onUpdateNotification(session, false)
-        } catch (e: Throwable) {
-            Log.w("MusicPlaybackService", "Error updating notification via super: ${e.message}")
+        if (startInForegroundRequired) {
+            try {
+                super.onUpdateNotification(session, true)
+            } catch (e: Throwable) {
+                if (ServiceNotificationManager.isForegroundStartNotAllowedException(e)) {
+                    Log.w("MusicPlaybackService", "ForegroundServiceStartNotAllowedException in super.onUpdateNotification: ${e.message}")
+                    foregroundStartFailed = true
+                } else {
+                    Log.w("MusicPlaybackService", "Error updating notification via super: ${e.message}")
+                }
+                notificationManagerHelper.tryPromoteToForeground()
+            }
+            notificationManagerHelper.onUpdateNotification(true)
+        } else {
+            try {
+                ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_DETACH)
+                notificationManagerHelper.notifyLatestNotification()
+            } catch (e: Throwable) {
+                Log.w("MusicPlaybackService", "Error in stopForeground: ${e.message}")
+            }
+            notificationManagerHelper.onUpdateNotification(false)
         }
-
-        notificationManagerHelper.tryPromoteToForeground()
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -294,7 +312,6 @@ class MusicPlaybackService : MediaSessionService() {
         isForegroundService = false
         isForeground = false
         isRunning = false
-        MediaSessionServiceHolder.currentService = null
         super.onDestroy()
     }
 }
