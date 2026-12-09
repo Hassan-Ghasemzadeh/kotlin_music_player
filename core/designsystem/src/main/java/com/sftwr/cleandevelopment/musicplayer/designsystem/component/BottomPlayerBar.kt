@@ -42,7 +42,7 @@ import coil.compose.AsyncImage
 import com.sftwr.cleandevelopment.musicplayer.designsystem.R
 
 /**
- * Compact and sleek bottom mini player bar displaying track metadata and controls.
+ * Compact and sleek bottom mini player bar displaying track metadata, controls, and progress line.
  */
 @Composable
 fun BottomPlayerBar(
@@ -53,6 +53,8 @@ fun BottomPlayerBar(
     songTitle: String,
     artistName: String,
     isPlaying: Boolean,
+    progress: Float = 0f,
+    accentColor: Color = Color.Cyan,
     onPlayPauseClick: () -> Unit,
     onNextClick: () -> Unit,
     onPreviousClick: () -> Unit,
@@ -62,126 +64,147 @@ fun BottomPlayerBar(
         shape = RoundedCornerShape(14.dp),
         modifier = modifier
             .fillMaxWidth()
-            .height(56.dp) // ارتفاع کاهش‌یافته و جمع‌وجورتر (به جای 64dp)
+            .height(56.dp)
             .clickable(onClick = onPlayerClick)
     ) {
-        val layoutDirection = LocalLayoutDirection.current
-        CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 10.dp, vertical = 4.dp), // پدینگ داخلی فشرده‌تر
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            val layoutDirection = LocalLayoutDirection.current
+            CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
                 Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f, fill = false)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    // عکس آلبوم کوچک‌تر و ظریف‌تر (40dp)
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color.Gray)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
                     ) {
-                        val isAlbumArtworkEnabled = LocalAlbumArtworkEnabled.current
-                        if (isAlbumArtworkEnabled && artUri != null) {
-                            AsyncImage(
-                                model = artUri,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                            )
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(Color.DarkGray),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.ic_default_album_art),
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color.Gray)
+                        ) {
+                            val isAlbumArtworkEnabled = LocalAlbumArtworkEnabled.current
+                            if (isAlbumArtworkEnabled && artUri != null) {
+                                AsyncImage(
+                                    model = artUri,
                                     contentDescription = null,
-                                    modifier = Modifier.matchParentSize(),
-                                    contentScale = ContentScale.Crop
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                )
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(Color.DarkGray),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Image(
+                                        painter = painterResource(id = R.drawable.ic_default_album_art),
+                                        contentDescription = null,
+                                        modifier = Modifier.matchParentSize(),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.width(10.dp))
+
+                        Column(
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = songTitle,
+                                color = Color.White,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(modifier = Modifier.height(1.dp))
+                            Text(
+                                text = artistName,
+                                color = Color.White.copy(alpha = 0.7f),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Light,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(6.dp))
+
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(0.dp)
+                        ) {
+                            IconButton(
+                                enabled = hasPrevious,
+                                onClick = onPreviousClick,
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.SkipPrevious,
+                                    contentDescription = "Previous",
+                                    tint = Color.White.copy(alpha = if (hasPrevious) 1f else 0.3f),
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+
+                            IconButton(
+                                onClick = onPlayPauseClick,
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    contentDescription = "Play/Pause",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+
+                            IconButton(
+                                enabled = hasNext,
+                                onClick = onNextClick,
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.SkipNext,
+                                    contentDescription = "Next",
+                                    tint = Color.White.copy(alpha = if (hasNext) 1f else 0.3f),
+                                    modifier = Modifier.size(22.dp)
                                 )
                             }
                         }
                     }
-
-                    Spacer(modifier = Modifier.width(10.dp))
-
-                    Column {
-                        Text(
-                            text = songTitle,
-                            color = Color.White,
-                            fontSize = 13.5.sp, // فونت کمی جمع‌وجورتر
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(modifier = Modifier.height(1.dp))
-                        Text(
-                            text = artistName,
-                            color = Color.White.copy(alpha = 0.7f),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Light,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
                 }
+            }
 
-                Spacer(modifier = Modifier.width(6.dp))
-
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(0.dp) // حذف فاصله اضافه بین دکمه‌ها
-                    ) {
-                        IconButton(
-                            enabled = hasPrevious,
-                            onClick = onPreviousClick,
-                            modifier = Modifier.size(36.dp) // محدود کردن سایز کلیک آیکون‌ها برای جلوگیری از اشغال فضای اضافی
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.SkipPrevious,
-                                contentDescription = "Previous",
-                                tint = Color.White.copy(alpha = if (hasPrevious) 1f else 0.3f),
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-
-                        IconButton(
-                            onClick = onPlayPauseClick,
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = "Play/Pause",
-                                tint = Color.White,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-
-                        IconButton(
-                            enabled = hasNext,
-                            onClick = onNextClick,
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.SkipNext,
-                                contentDescription = "Next",
-                                tint = Color.White.copy(alpha = if (hasNext) 1f else 0.3f),
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
-                }
+            // Thin accent-colored progress line along the bottom edge of the Mini Player
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .align(Alignment.BottomCenter)
+                    .background(Color.White.copy(alpha = 0.15f))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progress.coerceIn(0f, 1f))
+                        .height(2.dp)
+                        .background(accentColor)
+                )
             }
         }
     }
