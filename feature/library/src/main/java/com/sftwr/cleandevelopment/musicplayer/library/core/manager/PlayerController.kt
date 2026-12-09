@@ -12,6 +12,7 @@ interface PlayerController {
     val currentSong: StateFlow<SongUiModel?>
     val isPlaying: StateFlow<Boolean>
     val queue: StateFlow<List<SongUiModel>> get() = MutableStateFlow(emptyList())
+    fun getCurrentPosition(): Long = 0L
     fun togglePlayPause()
     fun play() {}
     fun pause() {}
