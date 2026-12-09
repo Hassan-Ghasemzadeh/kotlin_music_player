@@ -157,39 +157,46 @@ internal class PlayerCrossfadeCoordinator(
         }
         crossfadeJob = playerScope.launch {
             while (isPlayingSupplier() && (crossfadeDurationSeconds > 0)) {
-                runOnMainThread {
-                    if (currentPlayer.isPlaying && !isCrossfading) {
-                        val durationMs = currentPlayer.duration
-                        val positionMs = currentPlayer.currentPosition
-                        val crossfadeDurationMs = crossfadeDurationSeconds * 1000L
+                if (currentPlayer.isPlaying && !isCrossfading) {
+                    val durationMs = currentPlayer.duration
+                    val positionMs = currentPlayer.currentPosition
+                    val crossfadeDurationMs = crossfadeDurationSeconds * 1000L
 
-                        if ((durationMs > 0L) && (crossfadeDurationMs > 0L)) {
-                            val remainingMs = durationMs - positionMs
-                            val effectiveCrossfadeMs = minOf(crossfadeDurationMs, durationMs / 2)
+                    if ((durationMs > 0L) && (crossfadeDurationMs > 0L)) {
+                        val remainingMs = durationMs - positionMs
+                        val effectiveCrossfadeMs = minOf(crossfadeDurationMs, durationMs / 2)
 
-                            if (remainingMs in 1..effectiveCrossfadeMs) {
-                                val activeQueue = activeQueueSupplier()
-                                val nextIndex = getNextTrackIndex(activeQueue)
-                                if (nextIndex != -1 && nextIndex in activeQueue.indices) {
-                                    triggerCrossfade(
-                                        nextIndex = nextIndex,
-                                        fadeDurationMs = effectiveCrossfadeMs,
-                                        activeQueue = activeQueue,
-                                        artworkCache = artworkCacheSupplier(),
-                                        isAlbumArtworkEnabled = isAlbumArtworkEnabledSupplier(),
-                                        requestAudioFocus = requestAudioFocus,
-                                        startPlaybackService = startPlaybackService,
-                                        onCurrentSongChanged = onCurrentSongChanged,
-                                        onUpdateIsPlayingState = onUpdateIsPlayingState,
-                                        loadArtworkForIndex = loadArtworkForIndex,
-                                        attachCurrentPlayerAudioFxSession = attachCurrentPlayerAudioFxSession,
-                                    )
-                                }
+                        if (remainingMs in 1..effectiveCrossfadeMs) {
+                            val activeQueue = activeQueueSupplier()
+                            val nextIndex = getNextTrackIndex(activeQueue)
+                            if (nextIndex != -1 && nextIndex in activeQueue.indices) {
+                                triggerCrossfade(
+                                    nextIndex = nextIndex,
+                                    fadeDurationMs = effectiveCrossfadeMs,
+                                    activeQueue = activeQueue,
+                                    artworkCache = artworkCacheSupplier(),
+                                    isAlbumArtworkEnabled = isAlbumArtworkEnabledSupplier(),
+                                    requestAudioFocus = requestAudioFocus,
+                                    startPlaybackService = startPlaybackService,
+                                    onCurrentSongChanged = onCurrentSongChanged,
+                                    onUpdateIsPlayingState = onUpdateIsPlayingState,
+                                    loadArtworkForIndex = loadArtworkForIndex,
+                                    attachCurrentPlayerAudioFxSession = attachCurrentPlayerAudioFxSession,
+                                )
                             }
+                            delay(CROSSFADE_MONITOR_DELAY_MS.milliseconds)
+                        } else if (remainingMs > effectiveCrossfadeMs + 2000L) {
+                            val sleepMs = (remainingMs - effectiveCrossfadeMs - 1000L).coerceIn(200L, 1500L)
+                            delay(sleepMs.milliseconds)
+                        } else {
+                            delay(CROSSFADE_MONITOR_DELAY_MS.milliseconds)
                         }
+                    } else {
+                        delay(500L.milliseconds)
                     }
+                } else {
+                    delay(500L.milliseconds)
                 }
-                delay(CROSSFADE_MONITOR_DELAY_MS.milliseconds)
             }
         }
     }
