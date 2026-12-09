@@ -431,12 +431,10 @@ class PlayerManager @Inject constructor(
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 updateIsPlayingState()
-                saveCurrentPlaybackState()
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
                 updateIsPlayingState()
-                saveCurrentPlaybackState()
                 if (playbackState == Player.STATE_ENDED && !crossfadeCoordinator.isCrossfading) {
                     checkAndPlayNextOrStop()
                 }
@@ -658,19 +656,10 @@ class PlayerManager @Inject constructor(
                 if (songs.isNotEmpty() && current != null) {
                     val currentIndex = songs.indexOfFirst { it.id == current.id }
                     if (currentIndex != -1 && currentIndex + 1 in songs.indices) {
-                        val nextSong = songs[currentIndex + 1]
                         val nextIndex = currentIndex + 1
-                        activeQueue = songs
-                        _queue.value = songs
-                        val mediaItems =
-                            songs.map { song -> artworkManager.artworkCache[song.id].let { art -> song.toMediaItem(isAlbumArtworkEnabled = isAlbumArtworkEnabled, artworkBytes = art) } }
-                        _currentSong.value = nextSong
-                        crossfadeCoordinator.currentPlayer.setMediaItems(mediaItems, nextIndex, 0L)
-                        crossfadeCoordinator.currentPlayer.prepare()
-                        if (!requestAudioFocus()) return@runOnMainThread
-                        crossfadeCoordinator.currentPlayer.play()
-                        startPlaybackService()
-                        loadArtworkForIndex(nextIndex)
+                        playerScope.launch {
+                            setQueue(songs, nextIndex)
+                        }
                     }
                 }
             }
@@ -692,19 +681,10 @@ class PlayerManager @Inject constructor(
                 if (songs.isNotEmpty() && current != null) {
                     val currentIndex = songs.indexOfFirst { it.id == current.id }
                     if (currentIndex != -1 && currentIndex - 1 in songs.indices) {
-                        val prevSong = songs[currentIndex - 1]
                         val prevIndex = currentIndex - 1
-                        activeQueue = songs
-                        _queue.value = songs
-                        val mediaItems =
-                            songs.map { song -> artworkManager.artworkCache[song.id].let { art -> song.toMediaItem(isAlbumArtworkEnabled = isAlbumArtworkEnabled, artworkBytes = art) } }
-                        _currentSong.value = prevSong
-                        crossfadeCoordinator.currentPlayer.setMediaItems(mediaItems, prevIndex, 0L)
-                        crossfadeCoordinator.currentPlayer.prepare()
-                        if (!requestAudioFocus()) return@runOnMainThread
-                        crossfadeCoordinator.currentPlayer.play()
-                        startPlaybackService()
-                        loadArtworkForIndex(prevIndex)
+                        playerScope.launch {
+                            setQueue(songs, prevIndex)
+                        }
                     }
                 }
             }
