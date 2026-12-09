@@ -6,17 +6,22 @@ import com.sftwr.cleandevelopment.musicplayer.domain.repository.WidgetMusicRepos
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Manages persisting playback state to preferences and synchronizing with AppWidget repository.
+ * Manages persisting playback state to preferences and synchronizing with AppWidget repository
+ * with debouncing to prevent main-thread event loops and Glance IPC storms during rapid playback actions.
  */
 internal class PlayerStateSyncManager(
     private val songPreferencesRepository: SongPreferencesRepository,
     private val widgetMusicRepository: WidgetMusicRepository,
     private val scope: CoroutineScope,
 ) {
+    private var syncJob: Job? = null
+
     fun saveCurrentPlaybackState(
         song: SongUiModel?,
         positionMs: Long,
@@ -29,23 +34,26 @@ internal class PlayerStateSyncManager(
         val songIdLong = song.id.toLongOrNull() ?: -1L
         val durMs = if (song.durationInMs > 0L) song.durationInMs else 0L
 
-        scope.launch(Dispatchers.IO) {
-            songPreferencesRepository.saveLastPlayedSong(
-                LastPlayedSongState(
-                    songId = song.id,
-                    title = song.title,
-                    artist = song.artist,
-                    uri = song.uri,
-                    duration = song.duration,
-                    durationInMs = song.durationInMs,
-                    positionMs = positionMs,
-                    album = song.album,
-                    albumId = song.albumId,
-                    albumArtUri = song.albumArtUri.orEmpty(),
-                    year = song.year,
-                    genre = song.genre,
-                ),
-            )
+        val lastPlayedState = LastPlayedSongState(
+            songId = song.id,
+            title = song.title,
+            artist = song.artist,
+            uri = song.uri,
+            duration = song.duration,
+            durationInMs = song.durationInMs,
+            positionMs = positionMs,
+            album = song.album,
+            albumId = song.albumId,
+            albumArtUri = song.albumArtUri.orEmpty(),
+            year = song.year,
+            genre = song.genre,
+        )
+
+        syncJob?.cancel()
+        syncJob = scope.launch(Dispatchers.IO) {
+            // 80ms debounce to conflate rapid listener events (e.g. onPlayWhenReady + onIsPlaying + onPlaybackState)
+            delay(80L)
+            songPreferencesRepository.saveLastPlayedSong(lastPlayedState)
 
             runCatching {
                 widgetMusicRepository.syncPlaybackState(
