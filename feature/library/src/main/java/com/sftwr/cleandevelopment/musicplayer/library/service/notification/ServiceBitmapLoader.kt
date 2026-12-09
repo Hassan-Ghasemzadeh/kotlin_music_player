@@ -8,7 +8,6 @@ import androidx.annotation.OptIn
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
-import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.extractAlbumArt
@@ -18,7 +17,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Custom Media3 [BitmapLoader] responsible for decoding artwork bytes and URI album art
- * while supporting settings-based toggle for album artwork and caching a default placeholder bitmap.
+ * while supporting settings-based toggle for album artwork and caching a default placeholder bitmap off the main thread.
  */
 @OptIn(UnstableApi::class)
 class ServiceBitmapLoader(
@@ -26,26 +25,37 @@ class ServiceBitmapLoader(
     private val isAlbumArtworkEnabled: () -> Boolean,
 ) : BitmapLoader {
 
-    private val cachedDefaultBitmap: Bitmap by lazy {
-        runCatching {
-            BitmapFactory.decodeResource(
-                context.resources,
-                com.sftwr.cleandevelopment.musicplayer.home.R.drawable.ic_default_album_art
-            )
-        }.getOrNull() ?: Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+    @Volatile
+    private var defaultBitmap: Bitmap? = null
+
+    init {
+        CoroutineScope(Dispatchers.IO).launch {
+            loadDefaultBitmap()
+        }
     }
 
-    private fun loadDefaultBitmap(): Bitmap = cachedDefaultBitmap
+    private fun loadDefaultBitmap(): Bitmap {
+        return defaultBitmap ?: synchronized(this) {
+            defaultBitmap ?: runCatching {
+                BitmapFactory.decodeResource(
+                    context.resources,
+                    com.sftwr.cleandevelopment.musicplayer.home.R.drawable.ic_default_album_art
+                )
+            }.getOrNull() ?: Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).also { defaultBitmap = it }
+        }
+    }
 
     override fun supportsMimeType(mimeType: String): Boolean = true
 
     override fun decodeBitmap(data: ByteArray): ListenableFuture<Bitmap> {
         val settable = SettableFuture.create<Bitmap>()
-        try {
-            val bitmap = BitmapFactory.decodeByteArray(data, 0, data.size)
-            settable.set(bitmap ?: loadDefaultBitmap())
-        } catch (_: Exception) {
-            settable.set(loadDefaultBitmap())
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val bitmap = BitmapFactory.decodeByteArray(data, 0, data.size)
+                settable.set(bitmap ?: loadDefaultBitmap())
+            } catch (_: Exception) {
+                settable.set(loadDefaultBitmap())
+            }
         }
         return settable
     }
@@ -61,7 +71,11 @@ class ServiceBitmapLoader(
 
     override fun loadBitmapFromMetadata(metadata: MediaMetadata): ListenableFuture<Bitmap>? {
         if (!isAlbumArtworkEnabled()) {
-            return Futures.immediateFuture(loadDefaultBitmap())
+            val settable = SettableFuture.create<Bitmap>()
+            CoroutineScope(Dispatchers.IO).launch {
+                settable.set(loadDefaultBitmap())
+            }
+            return settable
         }
         val artworkData = metadata.artworkData
         if (artworkData != null) {
@@ -78,6 +92,10 @@ class ServiceBitmapLoader(
             return loadBitmap(artworkUri)
         }
 
-        return Futures.immediateFuture(loadDefaultBitmap())
+        val settable = SettableFuture.create<Bitmap>()
+        CoroutineScope(Dispatchers.IO).launch {
+            settable.set(loadDefaultBitmap())
+        }
+        return settable
     }
 }
