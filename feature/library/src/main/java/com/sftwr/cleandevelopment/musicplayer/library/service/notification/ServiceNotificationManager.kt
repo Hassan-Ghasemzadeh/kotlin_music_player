@@ -7,16 +7,20 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaNotification
 import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaStyleNotificationHelper
 import com.google.common.collect.ImmutableList
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
 
@@ -25,16 +29,33 @@ internal const val NOTIFICATION_CHANNEL_ID = "music_playback_channel"
 
 /**
  * Manages notification channel creation, custom media notification provider, fallback notifications,
- * and service promotion to foreground with error resilience.
+ * and service promotion to foreground with error resilience and POST_NOTIFICATIONS permission checks.
  */
 @OptIn(UnstableApi::class)
 class ServiceNotificationManager(
     private val service: MusicPlaybackService,
     private val playerManagerProvider: () -> PlayerManager?,
     private val getLockscreenControlsEnabled: () -> Boolean,
+    private val getMediaSession: () -> MediaSession? = { null },
 ) {
 
     private var lastNotification: Notification? = null
+
+    var isForegroundServiceState: Boolean = false
+        internal set
+
+    var foregroundStartFailedState: Boolean = false
+        internal set
+
+    fun hasNotificationPermission(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            return ContextCompat.checkSelfPermission(
+                service,
+                android.Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        }
+        return true
+    }
 
     fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -44,6 +65,7 @@ class ServiceNotificationManager(
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
                 description = "Music playback controls and metadata display"
+                lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
             }
             service.getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
         }
@@ -61,13 +83,33 @@ class ServiceNotificationManager(
 
     fun onMediaNotificationCreated(notification: Notification) {
         lastNotification = notification
-        tryPromoteToForeground()
+    }
+
+    fun notifyLatestNotification() {
+        val notification = lastNotification ?: buildFallbackNotification()
+        try {
+            if (hasNotificationPermission()) {
+                service.getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, notification)
+            }
+        } catch (e: Throwable) {
+            Log.w("MusicPlaybackService", "Failed notifyLatestNotification: ${e.message}")
+        }
+    }
+
+    fun onUpdateNotification(startInForegroundRequired: Boolean) {
+        if (!startInForegroundRequired && isForegroundServiceState) {
+            isForegroundServiceState = false
+            MusicPlaybackService.isForeground = false
+            Log.d("MusicPlaybackService", "onUpdateNotification: Service demoted from foreground (playback paused/stopped).")
+        } else if (startInForegroundRequired && !isForegroundServiceState) {
+            tryPromoteToForeground()
+        }
     }
 
     fun tryPromoteToForeground() {
         val notification = lastNotification ?: buildFallbackNotification()
 
-        if (!MusicPlaybackService.isForegroundServiceState && !MusicPlaybackService.foregroundStartFailedState) {
+        if (!isForegroundServiceState && !foregroundStartFailedState) {
             try {
                 Log.d("MusicPlaybackService", "Executing ServiceCompat.startForeground with FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK...")
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -80,16 +122,16 @@ class ServiceNotificationManager(
                 } else {
                     service.startForeground(NOTIFICATION_ID, notification)
                 }
-                MusicPlaybackService.isForegroundServiceState = true
+                isForegroundServiceState = true
                 MusicPlaybackService.isForeground = true
-                MusicPlaybackService.foregroundStartFailedState = false
+                foregroundStartFailedState = false
                 Log.d("MusicPlaybackService", "ServiceCompat.startForeground SUCCESS: isForegroundService=true, isForeground=true")
             } catch (e: Throwable) {
                 if (isForegroundStartNotAllowedException(e)) {
                     Log.w("MusicPlaybackService", "ForegroundServiceStartNotAllowedException caught during ServiceCompat.startForeground: ${e.message}")
-                    MusicPlaybackService.isForegroundServiceState = false
+                    isForegroundServiceState = false
                     MusicPlaybackService.isForeground = false
-                    MusicPlaybackService.foregroundStartFailedState = true
+                    foregroundStartFailedState = true
                 } else {
                     Log.w("MusicPlaybackService", "Failed ServiceCompat.startForeground: ${e.message}", e)
                 }
@@ -97,7 +139,7 @@ class ServiceNotificationManager(
         }
     }
 
-    private fun buildFallbackNotification(): Notification {
+    fun buildFallbackNotification(): Notification {
         val activityIntent = service.packageManager.getLaunchIntentForPackage(service.packageName)
         val pendingIntent = if (activityIntent != null) {
             PendingIntent.getActivity(
@@ -109,15 +151,55 @@ class ServiceNotificationManager(
         val playerManager = playerManagerProvider()
         val songTitle = playerManager?.currentSong?.value?.title ?: service.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.media_notification_channel_name)
         val songArtist = playerManager?.currentSong?.value?.artist ?: ""
+        val isPlaying = playerManager?.isPlaying?.value == true
 
-        return NotificationCompat.Builder(service, NOTIFICATION_CHANNEL_ID)
+        val playPauseIntent = Intent(service, MusicPlaybackService::class.java).apply {
+            action = if (isPlaying) "ACTION_PAUSE" else "ACTION_PLAY"
+        }
+        val playPausePendingIntent = PendingIntent.getService(
+            service, 1, playPauseIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val prevIntent = Intent(service, MusicPlaybackService::class.java).apply { action = "ACTION_PREVIOUS" }
+        val prevPendingIntent = PendingIntent.getService(
+            service, 2, prevIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val nextIntent = Intent(service, MusicPlaybackService::class.java).apply { action = "ACTION_NEXT" }
+        val nextPendingIntent = PendingIntent.getService(
+            service, 3, nextIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val playPauseIcon = if (isPlaying) {
+            android.R.drawable.ic_media_pause
+        } else {
+            android.R.drawable.ic_media_play
+        }
+
+        val builder = NotificationCompat.Builder(service, NOTIFICATION_CHANNEL_ID)
             .setContentTitle(songTitle)
             .setContentText(songArtist)
             .setSmallIcon(com.sftwr.cleandevelopment.musicplayer.home.R.drawable.ic_notification)
-            .setOngoing(true)
+            .setOngoing(isPlaying)
+            .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
             .setContentIntent(pendingIntent)
             .setVisibility(if (getLockscreenControlsEnabled()) NotificationCompat.VISIBILITY_PUBLIC else NotificationCompat.VISIBILITY_SECRET)
-            .build()
+            .addAction(android.R.drawable.ic_media_previous, "Previous", prevPendingIntent)
+            .addAction(playPauseIcon, if (isPlaying) "Pause" else "Play", playPausePendingIntent)
+            .addAction(android.R.drawable.ic_media_next, "Next", nextPendingIntent)
+
+        val session = getMediaSession()
+        if (session != null) {
+            builder.setStyle(
+                MediaStyleNotificationHelper.MediaStyle(session)
+                    .setShowActionsInCompactView(0, 1, 2)
+            )
+        }
+
+        return builder.build()
     }
 
     companion object {
@@ -168,6 +250,7 @@ private class CustomMediaNotificationProvider(
             NotificationCompat.VISIBILITY_SECRET
         }
         mediaNotification.notification.visibility = visibility
+        mediaNotification.notification.category = NotificationCompat.CATEGORY_TRANSPORT
         onNotificationCreated(mediaNotification.notification)
         return mediaNotification
     }
