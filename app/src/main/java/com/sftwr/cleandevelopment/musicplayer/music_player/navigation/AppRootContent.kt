@@ -155,6 +155,15 @@ fun AppRootContent(
             } else null
         }
 
+        val currentPosition by produceState(initialValue = 0L, isPlaying, currentSong?.id) {
+            while (isPlaying) {
+                value = runCatching { playerManager.getCurrentPosition() }.getOrDefault(0L)
+                kotlinx.coroutines.delay(250L)
+            }
+        }
+        val duration = currentSong?.durationInMs?.coerceAtLeast(1L) ?: 1L
+        val progress = (currentPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+
         var isDrawerOpen by remember { mutableStateOf(false) }
         var selectedDrawerItem by remember { mutableStateOf("Equalizer") }
 
@@ -264,6 +273,8 @@ fun AppRootContent(
                                 songTitle = currentSong?.title.orEmpty(),
                                 artistName = currentSong?.artist.orEmpty(),
                                 isPlaying = isPlaying,
+                                progress = progress,
+                                accentColor = settings.colorPalette.accent,
                                 onPlayPauseClick = { playerManager.togglePlayPause() },
                                 onNextClick = { playerManager.playNext() },
                                 onPreviousClick = { playerManager.playPrevious() },
