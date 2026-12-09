@@ -149,81 +149,20 @@ internal class PlayerAudioFocusManager(
         val inCall = isCallActive()
         Log.d(TAG, "setResumeOnFocusGain: $resumeOnFocusGain -> $value | Reason: $reason (isCallActive=$inCall, audioMode=$audioMode)")
         resumeOnFocusGain = value
-        if (!value) {
-            cancelResumeFallback("resumeOnFocusGain set to false ($reason)")
-        }
     }
 
     fun cancelResumeFallback(reason: String) {
         if (resumeFallbackJob?.isActive == true) {
-            val audioMode = audioManager?.mode ?: AudioManager.MODE_NORMAL
-            val inCall = isCallActive()
-            Log.d(TAG, "cancelResumeFallback: Reason: $reason (isCallActive=$inCall, audioMode=$audioMode)")
+            Log.d(TAG, "cancelResumeFallback: Reason: $reason")
             resumeFallbackJob?.cancel()
             resumeFallbackJob = null
         }
     }
 
     fun startResumeFallback() {
-        cancelResumeFallback("Restarting ResumeFallback")
-        val audioMode = audioManager?.mode ?: AudioManager.MODE_NORMAL
-        val inCall = isCallActive()
-        Log.d(TAG, "startResumeFallback started (resumeOnFocusGain=$resumeOnFocusGain, isCallActive=$inCall, audioMode=$audioMode)")
-        resumeFallbackJob = playerScope.launch {
-            var attempts = 0
-            var consecutiveStoppedTicks = 0
-            while (isActive && resumeOnFocusGain) {
-                delay(RESUME_FALLBACK_DELAY_MS.milliseconds)
-                attempts++
-                val currentAudioMode = audioManager?.mode ?: AudioManager.MODE_NORMAL
-                val currentInCall = isCallActive()
-                if (currentInCall || currentAudioMode != AudioManager.MODE_NORMAL) {
-                    setResumeOnFocusGain(false, "Call became active during ResumeFallback (audioMode=$currentAudioMode, isCallActive=$currentInCall)")
-                    break
-                }
-
-                val externalActive = isExternalMediaPlaying()
-                if (externalActive) {
-                    consecutiveStoppedTicks = 0
-                    Log.d(TAG, "ResumeFallback attempt #$attempts: External video/media is STILL active. Waiting...")
-                    continue
-                } else {
-                    consecutiveStoppedTicks++
-                    Log.d(TAG, "ResumeFallback attempt #$attempts: External media stopped (consecutiveStoppedTicks=$consecutiveStoppedTicks).")
-                }
-
-                if (consecutiveStoppedTicks < 2) {
-                    Log.d(TAG, "ResumeFallback attempt #$attempts: External media stopped for $consecutiveStoppedTicks tick(s). Waiting for 2 consecutive stopped ticks...")
-                    continue
-                }
-
-                val inFg = isAppInForeground()
-                val isServiceAlive = MusicPlaybackService.isRunning
-                if (!isServiceAlive && !inFg && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    Log.w(TAG, "ResumeFallback attempt #$attempts: Service is not running and app is in background on SDK ${Build.VERSION.SDK_INT}. Cannot safely resume without FGS launch violation. Aborting fallback.")
-                    setResumeOnFocusGain(false, "Service dead in background on Android 12+")
-                    break
-                }
-
-                if (resumeOnFocusGain && !isCallActive() && currentAudioMode == AudioManager.MODE_NORMAL) {
-                    val granted = requestAudioFocus(forceRebuild = true)
-                    if (granted) {
-                        Log.d(TAG, "ResumeFallback successfully acquired or queued AudioFocus on attempt #$attempts after 2 consecutive stopped ticks. Auto-resuming via playInternal(requestFocus=false).")
-                        setResumeOnFocusGain(false, "ResumeFallback focus acquired/queued")
-                        if (isPlayingSupplier?.invoke() != true) {
-                            runCatching {
-                                onAutoResumePlayback?.invoke("ResumeFallback Focus Granted")
-                            }.onFailure { e ->
-                                Log.e(TAG, "Error auto-resuming playback in ResumeFallback: ${e.message}", e)
-                            }
-                        }
-                        break
-                    } else {
-                        Log.d(TAG, "ResumeFallback requestAudioFocus returned 0 (denied) on attempt #$attempts while external media is stopped. Keeping resumeOnFocusGain=true and leaving playback safely paused without killing process. Retrying on next tick...")
-                    }
-                }
-            }
-        }
+        // Event-driven AudioFocus handling via OnAudioFocusChangeListener (AUDIOFOCUS_GAIN)
+        // and app foreground callbacks replace background polling loops to prevent OEM battery audits.
+        cancelResumeFallback("startResumeFallback (event-driven mode)")
     }
 
     private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
