@@ -15,6 +15,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+import java.util.concurrent.ConcurrentHashMap
+
 /**
  * Manages extraction, caching, and async loading of song artwork bytes,
  * as well as data conversions to MediaItem and SongUiModel.
@@ -23,7 +25,7 @@ internal class PlayerArtworkManager(
     private val context: Context,
     private val artworkScope: CoroutineScope,
 ) {
-    val artworkCache = mutableMapOf<String, ByteArray>()
+    val artworkCache = ConcurrentHashMap<String, ByteArray>()
     private var artworkJob: Job? = null
 
     fun loadArtworkBytes(song: SongUiModel): ByteArray? {
