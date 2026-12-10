@@ -41,6 +41,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 
+import com.sftwr.cleandevelopment.musicplayer.library.core.manager.MediaControllerManager
+
 /**
  * PlayerViewModel manages the audio playback states, transport controls (play, pause, skip, seek),
  * repeat/shuffle configurations, favorites, sharing, custom playlist adding, and periodic progress tracking.
@@ -48,6 +50,7 @@ import kotlinx.coroutines.flow.flowOf
 @HiltViewModel
 class PlayerViewModel @Inject constructor(
     private val playerManager: PlayerManager,
+    private val mediaControllerManager: MediaControllerManager,
     private val getDeviceSongsUseCase: GetDeviceSongsUseCase,
     getPlaylistsUseCase: GetPlaylistsUseCase,
     private val addSongToPlaylistUseCase: AddSongToPlaylistUseCase,
@@ -246,6 +249,7 @@ class PlayerViewModel @Inject constructor(
     val repeatMode: StateFlow<RepeatMode> = _repeatMode.asStateFlow()
 
     init {
+        mediaControllerManager.connect()
         loadDeviceSongs()
         startPositionUpdater()
         observeCurrentSong()
@@ -267,6 +271,7 @@ class PlayerViewModel @Inject constructor(
     override fun onCleared() {
         super.onCleared()
         shakeDetector.stop()
+        mediaControllerManager.release()
     }
 
     private fun observeCurrentSong() {
