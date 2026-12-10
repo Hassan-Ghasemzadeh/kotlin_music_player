@@ -10,7 +10,6 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import androidx.annotation.OptIn
-import androidx.core.app.ServiceCompat
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
@@ -180,6 +179,16 @@ class MusicPlaybackService : MediaSessionService() {
             foregroundStartFailed = false
         }
 
+        intent?.action?.let { action ->
+            val player = mediaSession?.player
+            when (action) {
+                "ACTION_PLAY" -> player?.play()
+                "ACTION_PAUSE" -> player?.pause()
+                "ACTION_PREVIOUS" -> player?.seekToPreviousMediaItem()
+                "ACTION_NEXT" -> player?.seekToNextMediaItem()
+            }
+        }
+
         val isPlaying = mediaSession?.player?.isPlaying == true
         if (isPlaying && !isForegroundService) {
             notificationManagerHelper.tryPromoteToForeground()
@@ -251,37 +260,32 @@ class MusicPlaybackService : MediaSessionService() {
 
     @OptIn(UnstableApi::class)
     override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
-        if (startInForegroundRequired) {
-            try {
-                super.onUpdateNotification(session, true)
-            } catch (e: Throwable) {
-                if (ServiceNotificationManager.isForegroundStartNotAllowedException(e)) {
-                    Log.w("MusicPlaybackService", "ForegroundServiceStartNotAllowedException in super.onUpdateNotification: ${e.message}")
-                    foregroundStartFailed = true
-                } else {
-                    Log.w("MusicPlaybackService", "Error updating notification via super: ${e.message}")
-                }
+        try {
+            super.onUpdateNotification(session, startInForegroundRequired)
+        } catch (e: Throwable) {
+            if (ServiceNotificationManager.isForegroundStartNotAllowedException(e)) {
+                Log.w("MusicPlaybackService", "ForegroundServiceStartNotAllowedException in super.onUpdateNotification: ${e.message}")
+                foregroundStartFailed = true
+            } else {
+                Log.w("MusicPlaybackService", "Error updating notification via super: ${e.message}", e)
+            }
+            if (startInForegroundRequired) {
                 notificationManagerHelper.tryPromoteToForeground()
             }
-            notificationManagerHelper.onUpdateNotification(true)
-        } else {
-            try {
-                ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_DETACH)
-                notificationManagerHelper.notifyLatestNotification()
-            } catch (e: Throwable) {
-                Log.w("MusicPlaybackService", "Error in stopForeground: ${e.message}")
-            }
-            notificationManagerHelper.onUpdateNotification(false)
         }
+        notificationManagerHelper.onUpdateNotification(startInForegroundRequired)
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         Log.d("MusicPlaybackService", "onTaskRemoved called with rootIntent=$rootIntent")
         playerManager?.saveCurrentPlaybackState()
         val player = mediaSession?.player
-        if (player == null || !player.playWhenReady || player.playbackState == Player.STATE_ENDED) {
-            Log.d("MusicPlaybackService", "onTaskRemoved stopping service via stopSelf()")
+        val isPlaying = player?.isPlaying == true || player?.playWhenReady == true
+        if (!isPlaying) {
+            Log.d("MusicPlaybackService", "onTaskRemoved: Playback paused/ended. Stopping service cleanly via stopSelf()")
             stopSelf()
+        } else {
+            Log.d("MusicPlaybackService", "onTaskRemoved: Playback active. Keeping foreground service running.")
         }
         super.onTaskRemoved(rootIntent)
     }
