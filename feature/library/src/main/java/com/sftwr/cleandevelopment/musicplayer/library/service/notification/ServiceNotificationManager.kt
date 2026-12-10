@@ -98,6 +98,11 @@ class ServiceNotificationManager(
 
     fun onUpdateNotification(startInForegroundRequired: Boolean) {
         if (!startInForegroundRequired && isForegroundServiceState) {
+            try {
+                ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_DETACH)
+            } catch (e: Throwable) {
+                Log.w("MusicPlaybackService", "Error in ServiceCompat.stopForeground: ${e.message}")
+            }
             isForegroundServiceState = false
             MusicPlaybackService.isForeground = false
             Log.d("MusicPlaybackService", "onUpdateNotification: Service demoted from foreground (playback paused/stopped).")
