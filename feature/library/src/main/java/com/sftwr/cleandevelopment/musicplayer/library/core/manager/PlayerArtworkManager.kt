@@ -3,9 +3,11 @@ package com.sftwr.cleandevelopment.musicplayer.library.core.manager
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.os.Build
+import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.util.UnstableApi
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Song
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.formatTime
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
@@ -82,12 +84,18 @@ internal class PlayerArtworkManager(
 }
 
 internal fun Song.toUiModel(): SongUiModel {
+    val effectiveUri = when {
+        contentUri != android.net.Uri.EMPTY && contentUri.toString().isNotBlank() -> contentUri.toString()
+        path.startsWith("content://") || path.startsWith("file://") || path.startsWith("http") -> path
+        path.isNotBlank() -> android.net.Uri.fromFile(java.io.File(path)).toString()
+        else -> ""
+    }
     return SongUiModel(
         id = id.toString(),
         title = title,
         artist = artist,
         duration = duration.formatTime(),
-        uri = path,
+        uri = effectiveUri,
         year = year,
         album = album,
         genre = genre,
@@ -98,28 +106,40 @@ internal fun Song.toUiModel(): SongUiModel {
     )
 }
 
+@OptIn(UnstableApi::class)
 internal fun SongUiModel.toMediaItem(
     isAlbumArtworkEnabled: Boolean = true,
     artworkBytes: ByteArray? = null,
 ): MediaItem {
-    val artUri = if (isAlbumArtworkEnabled) uri.toUri() else null
+    val artUri = if (isAlbumArtworkEnabled && !albumArtUri.isNullOrBlank()) albumArtUri.toUri() else null
     val effectiveArtworkBytes = if (isAlbumArtworkEnabled) artworkBytes else null
+    val mediaUri = when {
+        uri.startsWith("content://") || uri.startsWith("file://") || uri.startsWith("http") -> uri.toUri()
+        uri.isNotBlank() -> android.net.Uri.fromFile(java.io.File(uri))
+        else -> android.net.Uri.EMPTY
+    }
 
     return MediaItem.Builder()
-        .setUri(uri.toUri())
+        .setUri(mediaUri)
         .setMediaId(id)
         .setMediaMetadata(
             MediaMetadata.Builder()
                 .setTitle(title)
                 .setArtist(artist)
                 .setAlbumTitle(album)
+                .setIsPlayable(true)
                 .apply {
+                    if (durationInMs > 0) {
+                        setDurationMs(durationInMs)
+                    }
                     if (effectiveArtworkBytes != null) {
                         setArtworkData(
                             effectiveArtworkBytes,
                             MediaMetadata.PICTURE_TYPE_FRONT_COVER,
                         )
-                    } else artUri?.let { setArtworkUri(it) }
+                    } else if (artUri != null) {
+                        setArtworkUri(artUri)
+                    }
                 }
                 .build(),
         )
