@@ -739,17 +739,18 @@ class PlayerManager @Inject constructor(
 
         try {
             val intent = Intent(context, MusicPlaybackService::class.java)
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (inForeground || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                context.startService(intent)
+            } else {
+                try {
                     ContextCompat.startForegroundService(context, intent)
-                } else {
-                    context.startService(intent)
-                }
-            } catch (e: Throwable) {
-                if (isForegroundStartNotAllowedException(e)) {
-                    Log.w(TAG, "ForegroundServiceStartNotAllowedException in startPlaybackService: ${e.message}")
-                } else {
-                    Log.w(TAG, "Failed to start playback service: ${e.message}")
+                } catch (e: Throwable) {
+                    if (isForegroundStartNotAllowedException(e)) {
+                        Log.w(TAG, "ForegroundServiceStartNotAllowedException in startPlaybackService: ${e.message}")
+                        context.startService(intent)
+                    } else {
+                        Log.w(TAG, "Failed to start playback service: ${e.message}")
+                    }
                 }
             }
         } catch (e: Throwable) {
