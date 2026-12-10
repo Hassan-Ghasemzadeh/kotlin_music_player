@@ -51,9 +51,13 @@ class ServiceSessionCallback(
         mediaItems: MutableList<MediaItem>
     ): ListenableFuture<MutableList<MediaItem>> {
         val updated = mediaItems.map { item ->
-            item.buildUpon()
-                .setUri(item.requestMetadata.mediaUri ?: item.localConfiguration?.uri)
-                .build()
+            val targetUri = item.localConfiguration?.uri
+                ?: item.requestMetadata.mediaUri
+            if (targetUri != null) {
+                item.buildUpon().setUri(targetUri).build()
+            } else {
+                item
+            }
         }.toMutableList()
         return Futures.immediateFuture(updated)
     }
