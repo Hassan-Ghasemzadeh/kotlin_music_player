@@ -35,13 +35,15 @@ class ServiceSessionCallback(
         session: MediaSession,
         controller: MediaSession.ControllerInfo
     ): MediaSession.ConnectionResult {
-        val isLocal = controller.packageName == packageName || controller.uid == android.os.Process.myUid()
+        val isLocal = controller.packageName == packageName ||
+                controller.uid == android.os.Process.myUid() ||
+                session.isMediaNotificationController(controller)
         val allowExternal = getAllowExternalDevicePlayback()
         if (!isLocal && !allowExternal) {
             Log.d("MusicPlaybackService", "External device connection attempt from package [${controller.packageName}] DENIED because allowExternalDevicePlayback is disabled.")
-        } else {
-            Log.d("MusicPlaybackService", "External device connection attempt from package [${controller.packageName}] GRANTED (allowExternalDevicePlayback = $allowExternal, isLocal = $isLocal).")
+            return MediaSession.ConnectionResult.reject()
         }
+        Log.d("MusicPlaybackService", "External device connection attempt from package [${controller.packageName}] GRANTED (allowExternalDevicePlayback = $allowExternal, isLocal = $isLocal).")
         return super.onConnect(session, controller)
     }
 
