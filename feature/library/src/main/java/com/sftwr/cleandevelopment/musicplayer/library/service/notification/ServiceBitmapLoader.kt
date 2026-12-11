@@ -10,6 +10,7 @@ import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
+import com.sftwr.cleandevelopment.musicplayer.library.core.util.decodeSampledBitmapFromByteArray
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.extractAlbumArt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,13 +18,17 @@ import kotlinx.coroutines.launch
 
 /**
  * Custom Media3 [BitmapLoader] responsible for decoding artwork bytes and URI album art
- * while supporting settings-based toggle for album artwork and caching a default placeholder bitmap off the main thread.
+ * with bounds-first downsampling (~512px target size) on Dispatchers.IO to prevent excessive memory spikes or OOM errors.
  */
 @OptIn(UnstableApi::class)
 class ServiceBitmapLoader(
     private val context: Context,
     private val isAlbumArtworkEnabled: () -> Boolean,
 ) : BitmapLoader {
+
+    companion object {
+        private const val TARGET_ARTWORK_SIZE_PX = 512
+    }
 
     @Volatile
     private var defaultBitmap: Bitmap? = null
@@ -51,7 +56,7 @@ class ServiceBitmapLoader(
         val settable = SettableFuture.create<Bitmap>()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val bitmap = BitmapFactory.decodeByteArray(data, 0, data.size)
+                val bitmap = decodeSampledBitmapFromByteArray(data, TARGET_ARTWORK_SIZE_PX, TARGET_ARTWORK_SIZE_PX)
                 settable.set(bitmap ?: loadDefaultBitmap())
             } catch (_: Exception) {
                 settable.set(loadDefaultBitmap())
@@ -63,7 +68,7 @@ class ServiceBitmapLoader(
     override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> {
         val settableFuture = SettableFuture.create<Bitmap>()
         CoroutineScope(Dispatchers.IO).launch {
-            val bitmap = uri.extractAlbumArt(context)
+            val bitmap = uri.extractAlbumArt(context, TARGET_ARTWORK_SIZE_PX)
             settableFuture.set(bitmap ?: loadDefaultBitmap())
         }
         return settableFuture
@@ -81,7 +86,7 @@ class ServiceBitmapLoader(
         if (artworkData != null) {
             val settable = SettableFuture.create<Bitmap>()
             CoroutineScope(Dispatchers.IO).launch {
-                val bitmap = BitmapFactory.decodeByteArray(artworkData, 0, artworkData.size)
+                val bitmap = decodeSampledBitmapFromByteArray(artworkData, TARGET_ARTWORK_SIZE_PX, TARGET_ARTWORK_SIZE_PX)
                 settable.set(bitmap ?: loadDefaultBitmap())
             }
             return settable
