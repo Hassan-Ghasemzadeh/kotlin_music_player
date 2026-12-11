@@ -26,6 +26,9 @@ class CrossfadeForwardingPlayer(
     private var activePlayer: ExoPlayer = initialPlayer
     private val listeners = CopyOnWriteArraySet<Player.Listener>()
 
+    var onPlayRequested: (() -> Boolean)? = null
+    var onSeekRequested: (() -> Unit)? = null
+
     fun setDelegate(newPlayer: ExoPlayer) {
         if (activePlayer == newPlayer) return
         val oldPlayer = activePlayer
@@ -73,7 +76,14 @@ class CrossfadeForwardingPlayer(
     override fun getWrappedPlayer(): Player = activePlayer
 
     override fun getApplicationLooper(): Looper = activePlayer.applicationLooper
-    override fun play() = activePlayer.play()
+
+    override fun play() {
+        val allowed = onPlayRequested?.invoke() ?: true
+        if (allowed) {
+            activePlayer.play()
+        }
+    }
+
     override fun pause() = activePlayer.pause()
     override fun prepare() = activePlayer.prepare()
     override fun stop() = activePlayer.stop()
@@ -102,13 +112,28 @@ class CrossfadeForwardingPlayer(
     override fun getMediaItemCount(): Int = activePlayer.mediaItemCount
     override fun getMediaItemAt(index: Int): MediaItem = activePlayer.getMediaItemAt(index)
 
-    override fun seekTo(mediaItemIndex: Int, positionMs: Long) = activePlayer.seekTo(mediaItemIndex, positionMs)
-    override fun seekTo(positionMs: Long) = activePlayer.seekTo(positionMs)
+    override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
+        onSeekRequested?.invoke()
+        activePlayer.seekTo(mediaItemIndex, positionMs)
+    }
+
+    override fun seekTo(positionMs: Long) {
+        onSeekRequested?.invoke()
+        activePlayer.seekTo(positionMs)
+    }
 
     override fun hasNextMediaItem(): Boolean = activePlayer.hasNextMediaItem()
     override fun hasPreviousMediaItem(): Boolean = activePlayer.hasPreviousMediaItem()
-    override fun seekToNextMediaItem() = activePlayer.seekToNextMediaItem()
-    override fun seekToPreviousMediaItem() = activePlayer.seekToPreviousMediaItem()
+
+    override fun seekToNextMediaItem() {
+        onSeekRequested?.invoke()
+        activePlayer.seekToNextMediaItem()
+    }
+
+    override fun seekToPreviousMediaItem() {
+        onSeekRequested?.invoke()
+        activePlayer.seekToPreviousMediaItem()
+    }
 
     override fun setShuffleModeEnabled(shuffleModeEnabled: Boolean) { activePlayer.shuffleModeEnabled = shuffleModeEnabled }
     override fun getShuffleModeEnabled(): Boolean = activePlayer.shuffleModeEnabled
