@@ -115,6 +115,11 @@ class PlayerViewModel @Inject constructor(
 
 
     fun playQueueItem(index: Int) {
+        val controller = mediaControllerManager.mediaController
+        if (controller != null && index in 0 until controller.mediaItemCount) {
+            controller.seekTo(index, 0L)
+            controller.play()
+        }
         playerManager.playQueueItem(index)
     }
 
@@ -359,30 +364,56 @@ class PlayerViewModel @Inject constructor(
     }
 
     /**
-     * Toggles playback between play and pause states via player manager.
+     * Toggles playback between play and pause states via MediaController when connected,
+     * falling back to playerManager if not connected.
      */
     fun togglePlayPause() {
-        playerManager.togglePlayPause()
+        val controller = mediaControllerManager.mediaController
+        if (controller != null) {
+            if (controller.isPlaying || controller.playWhenReady) {
+                controller.pause()
+            } else {
+                controller.play()
+            }
+        } else {
+            playerManager.togglePlayPause()
+        }
     }
 
     /**
-     * Skips playback to the next track in the active queue.
+     * Skips playback to the next track in the active queue via MediaController when connected,
+     * falling back to playerManager if not connected.
      */
     fun skipNext() {
-        playerManager.playNext()
+        val controller = mediaControllerManager.mediaController
+        if (controller != null) {
+            controller.seekToNextMediaItem()
+        } else {
+            playerManager.playNext()
+        }
     }
 
     /**
-     * Skips playback to the previous track in the active queue.
+     * Skips playback to the previous track in the active queue via MediaController when connected,
+     * falling back to playerManager if not connected.
      */
     fun skipPrevious() {
-        playerManager.playPrevious()
+        val controller = mediaControllerManager.mediaController
+        if (controller != null) {
+            controller.seekToPreviousMediaItem()
+        } else {
+            playerManager.playPrevious()
+        }
     }
 
     /**
-     * Toggles shuffle mode state across player manager and ExoPlayer instance.
+     * Toggles shuffle mode state across MediaController and player manager.
      */
     fun toggleShuffle() {
+        val controller = mediaControllerManager.mediaController
+        if (controller != null) {
+            controller.shuffleModeEnabled = !controller.shuffleModeEnabled
+        }
         playerManager.toggleShuffle()
     }
 
@@ -396,12 +427,17 @@ class PlayerViewModel @Inject constructor(
             RepeatMode.ONE -> RepeatMode.OFF
         }
         _repeatMode.value = nextMode
+        val targetMedia3RepeatMode = when (nextMode) {
+            RepeatMode.OFF -> Player.REPEAT_MODE_OFF
+            RepeatMode.ALL -> Player.REPEAT_MODE_ALL
+            RepeatMode.ONE -> Player.REPEAT_MODE_ONE
+        }
+        val controller = mediaControllerManager.mediaController
+        if (controller != null) {
+            controller.repeatMode = targetMedia3RepeatMode
+        }
         runOnMainThread {
-            exoPlayer.repeatMode = when (nextMode) {
-                RepeatMode.OFF -> Player.REPEAT_MODE_OFF
-                RepeatMode.ALL -> Player.REPEAT_MODE_ALL
-                RepeatMode.ONE -> Player.REPEAT_MODE_ONE
-            }
+            exoPlayer.repeatMode = targetMedia3RepeatMode
         }
     }
 
@@ -414,10 +450,15 @@ class PlayerViewModel @Inject constructor(
     }
 
     /**
-     * Seeks playback position to the specified target time in milliseconds.
+     * Seeks playback position to the specified target time in milliseconds via MediaController when connected.
      */
     fun seekTo(position: Long) {
-        playerManager.seekTo(position)
+        val controller = mediaControllerManager.mediaController
+        if (controller != null) {
+            controller.seekTo(position)
+        } else {
+            playerManager.seekTo(position)
+        }
         _currentPosition.value = position
     }
 }
