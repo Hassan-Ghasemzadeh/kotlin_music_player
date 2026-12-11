@@ -364,46 +364,24 @@ class PlayerViewModel @Inject constructor(
     }
 
     /**
-     * Toggles playback between play and pause states via MediaController when connected,
-     * falling back to playerManager if not connected.
+     * Toggles playback between play and pause states via playerManager.
      */
     fun togglePlayPause() {
-        val controller = mediaControllerManager.mediaController
-        if (controller != null) {
-            if (controller.isPlaying || controller.playWhenReady) {
-                controller.pause()
-            } else {
-                controller.play()
-            }
-        } else {
-            playerManager.togglePlayPause()
-        }
+        playerManager.togglePlayPause()
     }
 
     /**
-     * Skips playback to the next track in the active queue via MediaController when connected,
-     * falling back to playerManager if not connected.
+     * Skips playback to the next track in the active queue via playerManager.
      */
     fun skipNext() {
-        val controller = mediaControllerManager.mediaController
-        if (controller != null) {
-            controller.seekToNextMediaItem()
-        } else {
-            playerManager.playNext()
-        }
+        playerManager.playNext()
     }
 
     /**
-     * Skips playback to the previous track in the active queue via MediaController when connected,
-     * falling back to playerManager if not connected.
+     * Skips playback to the previous track in the active queue via playerManager.
      */
     fun skipPrevious() {
-        val controller = mediaControllerManager.mediaController
-        if (controller != null) {
-            controller.seekToPreviousMediaItem()
-        } else {
-            playerManager.playPrevious()
-        }
+        playerManager.playPrevious()
     }
 
     /**
@@ -450,15 +428,10 @@ class PlayerViewModel @Inject constructor(
     }
 
     /**
-     * Seeks playback position to the specified target time in milliseconds via MediaController when connected.
+     * Seeks playback position to the specified target time in milliseconds via playerManager.
      */
     fun seekTo(position: Long) {
-        val controller = mediaControllerManager.mediaController
-        if (controller != null) {
-            controller.seekTo(position)
-        } else {
-            playerManager.seekTo(position)
-        }
+        playerManager.seekTo(position)
         _currentPosition.value = position
     }
 }
