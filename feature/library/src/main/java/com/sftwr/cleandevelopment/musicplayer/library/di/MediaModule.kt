@@ -43,7 +43,6 @@ object MediaModule {
     ): ExoPlayer {
         return ExoPlayer.Builder(context)
             .setAudioAttributes(audioAttributes, false)
-            .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
     }
@@ -60,7 +59,6 @@ object MediaModule {
     ): ExoPlayer {
         return ExoPlayer.Builder(context)
             .setAudioAttributes(audioAttributes, false)
-            .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
     }
