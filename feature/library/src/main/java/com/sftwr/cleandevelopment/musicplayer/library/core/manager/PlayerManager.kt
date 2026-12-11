@@ -207,6 +207,14 @@ class PlayerManager @Inject constructor(
     }
 
     init {
+        crossfadeCoordinator.exoPlayer.onPlayRequested = {
+            playInternal(requestFocus = true, reason = "ForwardingPlayer.onPlayRequested")
+            true
+        }
+        crossfadeCoordinator.exoPlayer.onSeekRequested = {
+            crossfadeCoordinator.cancelCrossfade { updateIsPlayingState() }
+        }
+
         audioFocusManager.initialize(
             onPauseAllPlayersInternal = { pauseAllPlayersInternal() },
             onUpdateIsPlayingState = { updateIsPlayingState() },
