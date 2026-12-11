@@ -97,7 +97,13 @@ class ServiceNotificationManager(
     }
 
     fun onUpdateNotification(startInForegroundRequired: Boolean) {
-        if (!startInForegroundRequired && isForegroundServiceState) {
+        if (startInForegroundRequired && !isForegroundServiceState) {
+            tryPromoteToForeground()
+        }
+    }
+
+    fun stopForegroundState() {
+        if (isForegroundServiceState) {
             try {
                 ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_DETACH)
             } catch (e: Throwable) {
@@ -105,9 +111,7 @@ class ServiceNotificationManager(
             }
             isForegroundServiceState = false
             MusicPlaybackService.isForeground = false
-            Log.d("MusicPlaybackService", "onUpdateNotification: Service demoted from foreground (playback paused/stopped).")
-        } else if (startInForegroundRequired && !isForegroundServiceState) {
-            tryPromoteToForeground()
+            Log.d("MusicPlaybackService", "stopForegroundState: Service foreground status detached cleanly.")
         }
     }
 
