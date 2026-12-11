@@ -34,12 +34,7 @@ fun HomeRoute(
     // Collect UI state safely with lifecycle awareness
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val playlistsState by playlistsViewModel.uiState.collectAsStateWithLifecycle()
-    val trackCount by viewModel.trackCount.collectAsStateWithLifecycle()
-    val albumCount by viewModel.albumCount.collectAsStateWithLifecycle()
-    val artistCount by viewModel.artistCount.collectAsStateWithLifecycle()
-    val favoriteCount by viewModel.favoriteCount.collectAsStateWithLifecycle()
-    val folderCount by viewModel.folderCount.collectAsStateWithLifecycle()
-    val genreCount by viewModel.genreCount.collectAsStateWithLifecycle()
+    val homeCounts by viewModel.homeCounts.collectAsStateWithLifecycle()
 
     // Handle one-time UI events (Navigation side-effects)
     LaunchedEffect(key1 = true) {
@@ -82,11 +77,11 @@ fun HomeRoute(
             onMenuClick = onOpenDrawer,
         ),
         modifier = modifier,
-        tracksCount = trackCount.toString(),
-        albumsCount = albumCount.toString(),
-        artistsCount = artistCount.toString(),
-        favoriteCount = favoriteCount.toString(),
-        foldersCount = folderCount.toString(),
-        genresCount = genreCount.toString()
+        tracksCount = homeCounts.tracks.toString(),
+        albumsCount = homeCounts.albums.toString(),
+        artistsCount = homeCounts.artists.toString(),
+        favoriteCount = homeCounts.favorites.toString(),
+        foldersCount = homeCounts.folders.toString(),
+        genresCount = homeCounts.genres.toString()
     )
 }

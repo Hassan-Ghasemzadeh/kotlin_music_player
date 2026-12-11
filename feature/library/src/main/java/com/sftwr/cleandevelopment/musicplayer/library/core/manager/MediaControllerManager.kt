@@ -9,7 +9,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
-import com.google.common.util.concurrent.MoreExecutors
 import com.sftwr.cleandevelopment.musicplayer.library.service.MusicPlaybackService
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -58,7 +57,7 @@ class MediaControllerManager @Inject constructor(
                         Log.w(TAG, "Failed to connect MediaController: ${e.message}")
                     }
                 },
-                MoreExecutors.directExecutor()
+                androidx.core.content.ContextCompat.getMainExecutor(context)
             )
         } catch (e: Exception) {
             Log.e(TAG, "Error initializing MediaController connection: ${e.message}", e)

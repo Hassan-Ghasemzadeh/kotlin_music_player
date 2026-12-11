@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,7 +31,7 @@ private const val TAG = "BannerAdView"
 
 /**
  * Reusable Composable wrapper using [AndroidView] to host Tapsell Banner Ads safely.
- * Manages lifecycle disposal to prevent memory leaks and checks [AdManager.isAdFree].
+ * Handles lifecycle stability to avoid rapid destroy/request loops on recomposition.
  */
 @Composable
 fun BannerAdView(
@@ -39,33 +40,37 @@ fun BannerAdView(
     zoneId: String = "6afc4ef54f21b435f8868231"
 ) {
     val isAdFree by adManager.isAdFree.collectAsStateWithLifecycle()
-    if (isAdFree) {
-        return
-    }
+    if (isAdFree) return
 
     val context = LocalContext.current
     var loadedAdId by remember { mutableStateOf<String?>(null) }
     var isLoadFailed by remember { mutableStateOf(false) }
-    val currentAdIdState = rememberUpdatedState(loadedAdId)
+    val activeAdIdState = rememberUpdatedState(loadedAdId)
+
+    // Request ad once per session, avoiding repeated requests on scroll/recomposition
+    LaunchedEffect(zoneId) {
+        if (loadedAdId == null && !isLoadFailed) {
+            val activity = context.findActivity()
+            adManager.requestBannerAd(
+                zoneId = zoneId,
+                activity = activity,
+                onSuccess = { adId ->
+                    loadedAdId = adId
+                    isLoadFailed = false
+                },
+                onFailure = { error ->
+                    Log.w(TAG, "Banner Ad failed to load: $error")
+                    isLoadFailed = true
+                }
+            )
+        }
+    }
 
     DisposableEffect(zoneId) {
-        val activity = context.findActivity()
-        adManager.requestBannerAd(
-            zoneId = zoneId,
-            activity = activity,
-            onSuccess = { adId ->
-                loadedAdId = adId
-                isLoadFailed = false
-            },
-            onFailure = { error ->
-                Log.w(TAG, "Banner Ad failed to load: $error")
-                isLoadFailed = true
-            }
-        )
-
         onDispose {
-            val adIdToDestroy = currentAdIdState.value ?: zoneId
-            adManager.destroyBannerAd(adIdToDestroy)
+            activeAdIdState.value?.let { adId ->
+                adManager.destroyBannerAd(adId)
+            }
         }
     }
 
@@ -86,10 +91,12 @@ fun BannerAdView(
                         )
                         val activity = ctx.findActivity()
                         if (activity != null && !activity.isFinishing && !activity.isDestroyed) {
-                            try {
-                                Tapsell.showBannerAd(activeAdId, this, activity)
-                            } catch (e: Exception) {
-                                Log.e(TAG, "Error showing banner ad: ${e.message}")
+                            post {
+                                try {
+                                    Tapsell.showBannerAd(activeAdId, this, activity)
+                                } catch (e: Exception) {
+                                    Log.e(TAG, "Error showing banner ad: ${e.message}")
+                                }
                             }
                         }
                     }

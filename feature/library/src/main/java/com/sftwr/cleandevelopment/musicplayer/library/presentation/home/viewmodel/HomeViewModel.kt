@@ -20,6 +20,17 @@ import javax.inject.Inject
 
 import com.sftwr.cleandevelopment.musicplayer.domain.ad.AdManager
 
+import kotlinx.coroutines.flow.combine
+
+data class HomeCounts(
+    val tracks: Int = 0,
+    val albums: Int = 0,
+    val artists: Int = 0,
+    val favorites: Int = 0,
+    val folders: Int = 0,
+    val genres: Int = 0,
+)
+
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     getDeviceSongsUseCase: GetDeviceSongsUseCase,
@@ -57,63 +68,54 @@ class HomeViewModel @Inject constructor(
             initialValue = emptyList()
         )
 
-    // Automatically calculate and expose the total song count as a reactive StateFlow
-    val trackCount: StateFlow<Int> = songsState
-        .map { it.size }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = 0
+    // Consolidated reactive StateFlow calculating all home section counts safely
+    val homeCounts: StateFlow<HomeCounts> = combine(
+        songsState,
+        getGenresUseCase.invoke()
+    ) { songs, genres ->
+        val albums = songs.map { it.albumId }.distinct().size
+        val artists = songs.map { it.artist.ifBlank { "Unknown Artist" } }.distinct().size
+        val favorites = songs.count { it.isFavorite }
+        val folders = songs.mapNotNull { song ->
+            if (song.path.isNotBlank()) java.io.File(song.path).parent else null
+        }.distinct().size
+        HomeCounts(
+            tracks = songs.size,
+            albums = albums,
+            artists = artists,
+            favorites = favorites,
+            folders = folders,
+            genres = genres.size
         )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = HomeCounts()
+    )
 
-    // Automatically calculate and expose the total album count as a reactive StateFlow
-    val albumCount: StateFlow<Int> = songsState
-        .map { songs -> songs.map { it.albumId }.distinct().size }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = 0
-        )
+    val trackCount: StateFlow<Int> = homeCounts
+        .map { it.tracks }
+        .stateIn(scope = viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
 
-    // Automatically calculate and expose the total artist count as a reactive StateFlow
-    val artistCount: StateFlow<Int> = songsState
-        .map { songs -> songs.map { it.artist.ifBlank { "Unknown Artist" } }.distinct().size }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = 0
-        )
+    val albumCount: StateFlow<Int> = homeCounts
+        .map { it.albums }
+        .stateIn(scope = viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
 
-    // Automatically calculate and expose the total favorite song count as a reactive StateFlow
-    val favoriteCount: StateFlow<Int> = songsState
-        .map { songs -> songs.count { it.isFavorite } }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = 0
-        )
+    val artistCount: StateFlow<Int> = homeCounts
+        .map { it.artists }
+        .stateIn(scope = viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
 
-    // Automatically calculate and expose the total folder count as a reactive StateFlow
-    val folderCount: StateFlow<Int> = songsState
-        .map { songs ->
-            songs.map { song ->
-                if (song.path.isNotBlank()) java.io.File(song.path).parent ?: "" else ""
-            }.filter { it.isNotEmpty() }.distinct().size
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = 0
-        )
+    val favoriteCount: StateFlow<Int> = homeCounts
+        .map { it.favorites }
+        .stateIn(scope = viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
 
-    // Automatically calculate and expose the total genre count as a reactive StateFlow
-    val genreCount: StateFlow<Int> = getGenresUseCase.invoke()
-        .map { genres -> genres.size }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = 0
-        )
+    val folderCount: StateFlow<Int> = homeCounts
+        .map { it.folders }
+        .stateIn(scope = viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
+
+    val genreCount: StateFlow<Int> = homeCounts
+        .map { it.genres }
+        .stateIn(scope = viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
 
     private fun loadInitialData() {
         viewModelScope.launch {

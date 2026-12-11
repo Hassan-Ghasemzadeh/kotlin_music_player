@@ -53,15 +53,17 @@ class DefaultAdManager @Inject constructor(
 
     override fun initialize() {
         if (_isInitialized.value) return
-        try {
-            Tapsell.setInitializationListener {
-                Log.d(TAG, "Tapsell Mediation Initialization callback received.")
-                _isInitialized.value = true
+        scope.launch(Dispatchers.IO) {
+            try {
+                Tapsell.setInitializationListener {
+                    Log.d(TAG, "Tapsell Mediation Initialization callback received.")
+                    _isInitialized.value = true
+                }
+                Tapsell.initialize(context)
+                Log.d(TAG, "Tapsell.initialize(context) called.")
+            } catch (e: Exception) {
+                Log.e(TAG, "Error initializing Tapsell Mediation SDK: ${e.message}", e)
             }
-            Tapsell.initialize(context)
-            Log.d(TAG, "Tapsell.initialize(context) called.")
-        } catch (e: Exception) {
-            Log.e(TAG, "Error initializing Tapsell Mediation SDK: ${e.message}", e)
         }
     }
 

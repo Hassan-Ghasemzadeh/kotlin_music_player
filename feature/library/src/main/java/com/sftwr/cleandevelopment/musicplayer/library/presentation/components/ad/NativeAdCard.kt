@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,53 +27,57 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.graphics.toColorInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sftwr.cleandevelopment.musicplayer.domain.ad.AdManager
 import ir.tapsell.mediation.Tapsell
 import ir.tapsell.mediation.ad.views.ntv.NativeAdView
 import ir.tapsell.mediation.ad.views.ntv.NativeAdViewContainer
-import androidx.core.graphics.toColorInt
 
 private const val TAG = "NativeAdCard"
 
 /**
  * Reusable Composable wrapper for Tapsell Native Ads, rendered as a glassmorphic list card.
- * Handles automatic lifecycle cleanup and skips rendering if user is premium ([AdManager.isAdFree]).
+ * Handles lifecycle stability to avoid rapid destroy/request loops on recomposition.
  */
 @Composable
 fun NativeAdCard(
     adManager: AdManager,
     modifier: Modifier = Modifier,
-    zoneId: String = "6afc4fc96cbc4169d6c3847c" // Default test zone ID
+    zoneId: String = "6afc4fc96cbc4169d6c3847c"
 ) {
     val isAdFree by adManager.isAdFree.collectAsStateWithLifecycle()
-    if (isAdFree) {
-        return
-    }
+    if (isAdFree) return
 
     val context = LocalContext.current
     var loadedAdId by remember { mutableStateOf<String?>(null) }
     var isLoadFailed by remember { mutableStateOf(false) }
-    val currentAdIdState = rememberUpdatedState(loadedAdId)
+    val activeAdIdState = rememberUpdatedState(loadedAdId)
+
+    // Request ad once per session, avoiding repeated requests on scroll/recomposition
+    LaunchedEffect(zoneId) {
+        if (loadedAdId == null && !isLoadFailed) {
+            val activity = context.findActivity()
+            adManager.requestNativeAd(
+                zoneId = zoneId,
+                activity = activity,
+                onSuccess = { adId ->
+                    loadedAdId = adId
+                    isLoadFailed = false
+                },
+                onFailure = { error ->
+                    Log.w(TAG, "Native Ad failed to load: $error")
+                    isLoadFailed = true
+                }
+            )
+        }
+    }
 
     DisposableEffect(zoneId) {
-        val activity = context.findActivity()
-        adManager.requestNativeAd(
-            zoneId = zoneId,
-            activity = activity,
-            onSuccess = { adId ->
-                loadedAdId = adId
-                isLoadFailed = false
-            },
-            onFailure = { error ->
-                Log.w(TAG, "Native Ad failed to load: $error")
-                isLoadFailed = true
-            }
-        )
-
         onDispose {
-            val adIdToDestroy = currentAdIdState.value ?: zoneId
-            adManager.destroyNativeAd(adIdToDestroy)
+            activeAdIdState.value?.let { adId ->
+                adManager.destroyNativeAd(adId)
+            }
         }
     }
 
@@ -203,22 +208,24 @@ fun NativeAdCard(
 
                     container.addView(mainLayout)
 
-                    try {
-                        val nativeAdView = NativeAdView.Builder(container)
-                            .withTitle(titleView)
-                            .withDescription(descView)
-                            .withLogo(logoView)
-                            .withMedia(mediaView)
-                            .withCtaButton(ctaButton)
-                            .withSponsored(sponsoredView)
-                            .build()
+                    container.post {
+                        try {
+                            val nativeAdView = NativeAdView.Builder(container)
+                                .withTitle(titleView)
+                                .withDescription(descView)
+                                .withLogo(logoView)
+                                .withMedia(mediaView)
+                                .withCtaButton(ctaButton)
+                                .withSponsored(sponsoredView)
+                                .build()
 
-                        val activity = ctx.findActivity()
-                        if (activity != null && !activity.isFinishing && !activity.isDestroyed) {
-                            Tapsell.showNativeAd(activeAdId, nativeAdView, activity)
+                            val activity = ctx.findActivity()
+                            if (activity != null && !activity.isFinishing && !activity.isDestroyed) {
+                                Tapsell.showNativeAd(activeAdId, nativeAdView, activity)
+                            }
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Error building or showing native ad: ${e.message}", e)
                         }
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Error building or showing native ad: ${e.message}", e)
                     }
 
                     container
