@@ -284,8 +284,17 @@ fun PlayerScreen(
     val artworkModifier = if (swipeArtworkToSkip) {
         Modifier
             .graphicsLayer { translationX = animatedOffset.value }
-            .pointerInput(true) {
+            .pointerInput(swipeArtworkToSkip) {
                 detectHorizontalDragGestures(
+                    onDragCancel = {
+                        scope.launch {
+                            animatedOffset.animateTo(
+                                0f,
+                                animationSpec = androidx.compose.animation.core.spring()
+                            )
+                            dragOffset = 0f
+                        }
+                    },
                     onDragEnd = {
                         scope.launch {
                             if (dragOffset < -80f) {
