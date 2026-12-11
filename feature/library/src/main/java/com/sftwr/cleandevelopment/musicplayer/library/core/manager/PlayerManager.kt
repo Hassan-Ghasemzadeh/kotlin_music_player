@@ -672,6 +672,10 @@ class PlayerManager @Inject constructor(
                         playerScope.launch {
                             setQueue(songs, nextIndex)
                         }
+                    } else if (songs.isNotEmpty() && (exoPlayer.repeatMode == Player.REPEAT_MODE_ALL || crossfadeCoordinator.currentPlayer.repeatMode == Player.REPEAT_MODE_ALL)) {
+                        playerScope.launch {
+                            setQueue(songs, 0)
+                        }
                     }
                 }
             }
@@ -683,6 +687,10 @@ class PlayerManager @Inject constructor(
             if (!hasPrevious) return@runOnMainThread
             audioFocusManager.setResumeOnFocusGain(false, "playPrevious")
             crossfadeCoordinator.cancelCrossfade { updateIsPlayingState() }
+            if (exoPlayer.currentPosition > 3000L) {
+                exoPlayer.seekTo(0L)
+                return@runOnMainThread
+            }
             if (exoPlayer.hasPreviousMediaItem()) {
                 if (!requestAudioFocus()) return@runOnMainThread
                 exoPlayer.seekToPreviousMediaItem()
@@ -696,6 +704,10 @@ class PlayerManager @Inject constructor(
                         val prevIndex = currentIndex - 1
                         playerScope.launch {
                             setQueue(songs, prevIndex)
+                        }
+                    } else if (songs.isNotEmpty() && (exoPlayer.repeatMode == Player.REPEAT_MODE_ALL || crossfadeCoordinator.currentPlayer.repeatMode == Player.REPEAT_MODE_ALL)) {
+                        playerScope.launch {
+                            setQueue(songs, songs.size - 1)
                         }
                     }
                 }
