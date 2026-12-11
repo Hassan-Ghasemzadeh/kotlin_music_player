@@ -283,6 +283,7 @@ class MusicPlaybackService : MediaSessionService() {
         val isPlaying = player?.isPlaying == true || player?.playWhenReady == true
         if (!isPlaying) {
             Log.d("MusicPlaybackService", "onTaskRemoved: Playback paused/ended. Stopping service cleanly via stopSelf()")
+            notificationManagerHelper.stopForegroundState()
             stopSelf()
         } else {
             Log.d("MusicPlaybackService", "onTaskRemoved: Playback active. Keeping foreground service running.")
@@ -308,6 +309,8 @@ class MusicPlaybackService : MediaSessionService() {
         }
 
         broadcastReceiversHelper.unregisterReceivers()
+
+        notificationManagerHelper.stopForegroundState()
 
         mediaSession?.run {
             release()
