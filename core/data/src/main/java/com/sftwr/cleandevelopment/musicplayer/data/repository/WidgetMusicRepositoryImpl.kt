@@ -395,6 +395,14 @@ class WidgetMusicRepositoryImpl @Inject constructor(
             current.currentSong
         }
 
+        val isSignificantStateChange = current.currentSong?.id != activeSong?.id ||
+                current.isPlaying != isPlaying ||
+                current.isShuffleEnabled != isShuffle ||
+                current.isFavorite != isFavorite ||
+                current.hasNext != hasNext ||
+                current.hasPrevious != hasPrevious ||
+                kotlin.math.abs(current.currentPositionMs - positionMs) > 3000L
+
         val newState = current.copy(
             currentSong = activeSong,
             isPlaying = isPlaying,
@@ -404,7 +412,7 @@ class WidgetMusicRepositoryImpl @Inject constructor(
             isFavorite = isFavorite,
             hasNext = hasNext,
             hasPrevious = hasPrevious,
-            lastUpdatedTimestamp = System.currentTimeMillis()
+            lastUpdatedTimestamp = if (isSignificantStateChange) System.currentTimeMillis() else current.lastUpdatedTimestamp
         )
 
         _stateFlow.value = newState
@@ -412,7 +420,10 @@ class WidgetMusicRepositoryImpl @Inject constructor(
         if (songId != null) {
             observeLyricsForCurrentSong(songId)
         }
-        persistStateToDataStore(_stateFlow.value)
+
+        if (isSignificantStateChange) {
+            persistStateToDataStore(_stateFlow.value)
+        }
         startPositionTickerIfNeeded(isPlaying)
     }
 
@@ -479,7 +490,7 @@ class WidgetMusicRepositoryImpl @Inject constructor(
 
         tickerJob = scope.launch(Dispatchers.Default) {
             var lastPublishedLyricIndex: Int? = null
-            var lastPublishedPositionSecond: Long? = null
+            var lastPublishedBucket: Long? = null
             var lastPersistedSecond: Long? = null
 
             while (isActive) {
@@ -488,12 +499,13 @@ class WidgetMusicRepositoryImpl @Inject constructor(
 
                 val currentPos = calculateCurrentPositionMs(current)
                 val newLyricIndex = calculateLyricIndex(current.lyrics, currentPos)
-                val currentSecond = currentPos / 1000
+                val currentFiveSecondBucket = currentPos / 5000L
+                val currentSecond = currentPos / 1000L
 
                 val hasValidDuration = current.durationMs > 1L
                 val hasEnded = hasValidDuration && currentPos >= current.durationMs
                 val lineChanged = lastPublishedLyricIndex == null || lastPublishedLyricIndex != newLyricIndex
-                val secondChanged = lastPublishedPositionSecond == null || lastPublishedPositionSecond != currentSecond
+                val progressBucketChanged = lastPublishedBucket == null || lastPublishedBucket != currentFiveSecondBucket
 
                 if (hasEnded) {
                     val endedState = current.copy(
@@ -505,9 +517,9 @@ class WidgetMusicRepositoryImpl @Inject constructor(
                     _stateFlow.value = endedState
                     persistStateToDataStore(endedState)
                     break
-                } else if (lineChanged || secondChanged) {
+                } else if (lineChanged) {
                     lastPublishedLyricIndex = newLyricIndex
-                    lastPublishedPositionSecond = currentSecond
+                    lastPublishedBucket = currentFiveSecondBucket
 
                     val updatedState = current.copy(
                         currentPositionMs = currentPos,
@@ -516,16 +528,24 @@ class WidgetMusicRepositoryImpl @Inject constructor(
                     _stateFlow.value = updatedState
                     widgetStateNotifierProvider.get()?.updateAllWidgets(updatedState)
 
-                    // Throttle DataStore disk persistence to line changes or 10-second intervals
-                    if (lineChanged || lastPersistedSecond == null || (currentSecond - lastPersistedSecond) >= 10) {
+                    if (lastPersistedSecond == null || (currentSecond - lastPersistedSecond) >= 10) {
                         lastPersistedSecond = currentSecond
                         persistStateToDataStore(updatedState)
                     }
+                } else if (progressBucketChanged) {
+                    lastPublishedBucket = currentFiveSecondBucket
+
+                    val updatedState = current.copy(
+                        currentPositionMs = currentPos,
+                        lastUpdatedTimestamp = System.currentTimeMillis()
+                    )
+                    _stateFlow.value = updatedState
+                    widgetStateNotifierProvider.get()?.updateAllWidgets(updatedState)
                 } else {
                     _stateFlow.value = current.copy(currentPositionMs = currentPos)
                 }
 
-                delay(200L)
+                delay(300L)
             }
         }
     }

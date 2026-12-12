@@ -22,6 +22,8 @@ import android.provider.MediaStore
 import android.util.Log
 import android.util.Size
 import android.view.WindowManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.InputStream
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.max
@@ -59,20 +61,36 @@ object WidgetBitmapUtils {
     }
 
     /**
-     * Decodes and downsamples a bitmap from a content URI, MediaStore album art URI, or embedded audio track metadata
-     * with cache invalidation when the track URI changes.
+     * Non-blocking lookup for cached widget artwork bitmap.
      */
-    fun decodeDownsampledWidgetBitmap(
+    fun getCachedBitmap(
+        songId: Long?,
+        uriString: String?,
+        maxWidthDp: Int,
+        maxHeightDp: Int
+    ): Bitmap? {
+        val cacheKey = "${songId ?: -1L}_${uriString.orEmpty()}_${maxWidthDp}_${maxHeightDp}"
+        bitmapCache[cacheKey]?.let { cached ->
+            if (!cached.isRecycled) return cached
+        }
+        return null
+    }
+
+    /**
+     * Decodes and downsamples a bitmap from a content URI, MediaStore album art URI, or embedded audio track metadata
+     * asynchronously on Dispatchers.IO with cache invalidation when the track URI changes.
+     */
+    suspend fun decodeDownsampledWidgetBitmap(
         context: Context,
         uriString: String?,
         songId: Long? = null,
         maxWidthDp: Int = 180,
         maxHeightDp: Int = 180,
         config: Bitmap.Config = Bitmap.Config.RGB_565
-    ): Bitmap {
+    ): Bitmap = withContext(Dispatchers.IO) {
         val cacheKey = "${songId ?: -1L}_${uriString.orEmpty()}_${maxWidthDp}_${maxHeightDp}"
         bitmapCache[cacheKey]?.let { cached ->
-            if (!cached.isRecycled) return cached
+            if (!cached.isRecycled) return@withContext cached
         }
 
         val density = context.resources.displayMetrics.density
@@ -86,7 +104,7 @@ object WidgetBitmapUtils {
             bitmapCache.clear()
         }
         bitmapCache[cacheKey] = decodedBitmap
-        return decodedBitmap
+        decodedBitmap
     }
 
     private fun tryDecodeBitmapFromMultiSource(
