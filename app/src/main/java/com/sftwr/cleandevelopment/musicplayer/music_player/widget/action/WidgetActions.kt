@@ -6,18 +6,22 @@ import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.action.ActionCallback
 import com.sftwr.cleandevelopment.musicplayer.music_player.widget.di.WidgetEntryPoint
 import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * ActionCallback to toggle Play/Pause state.
  */
 class TogglePlayPauseAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        runCatching {
-            val entryPoint = EntryPointAccessors.fromApplication(
-                context.applicationContext,
-                WidgetEntryPoint::class.java
-            )
-            entryPoint.togglePlayPauseUseCase().invoke()
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val entryPoint = EntryPointAccessors.fromApplication(
+                    context.applicationContext,
+                    WidgetEntryPoint::class.java
+                )
+                entryPoint.togglePlayPauseUseCase().invoke()
+            }
         }
     }
 }
@@ -27,14 +31,16 @@ class TogglePlayPauseAction : ActionCallback {
  */
 class SkipNextAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        runCatching {
-            val entryPoint = EntryPointAccessors.fromApplication(
-                context.applicationContext,
-                WidgetEntryPoint::class.java
-            )
-            val currentState = entryPoint.getCurrentlyPlayingUseCase().getDirect()
-            if (currentState.hasNext) {
-                entryPoint.skipToNextUseCase().invoke()
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val entryPoint = EntryPointAccessors.fromApplication(
+                    context.applicationContext,
+                    WidgetEntryPoint::class.java
+                )
+                val currentState = entryPoint.getCurrentlyPlayingUseCase().getDirect()
+                if (currentState.hasNext) {
+                    entryPoint.skipToNextUseCase().invoke()
+                }
             }
         }
     }
@@ -46,14 +52,16 @@ typealias NextActionCallback = SkipNextAction
  */
 class SkipPreviousAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        runCatching {
-            val entryPoint = EntryPointAccessors.fromApplication(
-                context.applicationContext,
-                WidgetEntryPoint::class.java
-            )
-            val currentState = entryPoint.getCurrentlyPlayingUseCase().getDirect()
-            if (currentState.hasPrevious) {
-                entryPoint.skipToPreviousUseCase().invoke()
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val entryPoint = EntryPointAccessors.fromApplication(
+                    context.applicationContext,
+                    WidgetEntryPoint::class.java
+                )
+                val currentState = entryPoint.getCurrentlyPlayingUseCase().getDirect()
+                if (currentState.hasPrevious) {
+                    entryPoint.skipToPreviousUseCase().invoke()
+                }
             }
         }
     }
@@ -65,12 +73,14 @@ typealias PreviousActionCallback = SkipPreviousAction
  */
 class ToggleShuffleAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        runCatching {
-            val entryPoint = EntryPointAccessors.fromApplication(
-                context.applicationContext,
-                WidgetEntryPoint::class.java
-            )
-            entryPoint.toggleShuffleUseCase().invoke()
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val entryPoint = EntryPointAccessors.fromApplication(
+                    context.applicationContext,
+                    WidgetEntryPoint::class.java
+                )
+                entryPoint.toggleShuffleUseCase().invoke()
+            }
         }
     }
 }
@@ -80,12 +90,14 @@ class ToggleShuffleAction : ActionCallback {
  */
 class ToggleLikeAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        runCatching {
-            val entryPoint = EntryPointAccessors.fromApplication(
-                context.applicationContext,
-                WidgetEntryPoint::class.java
-            )
-            entryPoint.toggleLikeUseCase().invoke()
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val entryPoint = EntryPointAccessors.fromApplication(
+                    context.applicationContext,
+                    WidgetEntryPoint::class.java
+                )
+                entryPoint.toggleLikeUseCase().invoke()
+            }
         }
     }
 }
@@ -99,13 +111,15 @@ class SeekToPositionAction : ActionCallback {
     }
 
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        runCatching {
-            val positionMs = parameters[KEY_POSITION_MS] ?: return
-            val entryPoint = EntryPointAccessors.fromApplication(
-                context.applicationContext,
-                WidgetEntryPoint::class.java
-            )
-            entryPoint.seekToUseCase().invoke(positionMs)
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val positionMs = parameters[KEY_POSITION_MS] ?: return@withContext
+                val entryPoint = EntryPointAccessors.fromApplication(
+                    context.applicationContext,
+                    WidgetEntryPoint::class.java
+                )
+                entryPoint.seekToUseCase().invoke(positionMs)
+            }
         }
     }
 }
