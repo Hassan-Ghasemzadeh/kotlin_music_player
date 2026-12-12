@@ -1,6 +1,8 @@
 package com.sftwr.cleandevelopment.musicplayer.music_player.widget.lyrics
 
 import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.graphics.Color
@@ -79,7 +81,9 @@ class LyricTickerWidget : GlanceAppWidget() {
             WidgetEntryPoint::class.java
         )
 
-        val directState = entryPoint.getCurrentlyPlayingUseCase().getDirect()
+        val directState = withContext(Dispatchers.IO) {
+            entryPoint.getCurrentlyPlayingUseCase().getDirect()
+        }
 
         provideContent {
             val prefs = currentState<Preferences>()
