@@ -10,7 +10,7 @@ package com.sftwr.cleandevelopment.musicplayer.domain.model
  */
 data class AppInfo(
     val appName: String = "AraTune",
-    val versionName: String = "v3.2.0",
+    val versionName: String = "v3.3.0",
     val developerName: String = "Clean Development Studio",
     val githubUrl: String = "https://github.com"
 )
