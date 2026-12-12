@@ -3,7 +3,11 @@ package com.sftwr.cleandevelopment.musicplayer.music_player.widget.player
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -79,7 +83,9 @@ class GlassmorphismPlayerWidget : GlanceAppWidget() {
             WidgetEntryPoint::class.java
         )
 
-        val directState = entryPoint.getCurrentlyPlayingUseCase().getDirect()
+        val directState = withContext(Dispatchers.IO) {
+            entryPoint.getCurrentlyPlayingUseCase().getDirect()
+        }
 
         provideContent {
             val prefs = currentState<Preferences>()
@@ -116,13 +122,20 @@ class GlassmorphismPlayerWidget : GlanceAppWidget() {
                 )
             )
 
-            val albumArtBitmap = WidgetBitmapUtils.decodeDownsampledWidgetBitmap(
-                context = context,
-                uriString = artUri,
-                songId = songId,
-                maxWidthDp = 120,
-                maxHeightDp = 120
-            )
+            val albumArtBitmap by produceState(
+                initialValue = WidgetBitmapUtils.getCachedBitmap(songId, artUri, 120, 120)
+                    ?: WidgetBitmapUtils.createPlaceholderBitmap(120, 120, context),
+                key1 = songId,
+                key2 = artUri
+            ) {
+                value = WidgetBitmapUtils.decodeDownsampledWidgetBitmap(
+                    context = context,
+                    uriString = artUri,
+                    songId = songId,
+                    maxWidthDp = 120,
+                    maxHeightDp = 120
+                )
+            }
 
             val progressPercent = (activeState.progressRatio * 100).toInt()
             val positionBucket = activeState.currentPositionMs / 1000
