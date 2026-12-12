@@ -223,9 +223,9 @@ fun SlantedNavigationDrawerContent(
             val context = LocalContext.current
             val versionName = remember(context) {
                 try {
-                    context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "3.2.0"
+                    context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "3.3.0"
                 } catch (_: Exception) {
-                    "3.2.0"
+                    "3.3.0"
                 }
             }
             Text(
@@ -245,9 +245,9 @@ fun SettingsDialog(
     val context = LocalContext.current
     val versionName = remember(context) {
         try {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "3.2.0"
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "3.3.0"
         } catch (_: Exception) {
-            "3.2.0"
+            "3.3.0"
         }
     }
     AlertDialog(
