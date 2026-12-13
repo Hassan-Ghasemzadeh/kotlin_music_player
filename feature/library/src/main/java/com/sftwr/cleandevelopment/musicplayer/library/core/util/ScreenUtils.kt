@@ -13,7 +13,7 @@ import androidx.compose.runtime.Composable
  * from being obscured by the floating mini-player and system navigation bar.
  */
 @Composable
-fun rememberPlayerAwareBottomPadding(miniPlayerHeight: Dp = 80.dp): Dp {
+fun rememberPlayerAwareBottomPadding(miniPlayerHeight: Dp = 92.dp): Dp {
     val navigationBarBottomPadding =
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     return miniPlayerHeight + navigationBarBottomPadding + 16.dp
