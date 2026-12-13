@@ -108,7 +108,7 @@ fun LockScreenSetupDialog(
                     actionLabel = stringResource(R.string.lockscreen_action_open_oem_settings),
                     icon = Icons.Default.PhoneAndroid,
                     onActionClick = {
-                        LockScreenPermissionHelper.openOemPermissionSettings(context)
+                        LockScreenPermissionHelper.openDisplayOverOtherAppsSettings(context)
                     }
                 )
             }
