@@ -376,6 +376,14 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun showLockScreenSetupDialog(show: Boolean) {
+        _uiState.update { it.copy(showLockScreenSetupDialog = show) }
+    }
+
+    fun confirmEnableLockScreenPlayer(context: Context? = null) {
+        showLockScreenSetupDialog(false)
+    }
+
     fun onLockScreenPlayerToggle(
         enabled: Boolean,
         context: Context,
@@ -390,23 +398,25 @@ class SettingsViewModel @Inject constructor(
         }
 
         val notificationGranted = LockScreenPermissionHelper.isNotificationPermissionGranted(context)
-        val overlayGranted = LockScreenPermissionHelper.isOverlayPermissionGranted(context)
 
         if (!notificationGranted) {
-            android.widget.Toast.makeText(context, context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.lockscreen_permission_notification_required), android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(
+                context,
+                context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.lockscreen_permission_notification_required),
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
             onRequestNotificationPermission()
-            return
-        }
-
-        if (!overlayGranted) {
-            android.widget.Toast.makeText(context, context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.lockscreen_permission_overlay_recommended), android.widget.Toast.LENGTH_SHORT).show()
-            onOpenOverlaySettings()
             return
         }
 
         viewModelScope.launch {
             updateControlsSettingsUseCase.setLockScreenPlayerEnabled(true)
-            android.widget.Toast.makeText(context, context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.lockscreen_player_enabled_toast), android.widget.Toast.LENGTH_SHORT).show()
+            showLockScreenSetupDialog(true)
+            android.widget.Toast.makeText(
+                context,
+                context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.lockscreen_player_enabled_toast),
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
