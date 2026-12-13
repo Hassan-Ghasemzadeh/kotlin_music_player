@@ -274,12 +274,17 @@ fun AppRootContent(
                                 artistName = currentSong?.artist.orEmpty(),
                                 isPlaying = isPlaying,
                                 progress = progress,
+                                currentPositionMs = currentPosition,
+                                durationMs = duration,
                                 accentColor = settings.colorPalette.accent,
                                 onPlayPauseClick = { playerManager.togglePlayPause() },
                                 onNextClick = { playerManager.playNext() },
                                 onPreviousClick = { playerManager.playPrevious() },
                                 onPlayerClick = {
                                     navController.navigate(Screen.Player)
+                                },
+                                onSeekTo = { targetMs ->
+                                    playerManager.seekTo(targetMs)
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()
