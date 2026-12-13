@@ -20,6 +20,48 @@ import java.util.Locale
  * across all Android device skins (MIUI/HyperOS, ColorOS, Vivo/Funtouch, One UI, Pixel/AOSP).
  */
 object LockScreenPermissionHelper {
+    /**
+     * Safely opens "Display over other apps" (System Alert Window) settings for the current package,
+     * falling back to App Details Settings if unsupported or blocked on the device.
+     */
+    fun openDisplayOverOtherAppsSettings(context: Context): Boolean {
+        val packageName = context.packageName
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            try {
+                val overlayIntent = Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.fromParts("package", packageName, null)
+                )
+                if (safeStartIntent(context, overlayIntent)) {
+                    return true
+                }
+            } catch (_: Exception) {
+            }
+
+            try {
+                val fallbackUriIntent = Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:$packageName")
+                )
+                if (safeStartIntent(context, fallbackUriIntent)) {
+                    return true
+                }
+            } catch (_: Exception) {
+            }
+
+            try {
+                val generalOverlayIntent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
+                if (safeStartIntent(context, generalOverlayIntent)) {
+                    return true
+                }
+            } catch (_: Exception) {
+            }
+        }
+
+        return openAppDetailsSettings(context)
+    }
+
 
     /**
      * Safely attempts launching an intent with fallback logic and Context activity check.
