@@ -62,6 +62,7 @@ class SettingsRepositoryImpl @Inject constructor(
         val LOCK_SCREEN_PLAYER_ENABLED = booleanPreferencesKey("lock_screen_player_enabled")
         val LOCK_SCREEN_TURN_SCREEN_ON_ENABLED = booleanPreferencesKey("lock_screen_turn_screen_on_enabled")
         val LOCK_SCREEN_TURN_SCREEN_ON = booleanPreferencesKey("lock_screen_turn_screen_on")
+        val BATTERY_OPTIMIZATION_PROMPT_DISMISSED = booleanPreferencesKey("battery_optimization_prompt_dismissed")
         val SCREEN_OFF_PLAYBACK = booleanPreferencesKey("screen_off_playback")
         val SCREEN_OFF_PLAYBACK_ENABLED = booleanPreferencesKey("screen_off_playback_enabled")
         val HEADSET_CONTROLS = booleanPreferencesKey("headset_controls")
@@ -144,6 +145,7 @@ class SettingsRepositoryImpl @Inject constructor(
                 lockScreenTurnScreenOnEnabled = preferences[PreferencesKeys.LOCK_SCREEN_TURN_SCREEN_ON_ENABLED]
                     ?: preferences[PreferencesKeys.LOCK_SCREEN_TURN_SCREEN_ON]
                     ?: false,
+                batteryOptimizationPromptDismissed = preferences[PreferencesKeys.BATTERY_OPTIMIZATION_PROMPT_DISMISSED] ?: false,
                 screenOffPlaybackEnabled = screenOffEnabled,
                 headsetControlsEnabled = headsetEnabled,
                 allowExternalDevicePlayback = externalDeviceEnabled,
@@ -276,6 +278,12 @@ class SettingsRepositoryImpl @Inject constructor(
         context.appSettingsDataStore.edit { preferences ->
             preferences[PreferencesKeys.LOCK_SCREEN_TURN_SCREEN_ON_ENABLED] = enabled
             preferences[PreferencesKeys.LOCK_SCREEN_TURN_SCREEN_ON] = enabled
+        }
+    }
+
+    override suspend fun updateBatteryOptimizationPromptDismissed(dismissed: Boolean) {
+        context.appSettingsDataStore.edit { preferences ->
+            preferences[PreferencesKeys.BATTERY_OPTIMIZATION_PROMPT_DISMISSED] = dismissed
         }
     }
 
