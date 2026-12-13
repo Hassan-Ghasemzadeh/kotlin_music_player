@@ -115,7 +115,7 @@ fun SettingsRoute(
                 context = ctx,
                 onRequestNotificationPermission = onNavigateToPermissions,
                 onOpenOverlaySettings = {
-                    LockScreenPermissionHelper.openOverlayPermissionSettings(ctx)
+                    LockScreenPermissionHelper.openOemPermissionSettings(ctx)
                 }
             )
         },
@@ -129,6 +129,8 @@ fun SettingsRoute(
         onPlaylistBackupDialogDismiss = { viewModel.showPlaylistBackupDialog(false) },
         onNavigateToPermissions = onNavigateToPermissions,
         onSoundEffectClick = onNavigateToSoundEffect,
+        onConfirmEnableLockScreenPlayer = viewModel::confirmEnableLockScreenPlayer,
+        onDismissLockScreenSetupDialog = { viewModel.showLockScreenSetupDialog(false) },
         modifier = modifier
     )
 
