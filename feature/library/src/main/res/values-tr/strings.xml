@@ -374,4 +374,7 @@
     <string name="equalizer_band_count">Ekolayzer Bant Sayısı</string>
     <string name="equalizer_band_count_desc">Ses ayarı için frekans bant çözünürlüğünü seçin (5, 10, 16 veya 24 bant)</string>
     <string name="bands_format">%1$d Bant</string>
+
+    <!-- Background Playback Info Note -->
+    <string name="background_playback_info_note">Not: Bazı cihazlarda uygulamanın Son Uygulamalardan kapatılması veya arka plan kısıtlamaları oynatmayı durdurabilir. Kesintisiz arka plan müziği için pil kullanımını \"Kısıtlamasız\" ayarlamak ve uyku listelerinden kaçınmak yardımcı olur.</string>
 </resources>

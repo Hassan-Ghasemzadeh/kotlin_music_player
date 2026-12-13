@@ -374,4 +374,7 @@
     <string name="equalizer_band_count">تعداد باندهای اکولایزر</string>
     <string name="equalizer_band_count_desc">انتخاب دقت باندهای فرکانسی برای اکولایزر (۵، ۱۰، ۱۶ یا ۲۴ باند)</string>
     <string name="bands_format">%1$d باند</string>
+
+    <!-- Background Playback Info Note -->
+    <string name="background_playback_info_note">نکته: روی برخی دستگاه‌ها، بستن برنامه از برنامه‌های اخیر یا محدودیت‌های پس‌زمینه می‌تواند پخش موسیقی را متوقف کند. برای پخش مداوم، تنظیم مصرف باتری روی «بدون محدودیت» و خودداری از قرار دادن برنامه در لیست خواب به شما کمک می‌کند.</string>
 </resources>

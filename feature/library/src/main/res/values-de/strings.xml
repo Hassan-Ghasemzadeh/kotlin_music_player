@@ -374,4 +374,7 @@
     <string name="equalizer_band_count">Equalizer-Bänderanzahl</string>
     <string name="equalizer_band_count_desc">Frequenzband-Auflösung für Audio-Tuning wählen (5, 10, 16 oder 24 Bänder)</string>
     <string name="bands_format">%1$d Bänder</string>
+
+    <!-- Background Playback Info Note -->
+    <string name="background_playback_info_note">Hinweis: Auf einigen Geräten kann das Schließen der App aus den Letzten Apps oder Hintergrundbeschränkungen die Wiedergabe stoppen. Für eine ununterbrochene Hintergrundwiedergabe hilft es, die Akkunutzung auf „Keine Einschränkungen“ zu stellen und Energiesparlisten zu vermeiden.</string>
 </resources>

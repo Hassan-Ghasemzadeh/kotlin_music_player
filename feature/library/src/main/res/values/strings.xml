@@ -374,4 +374,7 @@
     <string name="equalizer_band_count">Equalizer Band Count</string>
     <string name="equalizer_band_count_desc">Select frequency band resolution for audio tuning (5, 10, 16, or 24 bands)</string>
     <string name="bands_format">%1$d Bands</string>
+
+    <!-- Background Playback Info Note -->
+    <string name="background_playback_info_note">Note: On some devices, swiping the app away from Recent Apps or background restrictions can stop playback. For uninterrupted background music, set battery usage to \"No restrictions\" and avoid sleeping app lists if available.</string>
 </resources>
