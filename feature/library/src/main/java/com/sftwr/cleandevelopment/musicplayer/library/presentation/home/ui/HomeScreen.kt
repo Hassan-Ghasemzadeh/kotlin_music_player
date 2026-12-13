@@ -25,6 +25,8 @@ import com.sftwr.cleandevelopment.musicplayer.library.core.permissions.rememberA
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.rememberPlayerAwareBottomPadding
 import com.sftwr.cleandevelopment.musicplayer.domain.ad.AdManager
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ad.BannerAdView
+import androidx.compose.ui.platform.LocalContext
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.ui.components.BatteryOptimizationPromptDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.ui.components.CreatePlaylistNameDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.ui.components.LibraryCard
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.ui.components.PlaylistCard
@@ -295,6 +297,14 @@ fun HomeScreen(
                 onToggleSelectAll = actions.onToggleSelectAll,
                 onSavePlaylistClick = actions.onConfirmCreate,
                 onDismissRequest = actions.onDismissDialog
+            )
+        }
+
+        // Home screen Battery Optimization Prompt
+        if (uiState.showBatteryOptimizationPrompt) {
+            BatteryOptimizationPromptDialog(
+                onConfigureBattery = actions.onConfigureBatteryOptimization,
+                onDismiss = actions.onDismissBatteryOptimizationPrompt
             )
         }
     }
