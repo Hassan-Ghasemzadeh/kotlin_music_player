@@ -21,5 +21,7 @@ data class HomeActions(
     val onTrackSearchQueryChanged: (String) -> Unit = {},
     val onConfirmCreate: () -> Unit = {},
     val onPermissionGranted: () -> Unit = {},
-    val onMenuClick: () -> Unit = {}
+    val onMenuClick: () -> Unit = {},
+    val onConfigureBatteryOptimization: () -> Unit = {},
+    val onDismissBatteryOptimizationPrompt: () -> Unit = {}
 )
