@@ -10,8 +10,15 @@ import com.sftwr.cleandevelopment.musicplayer.domain.model.Song
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.DeleteResult
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.MusicRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.UpdateTagResult
+import com.sftwr.cleandevelopment.musicplayer.domain.model.AppLanguage
+import com.sftwr.cleandevelopment.musicplayer.domain.model.AppSettings
+import com.sftwr.cleandevelopment.musicplayer.domain.model.ColorPalette
+import com.sftwr.cleandevelopment.musicplayer.domain.model.EqualizerPreset
+import com.sftwr.cleandevelopment.musicplayer.domain.model.ReplayGainMode
+import com.sftwr.cleandevelopment.musicplayer.domain.repository.SettingsRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetDeviceSongsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetGenresUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetSettingsUseCase
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.viewmodel.HomeUiEvent
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.viewmodel.HomeViewModel
 import kotlinx.coroutines.Dispatchers
@@ -26,6 +33,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -105,6 +113,41 @@ class HomeViewModelTest {
     private val getDeviceSongsUseCase = GetDeviceSongsUseCase(fakeRepository)
     private val getGenresUseCase = GetGenresUseCase(fakeRepository)
 
+    private val fakeSettingsFlow = MutableStateFlow(AppSettings())
+    private val fakeSettingsRepo = object : SettingsRepository {
+        override fun getSettings(): Flow<AppSettings> = fakeSettingsFlow
+        override fun getInitialSettings(): AppSettings = fakeSettingsFlow.value
+        override suspend fun updateLanguage(language: AppLanguage) {}
+        override suspend fun updateColorPalette(palette: ColorPalette) {}
+        override suspend fun updateGlassmorphicStyle(enabled: Boolean) {}
+        override suspend fun updateAlbumArtworkEnabled(enabled: Boolean) {}
+        override suspend fun updateShowAlbumArt(enabled: Boolean) {}
+        override suspend fun updatePlaybackSpeed(speed: Float) {}
+        override suspend fun updatePlaybackPitch(pitch: Float) {}
+        override suspend fun updateCrossfadeDuration(seconds: Int) {}
+        override suspend fun updateSkipSilence(enabled: Boolean) {}
+        override suspend fun updateDefaultEqualizerPreset(preset: EqualizerPreset) {}
+        override suspend fun updateDefaultEqualizerPreset(preset: String) {}
+        override suspend fun updateEqualizerBandCount(bandCount: Int) {}
+        override suspend fun updateCircularVisualizerType(typeKey: String) {}
+        override suspend fun updateReplayGainMode(mode: ReplayGainMode) {}
+        override suspend fun addExcludedFolder(path: String) {}
+        override suspend fun removeExcludedFolder(path: String) {}
+        override suspend fun updateMinTrackDuration(seconds: Int) {}
+        override suspend fun updateLockscreenControls(enabled: Boolean) {}
+        override suspend fun updateLockScreenPlayerEnabled(enabled: Boolean) {}
+        override suspend fun updateLockScreenTurnScreenOn(enabled: Boolean) {}
+        override suspend fun updateBatteryOptimizationPromptDismissed(dismissed: Boolean) {
+            fakeSettingsFlow.value = fakeSettingsFlow.value.copy(batteryOptimizationPromptDismissed = dismissed)
+        }
+        override suspend fun updateScreenOffPlayback(enabled: Boolean) {}
+        override suspend fun updateHeadsetControls(enabled: Boolean) {}
+        override suspend fun updateAllowExternalDevicePlayback(enabled: Boolean) {}
+        override suspend fun updateShakeToSkip(enabled: Boolean) {}
+        override suspend fun updateSwipeArtworkToSkip(enabled: Boolean) {}
+    }
+    private val getSettingsUseCase = GetSettingsUseCase(fakeSettingsRepo)
+
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
@@ -121,6 +164,8 @@ class HomeViewModelTest {
         HomeViewModel(
             getDeviceSongsUseCase = getDeviceSongsUseCase,
             getGenresUseCase = getGenresUseCase,
+            getSettingsUseCase = getSettingsUseCase,
+            settingsRepository = fakeSettingsRepo,
             musicRepository = fakeRepository,
             adManager = fakeAdManager
         )
@@ -147,6 +192,8 @@ class HomeViewModelTest {
         val viewModel = HomeViewModel(
             getDeviceSongsUseCase = getDeviceSongsUseCase,
             getGenresUseCase = getGenresUseCase,
+            getSettingsUseCase = getSettingsUseCase,
+            settingsRepository = fakeSettingsRepo,
             musicRepository = fakeRepository,
             adManager = fakeAdManager
         )
@@ -179,6 +226,8 @@ class HomeViewModelTest {
         val viewModel = HomeViewModel(
             getDeviceSongsUseCase = getDeviceSongsUseCase,
             getGenresUseCase = getGenresUseCase,
+            getSettingsUseCase = getSettingsUseCase,
+            settingsRepository = fakeSettingsRepo,
             musicRepository = fakeRepository,
             adManager = fakeAdManager
         )
@@ -205,6 +254,8 @@ class HomeViewModelTest {
         val viewModel = HomeViewModel(
             getDeviceSongsUseCase = getDeviceSongsUseCase,
             getGenresUseCase = getGenresUseCase,
+            getSettingsUseCase = getSettingsUseCase,
+            settingsRepository = fakeSettingsRepo,
             musicRepository = fakeRepository,
             adManager = fakeAdManager
         )
@@ -223,5 +274,23 @@ class HomeViewModelTest {
         assertTrue(emittedEvents[0] is HomeUiEvent.NavigateToSearch)
         assertEquals("123", (emittedEvents[1] as HomeUiEvent.NavigateToPlayer).songId)
         assertEquals("Rock Classics", (emittedEvents[2] as HomeUiEvent.OpenPlaylist).playlistTitle)
+    }
+
+    @Test
+    fun dismissBatteryOptimizationPrompt_updatesStateAndPersistsDismissal() = runTest {
+        val viewModel = HomeViewModel(
+            getDeviceSongsUseCase = getDeviceSongsUseCase,
+            getGenresUseCase = getGenresUseCase,
+            getSettingsUseCase = getSettingsUseCase,
+            settingsRepository = fakeSettingsRepo,
+            musicRepository = fakeRepository,
+            adManager = fakeAdManager
+        )
+
+        viewModel.dismissBatteryOptimizationPrompt(doNotAskAgain = true)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.showBatteryOptimizationPrompt)
+        assertTrue(fakeSettingsFlow.value.batteryOptimizationPromptDismissed)
     }
 }
