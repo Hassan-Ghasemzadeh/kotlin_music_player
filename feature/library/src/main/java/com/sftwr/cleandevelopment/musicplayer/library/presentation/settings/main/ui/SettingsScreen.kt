@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.LockClock
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.ui.platform.LocalContext
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.helper.LockScreenPermissionHelper
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.ui.LockScreenSetupDialog
 import com.sftwr.cleandevelopment.musicplayer.domain.ad.AdManager
 import com.sftwr.cleandevelopment.musicplayer.domain.model.EqualizerState
 import com.sftwr.cleandevelopment.musicplayer.domain.model.isBandCountUnlocked
@@ -189,11 +190,21 @@ fun SettingsScreen(
     onPlaylistBackupDialogDismiss: () -> Unit,
     onNavigateToPermissions: () -> Unit,
     onSoundEffectClick: () -> Unit,
+    onConfirmEnableLockScreenPlayer: (android.content.Context) -> Unit = {},
+    onDismissLockScreenSetupDialog: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val settings = uiState.settings
     val accent = LocalColorPalette.current.accent
     val gradientBrush = LocalColorPalette.current.gradientBrush
+    val context = LocalContext.current
+
+    if (uiState.showLockScreenSetupDialog) {
+        LockScreenSetupDialog(
+            onConfirmEnable = { onConfirmEnableLockScreenPlayer(context) },
+            onDismiss = onDismissLockScreenSetupDialog
+        )
+    }
 
     Box(
         modifier = modifier
@@ -720,43 +731,50 @@ fun SettingsScreen(
                                 onCheckedChange = onLockScreenTurnScreenOnToggle
                             )
 
-                            val isOverlayGranted = remember(isLockScreenPlayerEnabled) {
-                                LockScreenPermissionHelper.isOverlayPermissionGranted(context)
-                            }
-                            if (!isOverlayGranted) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f))
-                                        .padding(12.dp)
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.lockscreen_player_permission_overlay),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        text = stringResource(R.string.lockscreen_player_permission_overlay_desc),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Text(
-                                        text = stringResource(R.string.grant_permission),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .clickable { LockScreenPermissionHelper.openOverlayPermissionSettings(context) }
-                                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                                    )
+                            val isMiui = remember { LockScreenPermissionHelper.isMiuiOrHyperOs() }
+
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f))
+                                    .padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                    Column {
+                                        Text(
+                                            text = stringResource(
+                                                if (isMiui) R.string.lockscreen_miui_permission_title
+                                                else R.string.lockscreen_player_permission_overlay
+                                            ),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = stringResource(
+                                                if (isMiui) R.string.lockscreen_miui_permission_desc
+                                                else R.string.lockscreen_player_permission_overlay_desc
+                                            ),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Text(
+                                            text = stringResource(R.string.lockscreen_action_open_oem_settings),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
+                                                .clickable { LockScreenPermissionHelper.openOemPermissionSettings(context) }
+                                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                        )
+                                    }
                                 }
-                            }
                         }
 
                         SettingsDivider()
