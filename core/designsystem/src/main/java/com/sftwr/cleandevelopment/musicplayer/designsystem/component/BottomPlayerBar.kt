@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,9 +14,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
@@ -26,23 +30,32 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.sftwr.cleandevelopment.musicplayer.designsystem.R
+import kotlin.math.roundToInt
 
 /**
- * Compact and sleek bottom mini player bar displaying track metadata, controls, and progress line.
+ * Compact and sleek bottom mini player bar displaying track metadata, controls, and an interactive seek slider.
  */
 @Composable
 fun BottomPlayerBar(
@@ -54,17 +67,31 @@ fun BottomPlayerBar(
     artistName: String,
     isPlaying: Boolean,
     progress: Float = 0f,
+    currentPositionMs: Long = 0L,
+    durationMs: Long = 0L,
     accentColor: Color = Color.Cyan,
     onPlayPauseClick: () -> Unit,
     onNextClick: () -> Unit,
     onPreviousClick: () -> Unit,
     onPlayerClick: () -> Unit,
+    onSeekTo: ((Long) -> Unit)? = null,
 ) {
+    var isDragging by remember { mutableStateOf(false) }
+    var dragProgress by remember { mutableFloatStateOf(0f) }
+
+    val calculatedProgress = if (durationMs > 0L) {
+        (currentPositionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+    } else {
+        progress.coerceIn(0f, 1f)
+    }
+
+    val activeProgress = if (isDragging) dragProgress else calculatedProgress
+
     GlassCard(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         modifier = modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .height(68.dp)
             .clickable(onClick = onPlayerClick)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -73,7 +100,7 @@ fun BottomPlayerBar(
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -83,8 +110,8 @@ fun BottomPlayerBar(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
-                                .clip(RoundedCornerShape(8.dp))
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(10.dp))
                                 .background(Color.Gray)
                         ) {
                             val isAlbumArtworkEnabled = LocalAlbumArtworkEnabled.current
@@ -94,14 +121,14 @@ fun BottomPlayerBar(
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(10.dp))
                                 )
                             } else {
                                 Box(
                                     modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(10.dp))
                                         .background(Color.DarkGray),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -115,10 +142,11 @@ fun BottomPlayerBar(
                             }
                         }
 
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
 
                         Column(
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.Center
                         ) {
                             Text(
                                 text = songTitle,
@@ -129,12 +157,12 @@ fun BottomPlayerBar(
                                 softWrap = false,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            Spacer(modifier = Modifier.height(1.dp))
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = artistName,
-                                color = Color.White.copy(alpha = 0.7f),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Light,
+                                color = Color.White.copy(alpha = 0.75f),
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Normal,
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = TextOverflow.Ellipsis,
@@ -142,12 +170,12 @@ fun BottomPlayerBar(
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
 
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(0.dp)
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             IconButton(
                                 enabled = hasPrevious,
@@ -191,20 +219,90 @@ fun BottomPlayerBar(
                 }
             }
 
-            // Thin accent-colored progress line along the bottom edge of the Mini Player
+            // Interactive seek slider / progress bar along the bottom of the Mini Player
+            val density = LocalDensity.current
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(2.dp)
+                    .height(14.dp)
                     .align(Alignment.BottomCenter)
-                    .background(Color.White.copy(alpha = 0.15f))
+                    .pointerInput(durationMs, onSeekTo) {
+                        if (onSeekTo != null && durationMs > 0L) {
+                            detectTapGestures(
+                                onPress = { offset ->
+                                    if (size.width > 0) {
+                                        val newProgress = (offset.x / size.width).coerceIn(0f, 1f)
+                                        isDragging = true
+                                        dragProgress = newProgress
+                                        val released = tryAwaitRelease()
+                                        if (released) {
+                                            onSeekTo((dragProgress * durationMs).toLong())
+                                        }
+                                        isDragging = false
+                                    }
+                                }
+                            )
+                        }
+                    }
+                    .pointerInput(durationMs, onSeekTo) {
+                        if (onSeekTo != null && durationMs > 0L) {
+                            detectHorizontalDragGestures(
+                                onDragStart = { offset ->
+                                    if (size.width > 0) {
+                                        isDragging = true
+                                        dragProgress = (offset.x / size.width).coerceIn(0f, 1f)
+                                    }
+                                },
+                                onDragEnd = {
+                                    onSeekTo((dragProgress * durationMs).toLong())
+                                    isDragging = false
+                                },
+                                onDragCancel = {
+                                    isDragging = false
+                                },
+                                onHorizontalDrag = { change, _ ->
+                                    change.consume()
+                                    if (size.width > 0) {
+                                        dragProgress = (change.position.x / size.width).coerceIn(0f, 1f)
+                                    }
+                                }
+                            )
+                        }
+                    }
             ) {
+                // Background track
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(progress.coerceIn(0f, 1f))
-                        .height(2.dp)
-                        .background(accentColor)
-                )
+                        .fillMaxWidth()
+                        .height(3.dp)
+                        .align(Alignment.BottomCenter)
+                        .background(Color.White.copy(alpha = 0.2f))
+                ) {
+                    // Filled active track
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(activeProgress)
+                            .height(3.dp)
+                            .background(accentColor)
+                    )
+                }
+
+                // Interactive thumb indicator when dragging
+                if (isDragging) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .offset {
+                                IntOffset(
+                                    x = (with(density) { 1.dp.toPx() } + activeProgress * (density.density * 300)).roundToInt(), // visual approximation
+                                    y = 0
+                                )
+                            }
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(accentColor)
+                    )
+                }
             }
         }
     }
