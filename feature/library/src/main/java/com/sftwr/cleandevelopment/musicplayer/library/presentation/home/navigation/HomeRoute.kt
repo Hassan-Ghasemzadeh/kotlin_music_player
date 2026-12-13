@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.ui.HomeScreen
@@ -35,6 +36,11 @@ fun HomeRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val playlistsState by playlistsViewModel.uiState.collectAsStateWithLifecycle()
     val homeCounts by viewModel.homeCounts.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        viewModel.checkBatteryOptimization(context)
+    }
 
     // Handle one-time UI events (Navigation side-effects)
     LaunchedEffect(key1 = true) {
@@ -75,6 +81,8 @@ fun HomeRoute(
             onNavigateToGenres = onNavigateToGenres,
             onPermissionGranted = { viewModel.syncDeviceSongs() },
             onMenuClick = onOpenDrawer,
+            onConfigureBatteryOptimization = { viewModel.onBatteryOptimizationConfigured() },
+            onDismissBatteryOptimizationPrompt = { viewModel.dismissBatteryOptimizationPrompt() }
         ),
         modifier = modifier,
         tracksCount = homeCounts.tracks.toString(),
