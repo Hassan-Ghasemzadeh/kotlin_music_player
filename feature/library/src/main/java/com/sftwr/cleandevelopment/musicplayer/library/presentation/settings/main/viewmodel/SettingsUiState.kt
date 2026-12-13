@@ -15,5 +15,6 @@ data class SettingsUiState(
     val showVisualizerDialog: Boolean = false,
     val showScanMediaDialog: Boolean = false,
     val showPlaylistBackupDialog: Boolean = false,
+    val showLockScreenSetupDialog: Boolean = false,
     val userMessage: String? = null
 )
