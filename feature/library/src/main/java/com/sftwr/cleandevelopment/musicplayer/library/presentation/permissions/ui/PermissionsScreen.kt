@@ -193,7 +193,7 @@ fun PermissionsScreen(
                         item = item,
                         onRequestPermission = {
                             if (item.permission == Manifest.permission.SYSTEM_ALERT_WINDOW) {
-                                LockScreenPermissionHelper.openOverlayPermissionSettings(context)
+                                LockScreenPermissionHelper.openOemPermissionSettings(context)
                             } else if (item.permission.isNotEmpty()) {
                                 launcher.launch(item.permission)
                             } else {
