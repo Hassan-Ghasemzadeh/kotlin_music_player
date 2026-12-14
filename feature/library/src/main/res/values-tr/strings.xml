@@ -120,8 +120,8 @@
     <string name="lockscreen_player_enabled_desc">Müzik çalarken kilit ekranında tam ekran oynatıcı arayüzünü gösterin</string>
     <string name="lockscreen_turn_screen_on">Ekranı aç</string>
     <string name="lockscreen_turn_screen_on_desc">Kilit ekranı oynatıcısı göründüğünde ekranı otomatik olarak uyandırın</string>
-    <string name="lockscreen_player_permission_overlay">Diğer Uygulamaların Üzerinde Gösterim ve Kilit Ekranı İzinleri</string>
-    <string name="lockscreen_player_permission_overlay_desc">Aşağıdaki düğmeye dokunarak Uygulama İzinlerini açın ve kilit ekranı gösterim izinlerini etkinleştirin.</string>
+    <string name="lockscreen_player_permission_overlay">Kilit Ekranı ve Arka Plan İzinleri</string>
+    <string name="lockscreen_player_permission_overlay_desc">Aşağıdaki düğmeye dokunarak Uygulama İzinlerini açın ve AraTune için kilit ekranı gösterim ile arka plan pencere izinlerini etkinleştirin.</string>
     <string name="slide_to_unlock">Kilidi açmak için kaydırın</string>
     <string name="lockscreen_permission_notification_required">Kilit Ekranı Oynatıcısını etkinleştirmek için bildirim izni gereklidir</string>
     <string name="lockscreen_permission_overlay_recommended">Diğer uygulamaların üzerinde gösterim izni önerilir. Lütfen sistem ayarlarından verin.</string>
