@@ -90,4 +90,7 @@ sealed interface Screen {
 
     @Serializable
     data object LyricManagement : Screen
+
+    @Serializable
+    data object ScanLibrary : Screen
 }
