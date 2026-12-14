@@ -10,7 +10,11 @@ package com.sftwr.cleandevelopment.musicplayer.domain.model
  */
 data class ScanProgress(
     val isScanning: Boolean = false,
+    val isSaving: Boolean = false,
     val currentPath: String = "",
     val scannedCount: Int = 0,
+    val totalScanned: Int = 0,
+    val addedCount: Int = 0,
+    val filteredCount: Int = 0,
     val isCompleted: Boolean = false
 )
