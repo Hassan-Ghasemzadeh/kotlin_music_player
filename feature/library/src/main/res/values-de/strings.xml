@@ -178,7 +178,7 @@
     <string name="rate_us_desc">Wenn Ihnen AraTune gefällt, nehmen Sie sich bitte einen Moment Zeit, um uns im Store zu bewerten! Ihre Unterstützung bedeutet uns sehr viel.</string>
     <string name="tap_to_rate">Tippen Sie hier, um auf %1$s zu bewerten</string>
 
-    <!-- Scan Media Dialog -->
+    <!-- Scan Media & Scan Library -->
     <string name="scan_media_title">Medien werden gescannt</string>
     <string name="scan_finished">Scan abgeschlossen</string>
     <string name="scanning_device_storage">Gerätespeicher wird gescannt...</string>
@@ -187,6 +187,24 @@
     <string name="found_tracks_total">%1$d Audiodateien auf dem Gerätespeicher gefunden.</string>
     <string name="reading_audio_files">Audiodateien werden gelesen...</string>
     <string name="preparing_media_scan">Medien-Scan wird vorbereitet...</string>
+    <string name="scan_library_title">Bibliothek scannen</string>
+    <string name="scan_library_stats">Songs: %1$d   Alben: %2$d   Künstler: %3$d</string>
+    <string name="filter_exclude_seconds_format">Songs unter %1$d Sekunden ausschließen</string>
+    <string name="filter_exclude_kb_format">Songs unter %1$d KB ausschließen</string>
+    <string name="filter_exclude_ringtone">Klingeltöne ausschließen</string>
+    <string name="scan_saving_data">Daten werden gespeichert...</string>
+    <string name="scan_result_get_songs">%1$d Songs erhalten</string>
+    <string name="scan_result_songs_added">%1$d Songs hinzugefügt</string>
+    <string name="scan_result_songs_filtered">%1$d Songs gefiltert</string>
+    <string name="scan_start_button">Scan starten</string>
+    <string name="scan_stop_button">Scan stoppen</string>
+    <string name="scan_complete_button">Der Scan ist abgeschlossen</string>
+    <string name="target_folder_label">Zielordner: %1$s</string>
+    <string name="clear_folder_selection">Ordnerfilter löschen</string>
+    <string name="scan_cancel_confirm_title">Aktiven Scan abbrechen?</string>
+    <string name="scan_cancel_confirm_message">Ein Medien-Scan läuft gerade. Das Verlassen dieses Bildschirms stoppt den Scan.</string>
+    <string name="select_min_duration">Mindestdauer auswählen</string>
+    <string name="select_min_size">Mindestdateigröße auswählen</string>
 
     <!-- Sleep Timer Dialog -->
     <string name="timer_active">Timer aktiv</string>
