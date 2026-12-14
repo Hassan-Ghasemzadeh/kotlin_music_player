@@ -120,7 +120,7 @@
     <string name="lockscreen_player_enabled_desc">Show full-screen custom media player UI on lock screen when playing music</string>
     <string name="lockscreen_turn_screen_on">Turn screen on</string>
     <string name="lockscreen_turn_screen_on_desc">Automatically wake display when lock screen player appears</string>
-    <string name="lockscreen_player_permission_overlay">Display Over Other Apps &amp; Lock Screen</string>
+    <string name="lockscreen_player_permission_overlay">Lock Screen &amp; Background Permissions</string>
     <string name="lockscreen_player_permission_overlay_desc">Tap below to open App Permissions and enable lock screen display and background window permissions for AraTune.</string>
     <string name="slide_to_unlock">Slide to unlock</string>
     <string name="lockscreen_permission_notification_required">Notification permission is required to enable Lock Screen Player</string>
