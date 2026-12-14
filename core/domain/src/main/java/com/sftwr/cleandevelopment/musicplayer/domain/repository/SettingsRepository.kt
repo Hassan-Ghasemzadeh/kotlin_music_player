@@ -41,6 +41,12 @@ interface SettingsRepository {
     suspend fun addExcludedFolder(path: String)
     suspend fun removeExcludedFolder(path: String)
     suspend fun updateMinTrackDuration(seconds: Int)
+    suspend fun updateScanMinDurationFilterEnabled(enabled: Boolean) {}
+    suspend fun updateScanMinDurationSeconds(seconds: Int) {}
+    suspend fun updateScanMinSizeFilterEnabled(enabled: Boolean) {}
+    suspend fun updateScanMinSizeKb(kb: Int) {}
+    suspend fun updateScanExcludeRingtones(exclude: Boolean) {}
+    suspend fun updateScanTargetFolderPath(path: String?) {}
 
     suspend fun updateLockscreenControls(enabled: Boolean)
     suspend fun updateLockScreenPlayerEnabled(enabled: Boolean) {}
