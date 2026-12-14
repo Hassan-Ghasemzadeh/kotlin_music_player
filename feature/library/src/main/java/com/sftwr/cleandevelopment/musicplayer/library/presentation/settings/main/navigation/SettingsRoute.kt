@@ -25,6 +25,7 @@ fun SettingsRoute(
     onNavigateToVisualizerSelection: () -> Unit,
     onNavigateToThemePicker: () -> Unit,
     onNavigateToSoundEffect: () -> Unit,
+    onNavigateToScanLibrary: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
@@ -107,7 +108,7 @@ fun SettingsRoute(
         onBrowseFolderClick = { folderPickerLauncher.launch(null) },
         onRemoveExcludedFolder = viewModel::onRemoveExcludedFolder,
         onMinTrackDurationChange = viewModel::onMinTrackDurationChange,
-        onRescanMediaClick = viewModel::onRescanMedia,
+        onRescanMediaClick = onNavigateToScanLibrary,
         onLockscreenControlsToggle = viewModel::onLockscreenControlsToggle,
         onLockScreenPlayerToggle = { enabled, ctx ->
             viewModel.onLockScreenPlayerToggle(
@@ -133,10 +134,4 @@ fun SettingsRoute(
         onDismissLockScreenSetupDialog = { viewModel.showLockScreenSetupDialog(false) },
         modifier = modifier
     )
-
-    if (uiState.showScanMediaDialog) {
-        com.sftwr.cleandevelopment.musicplayer.library.presentation.scan.ui.ScanMediaDialog(
-            onDismiss = { viewModel.showScanMediaDialog(false) }
-        )
-    }
 }

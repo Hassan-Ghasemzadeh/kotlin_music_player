@@ -12,7 +12,8 @@ fun NavGraphBuilder.settingsGraph(
     onNavigateToPermissions: () -> Unit,
     onNavigateToVisualizerSelection: () -> Unit,
     onNavigateToThemePicker: () -> Unit,
-    onNavigateToSoundEffect: () -> Unit
+    onNavigateToSoundEffect: () -> Unit,
+    onNavigateToScanLibrary: () -> Unit = {}
 ) {
     composable<Screen.Settings> {
         SettingsRoute(
@@ -20,7 +21,8 @@ fun NavGraphBuilder.settingsGraph(
             onNavigateToPermissions = onNavigateToPermissions,
             onNavigateToVisualizerSelection = onNavigateToVisualizerSelection,
             onNavigateToThemePicker = onNavigateToThemePicker,
-            onNavigateToSoundEffect = onNavigateToSoundEffect
+            onNavigateToSoundEffect = onNavigateToSoundEffect,
+            onNavigateToScanLibrary = onNavigateToScanLibrary
         )
     }
 }
