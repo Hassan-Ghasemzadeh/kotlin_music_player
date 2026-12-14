@@ -9,10 +9,24 @@ import com.sftwr.cleandevelopment.musicplayer.domain.repository.SettingsReposito
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import java.io.File
+import java.util.Locale
 
 /**
- * Engine responsible for querying MediaStore during a full media scan, parsing audio records,
- * and extracting file metadata while reporting scan progress.
+ * Result data class holding the outcome of a MediaStore audio scanning operation.
+ *
+ * @property songs Parsed list of valid [SongEntity] objects.
+ * @property totalScanned Total number of audio files evaluated.
+ * @property filteredCount Total number of audio files excluded by active filters.
+ */
+data class MediaScanResult(
+    val songs: List<SongEntity>,
+    val totalScanned: Int,
+    val filteredCount: Int
+)
+
+/**
+ * Engine responsible for querying MediaStore during a media scan, parsing audio records,
+ * applying user-defined filters, and extracting file metadata while reporting scan progress.
  */
 class MediaScannerEngine(
     private val context: Context,
@@ -23,13 +37,20 @@ class MediaScannerEngine(
      * Queries MediaStore for audio files and updates scanning progress dynamically.
      */
     suspend fun queryAndParseAudioFiles(
-        onProgressUpdate: suspend (parentFolder: String, scannedCount: Int) -> Unit,
-    ): List<SongEntity> {
+        targetFolderPath: String? = null,
+        isMinDurationFilterEnabled: Boolean = true,
+        minDurationSeconds: Int = 60,
+        isMinSizeFilterEnabled: Boolean = true,
+        minSizeKb: Int = 50,
+        excludeRingtones: Boolean = true,
+        onProgressUpdate: suspend (parentFolder: String, scannedCount: Int, totalScanned: Int, filteredCount: Int) -> Unit,
+    ): MediaScanResult {
         val mediaStoreSongs = mutableListOf<SongEntity>()
 
         val settings = runCatching { settingsRepository.getSettings().first() }.getOrNull()
         val excludedFolders = settings?.excludedFolders ?: emptySet()
-        val minTrackDurationMs = (settings?.minTrackDurationSeconds ?: 30) * 1000L
+        val minTrackDurationMs = minDurationSeconds * 1000L
+        val minSizeBytes = minSizeKb * 1024L
 
         val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
         val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
@@ -44,8 +65,14 @@ class MediaScannerEngine(
             MediaStore.Audio.Media.DURATION,
             MediaStore.Audio.Media.SIZE,
             MediaStore.Audio.Media.DATA,
-            MediaStore.Audio.Media.DATE_ADDED
+            MediaStore.Audio.Media.DATE_ADDED,
+            MediaStore.Audio.Media.IS_RINGTONE,
+            MediaStore.Audio.Media.IS_NOTIFICATION,
+            MediaStore.Audio.Media.IS_ALARM
         )
+
+        var totalScannedCount = 0
+        var filteredCount = 0
 
         context.contentResolver.query(
             collection,
@@ -63,9 +90,20 @@ class MediaScannerEngine(
             val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
             val dataCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
             val dateAddedCol = cursor.getColumnIndex(MediaStore.Audio.Media.DATE_ADDED)
+            val isRingtoneCol = cursor.getColumnIndex(MediaStore.Audio.Media.IS_RINGTONE)
+            val isNotificationCol = cursor.getColumnIndex(MediaStore.Audio.Media.IS_NOTIFICATION)
+            val isAlarmCol = cursor.getColumnIndex(MediaStore.Audio.Media.IS_ALARM)
 
-            var count = 0
             while (cursor.moveToNext()) {
+                val path = cursor.getString(dataCol) ?: ""
+
+                // Targeted Folder Check: If a target folder is selected, filter out files outside the scope FIRST
+                if (!targetFolderPath.isNullOrEmpty() && !isPathInTargetFolder(path, targetFolderPath)) {
+                    continue
+                }
+
+                totalScannedCount++
+
                 val id = cursor.getLong(idCol)
                 val title = cursor.getString(titleCol) ?: "Unknown"
                 val artist = cursor.getString(artistCol) ?: "Unknown Artist"
@@ -73,20 +111,28 @@ class MediaScannerEngine(
                 val albumId = cursor.getLong(albumIdCol)
                 val duration = cursor.getLong(durationCol)
                 val size = cursor.getLong(sizeCol)
-                val path = cursor.getString(dataCol) ?: ""
+
+                val isRingtoneVal = if (isRingtoneCol != -1) cursor.getInt(isRingtoneCol) else 0
+                val isNotificationVal = if (isNotificationCol != -1) cursor.getInt(isNotificationCol) else 0
+                val isAlarmVal = if (isAlarmCol != -1) cursor.getInt(isAlarmCol) else 0
 
                 val parentFolder = if (path.isNotEmpty()) {
                     File(path).parent ?: path
                 } else "Storage"
 
-                val isExcluded = FolderFilterHelper.isPathExcluded(path, excludedFolders, context)
-                val isTooShort = duration < minTrackDurationMs
+                val isExcludedFolder = FolderFilterHelper.isPathExcluded(path, excludedFolders, context)
+                val isTooShort = isMinDurationFilterEnabled && (duration < minTrackDurationMs)
+                val isTooSmall = isMinSizeFilterEnabled && (size < minSizeBytes)
+                val isRingtoneMedia = excludeRingtones && (
+                    isRingtoneVal != 0 || isNotificationVal != 0 || isAlarmVal != 0 || isRingtonePath(path)
+                )
 
-                if (isExcluded || isTooShort) {
+                if (isExcludedFolder || isTooShort || isTooSmall || isRingtoneMedia) {
+                    filteredCount++
+                    onProgressUpdate(parentFolder, mediaStoreSongs.size, totalScannedCount, filteredCount)
                     continue
                 }
 
-                count++
                 val rawDateAdded = if (dateAddedCol != -1) cursor.getLong(dateAddedCol) else 0L
                 val dateAdded = if (rawDateAdded > 0) rawDateAdded * 1000L else System.currentTimeMillis()
                 val (year, genre) = extractMetadataFromFile(path)
@@ -107,14 +153,33 @@ class MediaScannerEngine(
                     )
                 )
 
-                onProgressUpdate(parentFolder, count)
+                onProgressUpdate(parentFolder, mediaStoreSongs.size, totalScannedCount, filteredCount)
 
-                if (count % 3 == 0) {
+                if (totalScannedCount % 3 == 0) {
                     delay(20)
                 }
             }
         }
-        return mediaStoreSongs
+        return MediaScanResult(
+            songs = mediaStoreSongs,
+            totalScanned = totalScannedCount,
+            filteredCount = filteredCount
+        )
+    }
+
+    private fun isRingtonePath(path: String): Boolean {
+        if (path.isEmpty()) return false
+        val lower = path.lowercase(Locale.ROOT)
+        return lower.contains("/ringtones/") || lower.contains("/ringtone/") ||
+                lower.contains("/notifications/") || lower.contains("/notification/") ||
+                lower.contains("/alarms/") || lower.contains("/alarm/")
+    }
+
+    private fun isPathInTargetFolder(path: String, targetFolder: String): Boolean {
+        if (path.isEmpty() || targetFolder.isEmpty()) return false
+        val normPath = File(path).normalize().path.lowercase(Locale.ROOT)
+        val normTarget = File(targetFolder).normalize().path.lowercase(Locale.ROOT)
+        return normPath.startsWith(normTarget) || normPath.contains(normTarget)
     }
 
     private fun extractMetadataFromFile(path: String): Pair<String, String> {
