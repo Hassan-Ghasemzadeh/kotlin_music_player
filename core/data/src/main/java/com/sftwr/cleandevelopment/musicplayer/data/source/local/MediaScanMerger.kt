@@ -3,6 +3,19 @@ package com.sftwr.cleandevelopment.musicplayer.data.source.local
 import com.sftwr.cleandevelopment.musicplayer.data.model.SongEntity
 
 /**
+ * Result data class holding counts of newly added and updated audio records.
+ *
+ * @property addedCount Total number of newly discovered songs inserted into DB.
+ * @property updatedCount Total number of existing cached songs updated in DB.
+ * @property mergedSongs Full list of merged [SongEntity] objects.
+ */
+data class ScanMergeResult(
+    val addedCount: Int,
+    val updatedCount: Int,
+    val mergedSongs: List<SongEntity>
+)
+
+/**
  * Handles merging scanned device entries with existing local database cache records,
  * preserving user preferences and purging stale records.
  */
@@ -13,13 +26,17 @@ class MediaScanMerger(
     /**
      * Merges scanned MediaStore entries with existing Room DB records and updates database cache.
      */
-    suspend fun mergeAndSyncWithDatabase(mediaStoreSongs: List<SongEntity>) {
+    suspend fun mergeAndSyncWithDatabase(mediaStoreSongs: List<SongEntity>): ScanMergeResult {
         val cachedSongs = songDao.getAllSongsOnce()
         val cachedMap = cachedSongs.associateBy { it.id }
+
+        var newAddedCount = 0
+        var existingUpdatedCount = 0
 
         val mergedEntities = mediaStoreSongs.map { deviceEntity ->
             val cached = cachedMap[deviceEntity.id]
             if (cached != null) {
+                existingUpdatedCount++
                 // Preserve cached metadata when valid to prevent stale MediaStore results
                 // from overwriting newly edited tags in Room DB before MediaStore re-indexing finishes.
                 deviceEntity.copy(
@@ -34,6 +51,7 @@ class MediaScanMerger(
                     dateAdded = if (cached.dateAdded > 0) cached.dateAdded else deviceEntity.dateAdded,
                 )
             } else {
+                newAddedCount++
                 deviceEntity
             }
         }
@@ -55,5 +73,11 @@ class MediaScanMerger(
                 songDao.deleteSongsByIds(chunk)
             }
         }
+
+        return ScanMergeResult(
+            addedCount = newAddedCount,
+            updatedCount = existingUpdatedCount,
+            mergedSongs = mergedEntities
+        )
     }
 }
