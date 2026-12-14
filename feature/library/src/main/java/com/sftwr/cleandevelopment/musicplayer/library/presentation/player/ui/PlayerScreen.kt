@@ -313,7 +313,7 @@ fun PlayerScreen(
                                     screenWidthPx,
                                     animationSpec = androidx.compose.animation.core.tween(200)
                                 )
-                                viewModel.skipPrevious()
+                                viewModel.skipPrevious(forceToPreviousTrack = true)
                                 animatedOffset.snapTo(-screenWidthPx)
                                 animatedOffset.animateTo(
                                     0f,
