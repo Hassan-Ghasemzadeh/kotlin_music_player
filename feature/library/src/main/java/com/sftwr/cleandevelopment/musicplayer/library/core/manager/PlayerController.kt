@@ -18,6 +18,9 @@ interface PlayerController {
     fun pause() {}
     fun playNext()
     fun playPrevious()
+    fun playPrevious(forceToPreviousTrack: Boolean = false) {
+        if (!forceToPreviousTrack) playPrevious()
+    }
     fun playQueueItem(index: Int) {}
     fun removeFromQueue(index: Int) {}
 }
