@@ -56,6 +56,12 @@ class SettingsRepositoryImpl @Inject constructor(
 
         val EXCLUDED_FOLDERS = stringSetPreferencesKey("excluded_folders")
         val MIN_TRACK_DURATION = intPreferencesKey("min_track_duration")
+        val SCAN_MIN_DURATION_ENABLED = booleanPreferencesKey("scan_min_duration_enabled")
+        val SCAN_MIN_DURATION = intPreferencesKey("scan_min_duration")
+        val SCAN_MIN_SIZE_ENABLED = booleanPreferencesKey("scan_min_size_enabled")
+        val SCAN_MIN_SIZE_KB = intPreferencesKey("scan_min_size_kb")
+        val SCAN_EXCLUDE_RINGTONES = booleanPreferencesKey("scan_exclude_ringtones")
+        val SCAN_TARGET_FOLDER_PATH = stringPreferencesKey("scan_target_folder_path")
 
         val LOCKSCREEN_CONTROLS = booleanPreferencesKey("lockscreen_controls")
         val LOCKSCREEN_CONTROLS_ENABLED = booleanPreferencesKey("lockscreen_controls_enabled")
@@ -140,6 +146,12 @@ class SettingsRepositoryImpl @Inject constructor(
                 replayGainMode = ReplayGainMode.fromKey(preferences[PreferencesKeys.REPLAY_GAIN_MODE] ?: "off"),
                 excludedFolders = preferences[PreferencesKeys.EXCLUDED_FOLDERS] ?: emptySet(),
                 minTrackDurationSeconds = preferences[PreferencesKeys.MIN_TRACK_DURATION] ?: 30,
+                isScanMinDurationFilterEnabled = preferences[PreferencesKeys.SCAN_MIN_DURATION_ENABLED] ?: true,
+                scanMinDurationSeconds = preferences[PreferencesKeys.SCAN_MIN_DURATION] ?: 60,
+                isScanMinSizeFilterEnabled = preferences[PreferencesKeys.SCAN_MIN_SIZE_ENABLED] ?: true,
+                scanMinSizeKb = preferences[PreferencesKeys.SCAN_MIN_SIZE_KB] ?: 50,
+                scanExcludeRingtones = preferences[PreferencesKeys.SCAN_EXCLUDE_RINGTONES] ?: true,
+                scanTargetFolderPath = preferences[PreferencesKeys.SCAN_TARGET_FOLDER_PATH],
                 lockscreenControlsEnabled = lockscreenEnabled,
                 lockScreenPlayerEnabled = preferences[PreferencesKeys.LOCK_SCREEN_PLAYER_ENABLED] ?: false,
                 lockScreenTurnScreenOnEnabled = preferences[PreferencesKeys.LOCK_SCREEN_TURN_SCREEN_ON_ENABLED]
@@ -258,6 +270,46 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun updateMinTrackDuration(seconds: Int) {
         context.appSettingsDataStore.edit { preferences ->
             preferences[PreferencesKeys.MIN_TRACK_DURATION] = seconds
+        }
+    }
+
+    override suspend fun updateScanMinDurationFilterEnabled(enabled: Boolean) {
+        context.appSettingsDataStore.edit { preferences ->
+            preferences[PreferencesKeys.SCAN_MIN_DURATION_ENABLED] = enabled
+        }
+    }
+
+    override suspend fun updateScanMinDurationSeconds(seconds: Int) {
+        context.appSettingsDataStore.edit { preferences ->
+            preferences[PreferencesKeys.SCAN_MIN_DURATION] = seconds
+        }
+    }
+
+    override suspend fun updateScanMinSizeFilterEnabled(enabled: Boolean) {
+        context.appSettingsDataStore.edit { preferences ->
+            preferences[PreferencesKeys.SCAN_MIN_SIZE_ENABLED] = enabled
+        }
+    }
+
+    override suspend fun updateScanMinSizeKb(kb: Int) {
+        context.appSettingsDataStore.edit { preferences ->
+            preferences[PreferencesKeys.SCAN_MIN_SIZE_KB] = kb
+        }
+    }
+
+    override suspend fun updateScanExcludeRingtones(exclude: Boolean) {
+        context.appSettingsDataStore.edit { preferences ->
+            preferences[PreferencesKeys.SCAN_EXCLUDE_RINGTONES] = exclude
+        }
+    }
+
+    override suspend fun updateScanTargetFolderPath(path: String?) {
+        context.appSettingsDataStore.edit { preferences ->
+            if (path == null) {
+                preferences.remove(PreferencesKeys.SCAN_TARGET_FOLDER_PATH)
+            } else {
+                preferences[PreferencesKeys.SCAN_TARGET_FOLDER_PATH] = path
+            }
         }
     }
 
