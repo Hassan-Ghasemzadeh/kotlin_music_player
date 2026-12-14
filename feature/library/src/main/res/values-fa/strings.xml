@@ -178,7 +178,7 @@
     <string name="rate_us_desc">اگر از AraTune لذت می‌برید، لطفا با امتیاز دادن در مارکت به ما انرژی بدهید!</string>
     <string name="tap_to_rate">برای ثبت امتیاز در %1$s کلیک کنید</string>
 
-    <!-- Scan Media Dialog -->
+    <!-- Scan Media & Scan Library -->
     <string name="scan_media_title">در حال اسکن فایل‌ها</string>
     <string name="scan_finished">پایان اسکن</string>
     <string name="scanning_device_storage">در حال اسکن حافظه دستگاه...</string>
@@ -187,6 +187,24 @@
     <string name="found_tracks_total">%1$d فایل صوتی در حافظه دستگاه یافت شد.</string>
     <string name="reading_audio_files">در حال خواندن فایل‌های صوتی...</string>
     <string name="preparing_media_scan">در حال آماده‌سازی اسکن...</string>
+    <string name="scan_library_title">اسکن کتابخانه</string>
+    <string name="scan_library_stats">آهنگ‌ها: %1$d   آلبوم‌ها: %2$d   خوانندگان: %3$d</string>
+    <string name="filter_exclude_seconds_format">استثنا کردن آهنگ‌های کمتر از %1$d ثانیه</string>
+    <string name="filter_exclude_kb_format">استثنا کردن آهنگ‌های کمتر از %1$d کیلوبایت</string>
+    <string name="filter_exclude_ringtone">استثنا کردن زنگ تلفن</string>
+    <string name="scan_saving_data">در حال ذخیره‌سازی داده‌ها...</string>
+    <string name="scan_result_get_songs">دریافت %1$d آهنگ</string>
+    <string name="scan_result_songs_added">%1$d آهنگ افزوده شد</string>
+    <string name="scan_result_songs_filtered">%1$d آهنگ فیلتر شد</string>
+    <string name="scan_start_button">شروع اسکن</string>
+    <string name="scan_stop_button">توقف اسکن</string>
+    <string name="scan_complete_button">اسکن کامل شد</string>
+    <string name="target_folder_label">پوشه هدف: %1$s</string>
+    <string name="clear_folder_selection">پاک‌سازی فیلتر پوشه</string>
+    <string name="scan_cancel_confirm_title">لغو اسکن فعال؟</string>
+    <string name="scan_cancel_confirm_message">اسکن فایل‌های صوتی در حال انجام است. خروج از این صفحه اسکن را متوقف می‌کند.</string>
+    <string name="select_min_duration">انتخاب حداقل زمان</string>
+    <string name="select_min_size">انتخاب حداقل حجم فایل</string>
 
     <!-- Sleep Timer Dialog -->
     <string name="timer_active">تایمر فعال است</string>
