@@ -178,7 +178,7 @@
     <string name="rate_us_desc">AraTune\'u kullanmaktan keyif alıyorsanız, lütfen mağazada bizi değerlendirin! Desteğiniz bizim için çok değerli.</string>
     <string name="tap_to_rate">%1$s üzerinde değerlendirmek için dokunun</string>
 
-    <!-- Scan Media Dialog -->
+    <!-- Scan Media & Scan Library -->
     <string name="scan_media_title">Medya Taranıyor</string>
     <string name="scan_finished">Tarama Tamamlandı</string>
     <string name="scanning_device_storage">Cihaz depolaması taranıyor...</string>
@@ -187,6 +187,24 @@
     <string name="found_tracks_total">Depolama alanınızda %1$d ses parçası bulundu.</string>
     <string name="reading_audio_files">Ses dosyaları okunuyor...</string>
     <string name="preparing_media_scan">Medya taraması hazırlanıyor...</string>
+    <string name="scan_library_title">Kütüphaneyi Tara</string>
+    <string name="scan_library_stats">Şarkılar: %1$d   Albümler: %2$d   Sanatçılar: %3$d</string>
+    <string name="filter_exclude_seconds_format">%1$d saniyeden kısa şarkıları hariç tut</string>
+    <string name="filter_exclude_kb_format">%1$d KB\'tan küçük şarkıları hariç tut</string>
+    <string name="filter_exclude_ringtone">Zil Seslerini Hariç Tut</string>
+    <string name="scan_saving_data">Veriler kaydediliyor...</string>
+    <string name="scan_result_get_songs">%1$d Şarkı Alındı</string>
+    <string name="scan_result_songs_added">%1$d Şarkı eklendi</string>
+    <string name="scan_result_songs_filtered">%1$d Şarkı filtrelendi</string>
+    <string name="scan_start_button">Taramayı başlat</string>
+    <string name="scan_stop_button">Taramayı durdur</string>
+    <string name="scan_complete_button">Tarama tamamlandı</string>
+    <string name="target_folder_label">Hedef Klasör: %1$s</string>
+    <string name="clear_folder_selection">Klasör filtresini temizle</string>
+    <string name="scan_cancel_confirm_title">Aktif Tarama İptal Edilsin mi?</string>
+    <string name="scan_cancel_confirm_message">Şu anda bir medya taraması çalışıyor. Bu ekrandان çıkmak taramayı durduracaktır.</string>
+    <string name="select_min_duration">Minimum Süreyi Seçin</string>
+    <string name="select_min_size">Minimum Dosya Boyutunu Seçin</string>
 
     <!-- Sleep Timer Dialog -->
     <string name="timer_active">Zamanlayıcı Aktif</string>
