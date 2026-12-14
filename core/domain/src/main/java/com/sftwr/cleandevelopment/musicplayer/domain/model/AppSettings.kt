@@ -39,6 +39,12 @@ data class AppSettings(
     // Library & Storage Management
     val excludedFolders: Set<String> = emptySet(),
     val minTrackDurationSeconds: Int = 30,
+    val isScanMinDurationFilterEnabled: Boolean = true,
+    val scanMinDurationSeconds: Int = 60,
+    val isScanMinSizeFilterEnabled: Boolean = true,
+    val scanMinSizeKb: Int = 50,
+    val scanExcludeRingtones: Boolean = true,
+    val scanTargetFolderPath: String? = null,
 
     // Controls & Background Services
     val lockscreenControlsEnabled: Boolean = true,
