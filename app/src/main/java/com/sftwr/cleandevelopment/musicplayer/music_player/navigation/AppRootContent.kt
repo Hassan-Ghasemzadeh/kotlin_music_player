@@ -55,7 +55,6 @@ import com.sftwr.cleandevelopment.musicplayer.library.core.util.extractAlbumArt
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.about.ui.AboutDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.equalizer.ui.EqualizerBottomSheet
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.rate.ui.RateUsBottomSheet
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.scan.ui.ScanMediaDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.sleeptimer.ui.SleepTimerDialog
 import com.sftwr.cleandevelopment.musicplayer.model.Screen
 import kotlinx.coroutines.Dispatchers
@@ -144,7 +143,8 @@ fun AppRootContent(
                 !currentRoute.contains("Visualizer") &&
                 !currentRoute.contains("Permissions") &&
                 !currentRoute.contains("SoundEffect") &&
-                !currentRoute.contains("LyricManagement")
+                !currentRoute.contains("LyricManagement") &&
+                !currentRoute.contains("ScanLibrary")
 
         val artUri by produceState<Bitmap?>(initialValue = null, key1 = currentSong?.uri) {
             val songUri = currentSong?.uri
@@ -177,7 +177,6 @@ fun AppRootContent(
 
         var showEqualizerDialog by remember { mutableStateOf(false) }
         var showSleepTimerDialog by remember { mutableStateOf(false) }
-        var showScanMediaDialog by remember { mutableStateOf(false) }
         var showSettingsDialog by remember { mutableStateOf(false) }
         var showAboutDialog by remember { mutableStateOf(false) }
         var showRateUsBottomSheet by remember { mutableStateOf(false) }
@@ -203,7 +202,7 @@ fun AppRootContent(
                 onEqualizerClick = { showEqualizerDialog = true },
                 onDriveModeClick = { navController.navigate(Screen.DriveMode) },
                 onSleepTimerClick = { showSleepTimerDialog = true },
-                onScanMediaClick = { showScanMediaDialog = true },
+                onScanMediaClick = { navController.navigate(Screen.ScanLibrary) },
                 onPermissionsClick = { navController.navigate(Screen.Permissions) },
                 onSettingsClick = { navController.navigate(Screen.Settings) },
                 onAboutClick = { showAboutDialog = true },
@@ -305,9 +304,6 @@ fun AppRootContent(
         }
         if (showSleepTimerDialog) {
             SleepTimerDialog(onDismiss = { showSleepTimerDialog = false })
-        }
-        if (showScanMediaDialog) {
-            ScanMediaDialog(onDismiss = { showScanMediaDialog = false })
         }
         if (showSettingsDialog) {
             SettingsDialog(onDismiss = { showSettingsDialog = false })

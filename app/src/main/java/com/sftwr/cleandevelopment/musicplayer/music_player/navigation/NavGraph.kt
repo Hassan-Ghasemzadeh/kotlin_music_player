@@ -13,6 +13,7 @@ import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.navig
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.navigation.driveModeGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.edit.navigation.editTagScreenGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions.navigation.permissionsGraph
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.scan.navigation.scanLibraryGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.main.navigation.settingsGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.theme.navigation.themePickerGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.ui.visualizerSelectionGraph
@@ -357,6 +358,9 @@ fun AppNavGraph(
             },
             onNavigateToSoundEffect = {
                 navController.navigate(Screen.SoundEffect)
+            },
+            onNavigateToScanLibrary = {
+                navController.navigate(Screen.ScanLibrary)
             }
         )
 
@@ -376,6 +380,13 @@ fun AppNavGraph(
 
         // Visualizer selection feature navigation graph
         visualizerSelectionGraph(
+            onBackClick = {
+                navController.popBackStack()
+            }
+        )
+
+        // Full-screen Scan Library destination graph
+        scanLibraryGraph(
             onBackClick = {
                 navController.popBackStack()
             }
