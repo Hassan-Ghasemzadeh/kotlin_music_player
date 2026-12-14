@@ -120,8 +120,8 @@
     <string name="lockscreen_player_enabled_desc">Vollbild-Player-UI auf dem Sperrbildschirm bei der Musikwiedergabe anzeigen</string>
     <string name="lockscreen_turn_screen_on">Bildschirm einschalten</string>
     <string name="lockscreen_turn_screen_on_desc">Display automatisch einschalten, wenn der Sperrbildschirm-Player angezeigt wird</string>
-    <string name="lockscreen_player_permission_overlay">Über anderen Apps &amp; Sperrbildschirm anzeigen</string>
-    <string name="lockscreen_player_permission_overlay_desc">Tippen Sie unten, um die App-Einstellungen zu öffnen, und aktivieren Sie im Bereich \"Berechtigungen\" die Anzeige über anderen Apps und auf dem Sperrbildschirm.</string>
+    <string name="lockscreen_player_permission_overlay">Sperrbildschirm- &amp; Hintergrund-Berechtigungen</string>
+    <string name="lockscreen_player_permission_overlay_desc">Tippen Sie unten, um die App-Einstellungen zu öffnen, und aktivieren Sie im Bereich „Berechtigungen“ die Anzeige auf dem Sperrbildschirm und im Hintergrund für AraTune.</string>
     <string name="slide_to_unlock">Zum Entsperren streichen</string>
     <string name="lockscreen_permission_notification_required">Für den Sperrbildschirm-Player wird die Benachrichtigungsberechtigung benötigt</string>
     <string name="lockscreen_permission_overlay_recommended">Overlay-Berechtigung wird empfohlen. Bitte in den Systemeinstellungen erteilen.</string>
