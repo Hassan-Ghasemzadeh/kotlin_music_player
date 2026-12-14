@@ -118,7 +118,14 @@ class FakeMediaScanRepositoryForViewModel : MediaScanRepository {
 
     override fun getScanningProgress(): Flow<ScanProgress> = _progress
 
-    override suspend fun startScan() {
+    override suspend fun startScan(
+        targetFolderPath: String?,
+        isMinDurationFilterEnabled: Boolean,
+        minDurationSeconds: Int,
+        isMinSizeFilterEnabled: Boolean,
+        minSizeKb: Int,
+        excludeRingtones: Boolean
+    ) {
         _progress.value = ScanProgress(isScanning = true, currentPath = "/storage/emulated/0/Music", scannedCount = 10)
         _progress.value = ScanProgress(isScanning = false, currentPath = "", scannedCount = 25, isCompleted = true)
     }
