@@ -120,8 +120,8 @@
     <string name="lockscreen_player_enabled_desc">نمایش رابط کاربری کامل پخش‌کننده صوتی در صفحه قفل هنگام پخش موسیقی</string>
     <string name="lockscreen_turn_screen_on">روشن کردن صفحه نمایش</string>
     <string name="lockscreen_turn_screen_on_desc">روشن شدن خودکار صفحه هنگام نمایش پخش‌کننده در صفحه قفل</string>
-    <string name="lockscreen_player_permission_overlay">دسترسی‌های صفحه قفل و نمایش روی سایر برنامه‌ها</string>
-    <string name="lockscreen_player_permission_overlay_desc">روی دکمه زیر ضربه بزنید تا تنظیمات برنامه باز شود، سپس در بخش «دسترسی‌ها» مجوزهای مربوط به نمایش روی صفحه قفل و سایر برنامه‌ها را فعال کنید.</string>
+    <string name="lockscreen_player_permission_overlay">دسترسی‌های صفحه قفل و پس‌زمینه</string>
+    <string name="lockscreen_player_permission_overlay_desc">روی دکمه زیر ضربه بزنید تا تنظیمات برنامه باز شود و دسترسی‌های نمایش روی صفحه قفل و پنجره پس‌زمینه را برای AraTune فعال کنید.</string>
     <string name="slide_to_unlock">برای باز کردن قفل بکشید</string>
     <string name="lockscreen_permission_notification_required">برای فعال‌سازی پخش‌کننده صفحه قفل، مجوز اعلان مورد نیاز است</string>
     <string name="lockscreen_permission_overlay_recommended">مجوز نمایش روی سایر برنامه‌ها توصیه‌شده است. لطفاً آن را در تنظیمات اعطا کنید.</string>
