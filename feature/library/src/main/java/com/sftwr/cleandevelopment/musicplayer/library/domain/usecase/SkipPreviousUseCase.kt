@@ -9,7 +9,7 @@ import javax.inject.Inject
 class SkipPreviousUseCase @Inject constructor(
     private val playerController: PlayerController
 ) {
-    operator fun invoke() {
-        playerController.playPrevious()
+    operator fun invoke(forceToPreviousTrack: Boolean = false) {
+        playerController.playPrevious(forceToPreviousTrack)
     }
 }
