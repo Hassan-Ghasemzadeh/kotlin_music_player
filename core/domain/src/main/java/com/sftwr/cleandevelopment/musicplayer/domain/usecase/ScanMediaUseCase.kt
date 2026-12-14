@@ -12,7 +12,21 @@ class ScanMediaUseCase @Inject constructor(
     /**
      * Executes the scan operation in the media scan repository.
      */
-    suspend operator fun invoke() {
-        mediaScanRepository.startScan()
+    suspend operator fun invoke(
+        targetFolderPath: String? = null,
+        isMinDurationFilterEnabled: Boolean = true,
+        minDurationSeconds: Int = 60,
+        isMinSizeFilterEnabled: Boolean = true,
+        minSizeKb: Int = 50,
+        excludeRingtones: Boolean = true
+    ) {
+        mediaScanRepository.startScan(
+            targetFolderPath = targetFolderPath,
+            isMinDurationFilterEnabled = isMinDurationFilterEnabled,
+            minDurationSeconds = minDurationSeconds,
+            isMinSizeFilterEnabled = isMinSizeFilterEnabled,
+            minSizeKb = minSizeKb,
+            excludeRingtones = excludeRingtones
+        )
     }
 }
