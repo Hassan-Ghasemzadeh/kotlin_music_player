@@ -683,11 +683,15 @@ class PlayerManager @Inject constructor(
     }
 
     override fun playPrevious() {
+        playPrevious(forceToPreviousTrack = false)
+    }
+
+    override fun playPrevious(forceToPreviousTrack: Boolean) {
         runOnMainThread {
             if (!hasPrevious) return@runOnMainThread
             audioFocusManager.setResumeOnFocusGain(false, "playPrevious")
             crossfadeCoordinator.cancelCrossfade { updateIsPlayingState() }
-            if (exoPlayer.currentPosition > 3000L) {
+            if (!forceToPreviousTrack && exoPlayer.currentPosition > 3000L) {
                 exoPlayer.seekTo(0L)
                 return@runOnMainThread
             }
