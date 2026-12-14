@@ -379,9 +379,11 @@ class PlayerViewModel @Inject constructor(
 
     /**
      * Skips playback to the previous track in the active queue via playerManager.
+     * @param forceToPreviousTrack If true, forces navigation directly to the previous track,
+     *                             bypassing any position threshold that restarts the current track.
      */
-    fun skipPrevious() {
-        playerManager.playPrevious()
+    fun skipPrevious(forceToPreviousTrack: Boolean = false) {
+        playerManager.playPrevious(forceToPreviousTrack)
     }
 
     /**
