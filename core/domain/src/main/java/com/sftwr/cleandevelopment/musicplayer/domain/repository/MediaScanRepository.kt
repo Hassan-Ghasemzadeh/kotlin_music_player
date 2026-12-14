@@ -16,7 +16,19 @@ interface MediaScanRepository {
     /**
      * Initiates an asynchronous background scan of device storage for audio media files.
      */
-    suspend fun startScan()
+    suspend fun startScan(
+        targetFolderPath: String? = null,
+        isMinDurationFilterEnabled: Boolean = true,
+        minDurationSeconds: Int = 60,
+        isMinSizeFilterEnabled: Boolean = true,
+        minSizeKb: Int = 50,
+        excludeRingtones: Boolean = true
+    )
+
+    /**
+     * Cancels an ongoing active media scan operation.
+     */
+    fun cancelScan() {}
 
     /**
      * Resets the active scanning progress state back to default/idle.
