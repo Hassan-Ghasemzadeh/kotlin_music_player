@@ -226,6 +226,10 @@ internal class PlayerCrossfadeCoordinator(
         runOnMainThread {
             requestAudioFocus()
             setPlayerVolume(nextPlayer, 0.0f)
+            nextPlayer.repeatMode = currentPlayer.repeatMode
+            nextPlayer.shuffleModeEnabled = currentPlayer.shuffleModeEnabled
+            nextPlayer.playbackParameters = currentPlayer.playbackParameters
+            nextPlayer.skipSilenceEnabled = currentPlayer.skipSilenceEnabled
             nextPlayer.setMediaItems(mediaItems, nextIndex, 0L)
             nextPlayer.prepare()
             nextPlayer.play()
