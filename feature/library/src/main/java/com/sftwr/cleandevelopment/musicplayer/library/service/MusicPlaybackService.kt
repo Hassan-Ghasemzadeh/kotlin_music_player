@@ -137,7 +137,8 @@ class MusicPlaybackService : MediaSessionService() {
         val sessionCallback = ServiceSessionCallback(
             packageName = packageName,
             getHeadsetControlsEnabled = { headsetControlsEnabled },
-            getAllowExternalDevicePlayback = { allowExternalDevicePlayback }
+            getAllowExternalDevicePlayback = { allowExternalDevicePlayback },
+            playerManagerProvider = { playerManager }
         )
 
         val activityIntent = packageManager.getLaunchIntentForPackage(packageName)
@@ -167,8 +168,18 @@ class MusicPlaybackService : MediaSessionService() {
                 ?.distinctUntilChangedBy { it.id }
                 ?.collect { song ->
                     Log.d("MusicPlaybackService", "Observed track change: ${song.id} - ${song.title}")
+                    notificationManagerHelper.updateCachedArtwork(song.id)
                     mediaSession?.let { session ->
                         onUpdateNotification(session, session.player.isPlaying)
+                    }
+                }
+        }
+        serviceScope.launch {
+            playerManager?.isPlaying
+                ?.collect { isPlaying ->
+                    Log.d("MusicPlaybackService", "Observed isPlaying update: $isPlaying")
+                    mediaSession?.let { session ->
+                        onUpdateNotification(session, isPlaying)
                     }
                 }
         }
@@ -195,12 +206,12 @@ class MusicPlaybackService : MediaSessionService() {
         }
 
         intent?.action?.let { action ->
-            val player = mediaSession?.player
+            Log.d("MusicPlaybackService", "onStartCommand action=$action")
             when (action) {
-                "ACTION_PLAY" -> player?.play()
-                "ACTION_PAUSE" -> player?.pause()
-                "ACTION_PREVIOUS" -> player?.seekToPreviousMediaItem()
-                "ACTION_NEXT" -> player?.seekToNextMediaItem()
+                "ACTION_PLAY" -> playerManager?.play()
+                "ACTION_PAUSE" -> playerManager?.pause()
+                "ACTION_PREVIOUS" -> playerManager?.playPrevious()
+                "ACTION_NEXT" -> playerManager?.playNext()
             }
         }
 
