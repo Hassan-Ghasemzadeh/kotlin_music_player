@@ -104,8 +104,31 @@ class CrossfadeForwardingPlayer(
     }
 
     override fun getCurrentTimeline(): Timeline = runCatching { activePlayer.currentTimeline }.getOrNull() ?: Timeline.EMPTY
-    override fun getAvailableCommands(): Player.Commands = runCatching { activePlayer.availableCommands }.getOrNull() ?: super.getAvailableCommands()
-    override fun isCommandAvailable(command: Int): Boolean = runCatching { activePlayer.isCommandAvailable(command) }.getOrDefault(false)
+
+    override fun getAvailableCommands(): Player.Commands {
+        val baseCommands = runCatching { activePlayer.availableCommands }.getOrNull() ?: Player.Commands.EMPTY
+        val builder = Player.Commands.Builder().addAll(baseCommands)
+        if (hasNextMediaItem()) {
+            builder.add(Player.COMMAND_SEEK_TO_NEXT)
+            builder.add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+        }
+        if (hasPreviousMediaItem()) {
+            builder.add(Player.COMMAND_SEEK_TO_PREVIOUS)
+            builder.add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+        }
+        return builder.build()
+    }
+
+    override fun isCommandAvailable(command: Int): Boolean {
+        if (command == Player.COMMAND_SEEK_TO_NEXT || command == Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM) {
+            if (hasNextMediaItem()) return true
+        }
+        if (command == Player.COMMAND_SEEK_TO_PREVIOUS || command == Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM) {
+            if (hasPreviousMediaItem()) return true
+        }
+        return runCatching { activePlayer.isCommandAvailable(command) }.getOrDefault(false)
+    }
+
     override fun getCurrentTracks(): androidx.media3.common.Tracks = runCatching { activePlayer.currentTracks }.getOrNull() ?: androidx.media3.common.Tracks.EMPTY
     override fun getPlaylistMetadata(): MediaMetadata = runCatching { activePlayer.playlistMetadata }.getOrNull() ?: MediaMetadata.EMPTY
     override fun setPlaylistMetadata(mediaMetadata: MediaMetadata) { runCatching { activePlayer.playlistMetadata = mediaMetadata } }
@@ -178,8 +201,21 @@ class CrossfadeForwardingPlayer(
         activePlayer.seekTo(positionMs)
     }
 
-    override fun hasNextMediaItem(): Boolean = activePlayer.hasNextMediaItem()
-    override fun hasPreviousMediaItem(): Boolean = activePlayer.hasPreviousMediaItem()
+    override fun hasNextMediaItem(): Boolean {
+        val activeHasNext = runCatching { activePlayer.hasNextMediaItem() }.getOrDefault(false)
+        if (activeHasNext) return true
+        val repeat = runCatching { activePlayer.repeatMode }.getOrDefault(Player.REPEAT_MODE_OFF)
+        val count = runCatching { activePlayer.mediaItemCount }.getOrDefault(0)
+        return (repeat == Player.REPEAT_MODE_ALL || repeat == Player.REPEAT_MODE_ONE) && count > 0
+    }
+
+    override fun hasPreviousMediaItem(): Boolean {
+        val activeHasPrev = runCatching { activePlayer.hasPreviousMediaItem() }.getOrDefault(false)
+        if (activeHasPrev) return true
+        val repeat = runCatching { activePlayer.repeatMode }.getOrDefault(Player.REPEAT_MODE_OFF)
+        val count = runCatching { activePlayer.mediaItemCount }.getOrDefault(0)
+        return (repeat == Player.REPEAT_MODE_ALL || repeat == Player.REPEAT_MODE_ONE) && count > 0
+    }
 
     override fun seekToNextMediaItem() {
         onSeekRequested?.invoke()
