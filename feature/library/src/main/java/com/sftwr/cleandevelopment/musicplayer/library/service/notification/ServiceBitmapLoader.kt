@@ -30,25 +30,16 @@ class ServiceBitmapLoader(
         private const val TARGET_ARTWORK_SIZE_PX = 512
     }
 
-    @Volatile
-    private var defaultBitmap: Bitmap? = null
-
-    init {
-        CoroutineScope(Dispatchers.IO).launch {
-            loadDefaultBitmap()
-        }
+    private val defaultBitmap: Bitmap by lazy {
+        runCatching {
+            BitmapFactory.decodeResource(
+                context.resources,
+                com.sftwr.cleandevelopment.musicplayer.home.R.drawable.ic_default_album_art
+            )
+        }.getOrNull() ?: Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
     }
 
-    private fun loadDefaultBitmap(): Bitmap {
-        return defaultBitmap ?: synchronized(this) {
-            defaultBitmap ?: runCatching {
-                BitmapFactory.decodeResource(
-                    context.resources,
-                    com.sftwr.cleandevelopment.musicplayer.home.R.drawable.ic_default_album_art
-                )
-            }.getOrNull() ?: Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).also { defaultBitmap = it }
-        }
-    }
+    private fun loadDefaultBitmap(): Bitmap = defaultBitmap
 
     override fun supportsMimeType(mimeType: String): Boolean = true
 
