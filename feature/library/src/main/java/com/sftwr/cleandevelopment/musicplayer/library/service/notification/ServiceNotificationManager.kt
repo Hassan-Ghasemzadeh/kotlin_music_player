@@ -99,6 +99,9 @@ class ServiceNotificationManager(
     fun onUpdateNotification(startInForegroundRequired: Boolean) {
         if (startInForegroundRequired && !isForegroundServiceState) {
             tryPromoteToForeground()
+        } else if (!startInForegroundRequired && isForegroundServiceState) {
+            isForegroundServiceState = false
+            MusicPlaybackService.isForeground = false
         }
     }
 
@@ -148,6 +151,8 @@ class ServiceNotificationManager(
         }
     }
 
+
+
     fun buildFallbackNotification(): Notification {
         val activityIntent = service.packageManager.getLaunchIntentForPackage(service.packageName)
         val pendingIntent = if (activityIntent != null) {
@@ -158,9 +163,15 @@ class ServiceNotificationManager(
         } else null
 
         val playerManager = playerManagerProvider()
-        val songTitle = playerManager?.currentSong?.value?.title ?: service.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.media_notification_channel_name)
-        val songArtist = playerManager?.currentSong?.value?.artist ?: ""
+        val song = playerManager?.currentSong?.value
+        val songTitle = song?.title ?: service.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.media_notification_channel_name)
+        val songArtist = song?.artist ?: ""
         val isPlaying = playerManager?.isPlaying?.value == true
+
+        val artBytes = song?.let { s -> playerManager.getArtworkBytesForSong(s.id) }
+        val artworkBitmap = artBytes?.let {
+            com.sftwr.cleandevelopment.musicplayer.library.core.util.decodeSampledBitmapFromByteArray(it, 512, 512)
+        }
 
         val playPauseIntent = Intent(service, MusicPlaybackService::class.java).apply {
             action = if (isPlaying) "ACTION_PAUSE" else "ACTION_PLAY"
@@ -191,6 +202,14 @@ class ServiceNotificationManager(
         val builder = NotificationCompat.Builder(service, NOTIFICATION_CHANNEL_ID)
             .setContentTitle(songTitle)
             .setContentText(songArtist)
+            .apply {
+                if (!song?.album.isNullOrBlank()) {
+                    setSubText(song.album)
+                }
+                if (artworkBitmap != null) {
+                    setLargeIcon(artworkBitmap)
+                }
+            }
             .setSmallIcon(com.sftwr.cleandevelopment.musicplayer.home.R.drawable.ic_notification)
             .setOngoing(isPlaying)
             .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
