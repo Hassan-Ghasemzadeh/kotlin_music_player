@@ -2,10 +2,13 @@ package com.sftwr.cleandevelopment.musicplayer.library.core.manager
 
 import android.os.Looper
 import androidx.annotation.OptIn
+import androidx.media3.common.FlagSet
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import java.util.concurrent.CopyOnWriteArraySet
@@ -39,20 +42,73 @@ class CrossfadeForwardingPlayer(
             runCatching { newPlayer.addListener(listener) }
         }
 
-        val currentItem = newPlayer.currentMediaItem
-        val isPlayingState = newPlayer.isPlaying
-        val playbackState = newPlayer.playbackState
-        val playWhenReady = newPlayer.playWhenReady
+        val currentItem = runCatching { newPlayer.currentMediaItem }.getOrNull()
+        val isPlayingState = runCatching { newPlayer.isPlaying }.getOrDefault(false)
+        val playbackState = runCatching { newPlayer.playbackState }.getOrDefault(Player.STATE_IDLE)
+        val playWhenReady = runCatching { newPlayer.playWhenReady }.getOrDefault(false)
+        val timeline = runCatching { newPlayer.currentTimeline }.getOrNull() ?: Timeline.EMPTY
+        
+        val mediaMetadata = runCatching {
+            val itemMeta = currentItem?.mediaMetadata
+            val playerMeta = newPlayer.mediaMetadata
+            if (itemMeta != null && !itemMeta.title.isNullOrBlank()) {
+                itemMeta
+            } else if (!playerMeta.title.isNullOrBlank()) {
+                playerMeta
+            } else {
+                itemMeta ?: playerMeta
+            }
+        }.getOrNull() ?: MediaMetadata.EMPTY
+
+        val playlistMetadata = runCatching { newPlayer.playlistMetadata }.getOrNull() ?: MediaMetadata.EMPTY
+
+        val events = runCatching {
+            val eventFlags = FlagSet.Builder()
+                .add(Player.EVENT_TIMELINE_CHANGED)
+                .add(Player.EVENT_MEDIA_ITEM_TRANSITION)
+                .add(Player.EVENT_MEDIA_METADATA_CHANGED)
+                .add(Player.EVENT_PLAYLIST_METADATA_CHANGED)
+                .add(Player.EVENT_PLAYBACK_STATE_CHANGED)
+                .add(Player.EVENT_IS_PLAYING_CHANGED)
+                .add(Player.EVENT_PLAY_WHEN_READY_CHANGED)
+                .add(Player.EVENT_POSITION_DISCONTINUITY)
+                .build()
+            Player.Events(eventFlags)
+        }.getOrNull()
+
         listeners.forEach { listener ->
-            runCatching { listener.onMediaItemTransition(currentItem, MEDIA_ITEM_TRANSITION_REASON_AUTO) }
-            runCatching { listener.onIsPlayingChanged(isPlayingState) }
+            runCatching { listener.onTimelineChanged(timeline, Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) }
+            runCatching { listener.onMediaItemTransition(currentItem, Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) }
+            runCatching { listener.onMediaMetadataChanged(mediaMetadata) }
+            runCatching { listener.onPlaylistMetadataChanged(playlistMetadata) }
             runCatching { listener.onPlaybackStateChanged(playbackState) }
-            runCatching { listener.onPlayWhenReadyChanged(playWhenReady, PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) }
+            runCatching { listener.onIsPlayingChanged(isPlayingState) }
+            runCatching { listener.onPlayWhenReadyChanged(playWhenReady, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) }
+            if (events != null) {
+                runCatching { listener.onEvents(this, events) }
+            }
         }
     }
 
     val currentActivePlayer: ExoPlayer
         get() = activePlayer
+
+    override fun getMediaMetadata(): MediaMetadata {
+        val currentItemMeta = runCatching { activePlayer.currentMediaItem?.mediaMetadata }.getOrNull()
+        val playerMeta = runCatching { activePlayer.mediaMetadata }.getOrNull()
+        return if (currentItemMeta != null && !currentItemMeta.title.isNullOrBlank()) {
+            currentItemMeta
+        } else {
+            playerMeta ?: MediaMetadata.EMPTY
+        }
+    }
+
+    override fun getCurrentTimeline(): Timeline = runCatching { activePlayer.currentTimeline }.getOrNull() ?: Timeline.EMPTY
+    override fun getAvailableCommands(): Player.Commands = runCatching { activePlayer.availableCommands }.getOrNull() ?: super.getAvailableCommands()
+    override fun isCommandAvailable(command: Int): Boolean = runCatching { activePlayer.isCommandAvailable(command) }.getOrDefault(false)
+    override fun getCurrentTracks(): androidx.media3.common.Tracks = runCatching { activePlayer.currentTracks }.getOrNull() ?: androidx.media3.common.Tracks.EMPTY
+    override fun getPlaylistMetadata(): MediaMetadata = runCatching { activePlayer.playlistMetadata }.getOrNull() ?: MediaMetadata.EMPTY
+    override fun setPlaylistMetadata(mediaMetadata: MediaMetadata) { runCatching { activePlayer.playlistMetadata = mediaMetadata } }
 
     val audioSessionId: Int
         get() = try { activePlayer.audioSessionId } catch (_: Exception) { 0 }
