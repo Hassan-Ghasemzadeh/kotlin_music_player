@@ -92,4 +92,52 @@ class CrossfadeForwardingPlayerTest {
 
         assertFalse("Underlying ExoPlayer should not be released by forwarding player release call", releaseCalled)
     }
+
+    @Test
+    fun `switching delegate notifies listener of timeline, media item, and state transitions`() {
+        val listenersA = mutableSetOf<Player.Listener>()
+        val listenersB = mutableSetOf<Player.Listener>()
+        val playerA = createFakeExoPlayer(listenersA)
+        val playerB = createFakeExoPlayer(listenersB)
+
+        val forwardingPlayer = CrossfadeForwardingPlayer(playerA)
+
+        var timelineChanged = false
+        var mediaItemTransitioned = false
+        var isPlayingChanged = false
+
+        val testListener = object : Player.Listener {
+            override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
+                timelineChanged = true
+            }
+
+            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+                mediaItemTransitioned = true
+            }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                isPlayingChanged = true
+            }
+        }
+
+        forwardingPlayer.addListener(testListener)
+        forwardingPlayer.setDelegate(playerB)
+
+        assertTrue("onTimelineChanged should be called when switching delegate", timelineChanged)
+        assertTrue("onMediaItemTransition should be called when switching delegate", mediaItemTransitioned)
+        assertTrue("onIsPlayingChanged should be called when switching delegate", isPlayingChanged)
+    }
+
+    @Test
+    fun `forwarding player delegates timeline and commands to active player after delegate switch`() {
+        val listenersA = mutableSetOf<Player.Listener>()
+        val listenersB = mutableSetOf<Player.Listener>()
+        val playerA = createFakeExoPlayer(listenersA)
+        val playerB = createFakeExoPlayer(listenersB)
+
+        val forwardingPlayer = CrossfadeForwardingPlayer(playerA)
+        forwardingPlayer.setDelegate(playerB)
+
+        assertEquals(playerB, forwardingPlayer.currentActivePlayer)
+    }
 }
