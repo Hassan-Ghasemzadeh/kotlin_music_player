@@ -110,6 +110,10 @@ class PlayerManager @Inject constructor(
     val volume: StateFlow<Float> = crossfadeCoordinator.volume
     val exoPlayer: CrossfadeForwardingPlayer = crossfadeCoordinator.exoPlayer
 
+    fun getArtworkBytesForSong(songId: String): ByteArray? {
+        return artworkManager.artworkCache[songId]
+    }
+
     fun setVolume(vol: Float) {
         crossfadeCoordinator.setVolume(vol)
     }
