@@ -29,6 +29,8 @@ import com.sftwr.cleandevelopment.musicplayer.library.service.session.ServiceSes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
 @EntryPoint
@@ -157,6 +159,19 @@ class MusicPlaybackService : MediaSessionService() {
         addSession(session)
 
         setMediaNotificationProvider(notificationManagerHelper.createMediaNotificationProvider())
+
+        val serviceScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
+        serviceScope.launch {
+            playerManager?.currentSong
+                ?.filterNotNull()
+                ?.distinctUntilChangedBy { it.id }
+                ?.collect { song ->
+                    Log.d("MusicPlaybackService", "Observed track change: ${song.id} - ${song.title}")
+                    mediaSession?.let { session ->
+                        onUpdateNotification(session, session.player.isPlaying)
+                    }
+                }
+        }
 
         try {
             (applicationContext as? Application)?.registerActivityLifecycleCallbacks(
