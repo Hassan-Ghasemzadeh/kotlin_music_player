@@ -280,7 +280,6 @@ internal class PlayerCrossfadeCoordinator(
     ) {
         setPlayerVolume(fadingOutPlayer, 0.0f)
         fadingOutPlayer.pause()
-        fadingOutPlayer.clearMediaItems()
         setPlayerVolume(fadingOutPlayer, 1.0f)
 
         setPlayerVolume(currentPlayer, 1.0f)
@@ -289,6 +288,14 @@ internal class PlayerCrossfadeCoordinator(
         onUpdateIsPlayingState()
 
         attachCurrentPlayerAudioFxSession()
+
+        runCatching {
+            val playerTag = if (currentPlayer === playerA) "PlayerA" else "PlayerB"
+            Log.d(
+                TAG,
+                "Crossfade completion settled: activePlayer=$playerTag, index=${exoPlayer.currentMediaItemIndex}, count=${exoPlayer.mediaItemCount}, canPrev=${exoPlayer.isCommandAvailable(Player.COMMAND_SEEK_TO_PREVIOUS)}, canNext=${exoPlayer.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT)}"
+            )
+        }
     }
 
     fun setSpeedAndPitch(speed: Float, pitch: Float) {
