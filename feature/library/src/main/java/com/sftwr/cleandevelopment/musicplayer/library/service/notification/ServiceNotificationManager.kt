@@ -9,6 +9,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.os.Build
 import android.util.Log
 import androidx.annotation.OptIn
@@ -17,12 +18,16 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
-import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaNotification
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaStyleNotificationHelper
 import com.google.common.collect.ImmutableList
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal const val NOTIFICATION_ID = 1001
 internal const val NOTIFICATION_CHANNEL_ID = "music_playback_channel"
@@ -77,7 +82,8 @@ class ServiceNotificationManager(
             getLockscreenControlsEnabled = getLockscreenControlsEnabled,
             onNotificationCreated = { notification ->
                 onMediaNotificationCreated(notification)
-            }
+            },
+            buildNotification = { buildFallbackNotification() }
         )
     }
 
@@ -151,7 +157,28 @@ class ServiceNotificationManager(
         }
     }
 
+    @Volatile
+    private var cachedArtworkBitmap: Bitmap? = null
+    private val artworkScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
+    fun updateCachedArtwork(songId: String?) {
+        if (songId.isNullOrEmpty()) {
+            cachedArtworkBitmap = null
+            notifyLatestNotification()
+            return
+        }
+        artworkScope.launch {
+            val playerManager = playerManagerProvider()
+            val artBytes = playerManager?.getArtworkBytesForSong(songId)
+            val bitmap = artBytes?.let {
+                com.sftwr.cleandevelopment.musicplayer.library.core.util.decodeSampledBitmapFromByteArray(it, 512, 512)
+            }
+            withContext(Dispatchers.Main) {
+                cachedArtworkBitmap = bitmap
+                notifyLatestNotification()
+            }
+        }
+    }
 
     fun buildFallbackNotification(): Notification {
         val activityIntent = service.packageManager.getLaunchIntentForPackage(service.packageName)
@@ -168,10 +195,7 @@ class ServiceNotificationManager(
         val songArtist = song?.artist ?: ""
         val isPlaying = playerManager?.isPlaying?.value == true
 
-        val artBytes = song?.let { s -> playerManager.getArtworkBytesForSong(s.id) }
-        val artworkBitmap = artBytes?.let {
-            com.sftwr.cleandevelopment.musicplayer.library.core.util.decodeSampledBitmapFromByteArray(it, 512, 512)
-        }
+        val artworkBitmap = cachedArtworkBitmap
 
         val playPauseIntent = Intent(service, MusicPlaybackService::class.java).apply {
             action = if (isPlaying) "ACTION_PAUSE" else "ACTION_PLAY"
@@ -258,12 +282,8 @@ private class CustomMediaNotificationProvider(
     context: Context,
     private val getLockscreenControlsEnabled: () -> Boolean,
     private val onNotificationCreated: (Notification) -> Unit,
+    private val buildNotification: () -> Notification,
 ) : MediaNotification.Provider {
-    private val defaultProvider = DefaultMediaNotificationProvider.Builder(context)
-        .setNotificationId(NOTIFICATION_ID)
-        .setChannelId(NOTIFICATION_CHANNEL_ID)
-        .setChannelName(com.sftwr.cleandevelopment.musicplayer.home.R.string.media_notification_channel_name)
-        .build()
 
     override fun createNotification(
         mediaSession: MediaSession,
@@ -271,16 +291,16 @@ private class CustomMediaNotificationProvider(
         actionFactory: MediaNotification.ActionFactory,
         callback: MediaNotification.Provider.Callback
     ): MediaNotification {
-        val mediaNotification = defaultProvider.createNotification(mediaSession, customLayout, actionFactory, callback)
+        val notification = buildNotification()
         val visibility = if (getLockscreenControlsEnabled()) {
             NotificationCompat.VISIBILITY_PUBLIC
         } else {
             NotificationCompat.VISIBILITY_SECRET
         }
-        mediaNotification.notification.visibility = visibility
-        mediaNotification.notification.category = NotificationCompat.CATEGORY_TRANSPORT
-        onNotificationCreated(mediaNotification.notification)
-        return mediaNotification
+        notification.visibility = visibility
+        notification.category = NotificationCompat.CATEGORY_TRANSPORT
+        onNotificationCreated(notification)
+        return MediaNotification(NOTIFICATION_ID, notification)
     }
 
     override fun handleCustomCommand(
@@ -288,6 +308,6 @@ private class CustomMediaNotificationProvider(
         action: String,
         extras: android.os.Bundle
     ): Boolean {
-        return defaultProvider.handleCustomCommand(session, action, extras)
+        return false
     }
 }
