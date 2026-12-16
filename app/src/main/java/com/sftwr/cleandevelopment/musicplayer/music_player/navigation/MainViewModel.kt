@@ -8,6 +8,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.model.AppSettings
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.MusicRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetSettingsUseCase
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
+import com.sftwr.cleandevelopment.musicplayer.music_player.shortcut.AppShortcutManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +58,14 @@ class MainViewModel @Inject constructor(
                 .distinctUntilChanged()
                 .collect { language ->
                     LocaleHelper.applyLanguage(context, language)
+                }
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            settingsState
+                .map { it.colorPalette }
+                .distinctUntilChanged()
+                .collect { palette ->
+                    AppShortcutManager.updateAppShortcuts(context, palette)
                 }
         }
     }
