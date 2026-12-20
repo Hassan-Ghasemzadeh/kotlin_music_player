@@ -15,7 +15,6 @@ import com.sftwr.cleandevelopment.musicplayer.data.source.local.MediaStoreDataSo
 import com.sftwr.cleandevelopment.musicplayer.data.source.local.SongDao
 import com.sftwr.cleandevelopment.musicplayer.data.source.local.SongDeleter
 import com.sftwr.cleandevelopment.musicplayer.data.source.local.SongTagManager
-import com.sftwr.cleandevelopment.musicplayer.data.util.AudioTagEditor
 import com.sftwr.cleandevelopment.musicplayer.data.util.getFolderName
 import com.sftwr.cleandevelopment.musicplayer.data.util.getParentFolderPath
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Album
@@ -51,9 +50,12 @@ import javax.inject.Singleton
 @Singleton
 class MusicRepositoryImpl @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val audioTagEditor: AudioTagEditor,
     private val songDao: SongDao,
-    private val settingsRepository: SettingsRepository? = null
+    private val directoryScanner: MediaDirectoryScanner,
+    private val mediaStoreDataSource: MediaStoreDataSource,
+    private val scanMerger: MediaScanMerger,
+    private val songTagManager: SongTagManager,
+    private val songDeleter: SongDeleter,
 ) : MusicRepository {
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -61,26 +63,6 @@ class MusicRepositoryImpl @Inject constructor(
     @Volatile private var isSyncPending = false
     private var observerJob: Job? = null
     private var mediaObserver: ContentObserver? = null
-
-    private val directoryScanner: MediaDirectoryScanner by lazy {
-        MediaDirectoryScanner(context)
-    }
-
-    private val mediaStoreDataSource: MediaStoreDataSource by lazy {
-        MediaStoreDataSource(context, settingsRepository)
-    }
-
-    private val scanMerger: MediaScanMerger by lazy {
-        MediaScanMerger(songDao)
-    }
-
-    private val songTagManager: SongTagManager by lazy {
-        SongTagManager(context, audioTagEditor, songDao)
-    }
-
-    private val songDeleter: SongDeleter by lazy {
-        SongDeleter(context)
-    }
 
     init {
         registerMediaStoreObserver()

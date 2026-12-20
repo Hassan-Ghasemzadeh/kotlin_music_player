@@ -1,6 +1,5 @@
 package com.sftwr.cleandevelopment.musicplayer.data.ad
 
-import android.app.Activity
 import android.util.Log
 import com.sftwr.cleandevelopment.musicplayer.domain.ad.AdManager
 import com.sftwr.cleandevelopment.musicplayer.domain.ad.RewardedAdManager
@@ -24,7 +23,7 @@ class RewardedAdManagerImpl @Inject constructor(
     private val _adState = MutableStateFlow<RewardedAdState>(RewardedAdState.Idle)
     override val adState: StateFlow<RewardedAdState> = _adState.asStateFlow()
 
-    override fun loadAd(zoneId: String, activity: Activity?, onLoaded: (Boolean) -> Unit) {
+    override fun loadAd(zoneId: String, activityContext: Any?, onLoaded: (Boolean) -> Unit) {
         if (adManager.isAdFree.value) {
             _adState.value = RewardedAdState.Loaded("PREMIUM_BYPASS")
             onLoaded(true)
@@ -36,7 +35,7 @@ class RewardedAdManagerImpl @Inject constructor(
         try {
             adManager.requestRewardedAd(
                 zoneId = zoneId,
-                activity = activity,
+                activityContext = activityContext,
                 onSuccess = { adId ->
                     Log.d(TAG, "Rewarded ad loaded successfully. adId: $adId")
                     _adState.value = RewardedAdState.Loaded(adId)
@@ -56,7 +55,7 @@ class RewardedAdManagerImpl @Inject constructor(
     }
 
     override fun showAd(
-        activity: Activity,
+        activityContext: Any,
         zoneId: String,
         onRewarded: () -> Unit,
         onError: (String) -> Unit
@@ -72,7 +71,7 @@ class RewardedAdManagerImpl @Inject constructor(
             val loadedAdId = currentState.adId
             adManager.showRewardedAd(
                 adId = loadedAdId,
-                activity = activity,
+                activityContext = activityContext,
                 onRewarded = {
                     _adState.value = RewardedAdState.RewardGranted
                     onRewarded()
@@ -89,12 +88,12 @@ class RewardedAdManagerImpl @Inject constructor(
                 }
             )
         } else {
-            loadAd(zoneId, activity) { success ->
+            loadAd(zoneId, activityContext) { success ->
                 if (success) {
                     val adId = (_adState.value as? RewardedAdState.Loaded)?.adId ?: return@loadAd
                     adManager.showRewardedAd(
                         adId = adId,
-                        activity = activity,
+                        activityContext = activityContext,
                         onRewarded = {
                             _adState.value = RewardedAdState.RewardGranted
                             onRewarded()

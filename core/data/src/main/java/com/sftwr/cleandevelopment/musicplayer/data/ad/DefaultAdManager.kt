@@ -67,10 +67,16 @@ class DefaultAdManager @Inject constructor(
         }
     }
 
-    override fun setUserConsent(activity: Activity, userConsent: Boolean) {
+    override fun setUserConsent(activityContext: Any, userConsent: Boolean) {
+        val activity = activityContext as? Activity
         try {
-            Tapsell.setUserConsent(activity, userConsent)
-            Log.d(TAG, "Tapsell.setUserConsent(activity, $userConsent) called successfully.")
+            if (activity != null) {
+                Tapsell.setUserConsent(activity, userConsent)
+                Log.d(TAG, "Tapsell.setUserConsent(activity, $userConsent) called successfully.")
+            } else {
+                Tapsell.setUserConsent(userConsent)
+                Log.d(TAG, "Tapsell.setUserConsent($userConsent) called.")
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Error setting user consent with activity: ${e.message}", e)
             try {
@@ -92,7 +98,6 @@ class DefaultAdManager @Inject constructor(
         if (!_isInitialized.value) {
             Log.d(TAG, "Ensuring Tapsell SDK initialization...")
             initialize()
-            // Wait up to 3 seconds for initialization callback, but never hang indefinitely
             withTimeoutOrNull(3000) {
                 _isInitialized.first { it }
             }
@@ -102,7 +107,7 @@ class DefaultAdManager @Inject constructor(
 
     override fun requestBannerAd(
         zoneId: String,
-        activity: Activity?,
+        activityContext: Any?,
         onSuccess: (adId: String) -> Unit,
         onFailure: (error: String) -> Unit
     ) {
@@ -112,6 +117,7 @@ class DefaultAdManager @Inject constructor(
             return
         }
 
+        val activity = activityContext as? Activity
         if (activity != null && (activity.isFinishing || activity.isDestroyed)) {
             Log.w(TAG, "Activity is finishing or destroyed. Aborting banner ad request.")
             scope.launch(Dispatchers.Main) { onFailure("Activity is finishing or destroyed") }
@@ -152,7 +158,7 @@ class DefaultAdManager @Inject constructor(
 
     override fun requestNativeAd(
         zoneId: String,
-        activity: Activity?,
+        activityContext: Any?,
         onSuccess: (adId: String) -> Unit,
         onFailure: (error: String) -> Unit
     ) {
@@ -162,6 +168,7 @@ class DefaultAdManager @Inject constructor(
             return
         }
 
+        val activity = activityContext as? Activity
         if (activity != null && (activity.isFinishing || activity.isDestroyed)) {
             Log.w(TAG, "Activity is finishing or destroyed. Aborting native ad request.")
             scope.launch(Dispatchers.Main) { onFailure("Activity is finishing or destroyed") }
@@ -201,7 +208,7 @@ class DefaultAdManager @Inject constructor(
 
     override fun requestRewardedAd(
         zoneId: String,
-        activity: Activity?,
+        activityContext: Any?,
         onSuccess: (adId: String) -> Unit,
         onFailure: (error: String) -> Unit
     ) {
@@ -211,6 +218,7 @@ class DefaultAdManager @Inject constructor(
             return
         }
 
+        val activity = activityContext as? Activity
         if (activity != null && (activity.isFinishing || activity.isDestroyed)) {
             Log.w(TAG, "Activity is finishing or destroyed. Aborting rewarded ad request.")
             scope.launch(Dispatchers.Main) { onFailure("Activity is finishing or destroyed") }
@@ -250,7 +258,7 @@ class DefaultAdManager @Inject constructor(
 
     override fun showRewardedAd(
         adId: String,
-        activity: Activity,
+        activityContext: Any,
         onRewarded: () -> Unit,
         onError: (error: String) -> Unit,
         onClosed: () -> Unit
@@ -264,7 +272,8 @@ class DefaultAdManager @Inject constructor(
             return
         }
 
-        if (activity.isFinishing || activity.isDestroyed) {
+        val activity = activityContext as? Activity
+        if (activity == null || activity.isFinishing || activity.isDestroyed) {
             Log.w(TAG, "Activity is finishing or destroyed. Aborting showing rewarded ad.")
             scope.launch(Dispatchers.Main) { onError("Activity is finishing or destroyed") }
             return

@@ -7,15 +7,16 @@ import android.os.Build
 import android.provider.MediaStore
 import androidx.annotation.RequiresApi
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.DeleteResult
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import javax.inject.Inject
 
 /**
- * Handles song deletion operations from MediaStore, taking care of system permissions
- * and OS version specific constraints.
+ * Handles song deletion operations from MediaStore.
  */
-class SongDeleter(
-    private val context: Context,
+class SongDeleter @Inject constructor(
+    @param:ApplicationContext private val context: Context,
 ) {
 
     @RequiresApi(Build.VERSION_CODES.Q)

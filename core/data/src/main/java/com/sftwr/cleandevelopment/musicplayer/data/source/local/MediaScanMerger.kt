@@ -1,13 +1,10 @@
 package com.sftwr.cleandevelopment.musicplayer.data.source.local
 
 import com.sftwr.cleandevelopment.musicplayer.data.model.SongEntity
+import javax.inject.Inject
 
 /**
  * Result data class holding counts of newly added and updated audio records.
- *
- * @property addedCount Total number of newly discovered songs inserted into DB.
- * @property updatedCount Total number of existing cached songs updated in DB.
- * @property mergedSongs Full list of merged [SongEntity] objects.
  */
 data class ScanMergeResult(
     val addedCount: Int,
@@ -16,16 +13,12 @@ data class ScanMergeResult(
 )
 
 /**
- * Handles merging scanned device entries with existing local database cache records,
- * preserving user preferences and purging stale records.
+ * Handles merging scanned device entries with existing local database cache records.
  */
-class MediaScanMerger(
+class MediaScanMerger @Inject constructor(
     private val songDao: SongDao,
 ) {
 
-    /**
-     * Merges scanned MediaStore entries with existing Room DB records and updates database cache.
-     */
     suspend fun mergeAndSyncWithDatabase(mediaStoreSongs: List<SongEntity>): ScanMergeResult {
         val cachedSongs = songDao.getAllSongsOnce()
         val cachedMap = cachedSongs.associateBy { it.id }
@@ -37,8 +30,6 @@ class MediaScanMerger(
             val cached = cachedMap[deviceEntity.id]
             if (cached != null) {
                 existingUpdatedCount++
-                // Preserve cached metadata when valid to prevent stale MediaStore results
-                // from overwriting newly edited tags in Room DB before MediaStore re-indexing finishes.
                 deviceEntity.copy(
                     title = if (cached.title.isNotBlank() && deviceEntity.title == "Unknown") cached.title else cached.title.ifBlank { deviceEntity.title },
                     artist = if (cached.artist.isNotBlank() && deviceEntity.artist == "Unknown Artist") cached.artist else cached.artist.ifBlank { deviceEntity.artist },
@@ -59,7 +50,6 @@ class MediaScanMerger(
         if (mergedEntities.isNotEmpty()) {
             songDao.upsertSongs(mergedEntities)
 
-            // Safe batch deletion of stale songs in chunks to avoid SQLite parameter limits
             val activePathsSet = mergedEntities.mapTo(HashSet()) { it.path }
             val staleSongIds = cachedSongs.filter { it.path !in activePathsSet }.map { it.id }
             if (staleSongIds.isNotEmpty()) {

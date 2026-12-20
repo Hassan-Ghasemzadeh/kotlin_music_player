@@ -3,13 +3,15 @@ package com.sftwr.cleandevelopment.musicplayer.data.source.local
 import android.content.Context
 import android.media.MediaScannerConnection
 import android.os.Environment
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.delay
+import javax.inject.Inject
 
 /**
  * Discovers default system audio directories and triggers system media scanning.
  */
-class MediaDirectoryScanner(
-    private val context: Context,
+class MediaDirectoryScanner @Inject constructor(
+    @param:ApplicationContext private val context: Context,
 ) {
 
     /**

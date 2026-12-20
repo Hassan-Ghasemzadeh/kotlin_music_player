@@ -42,11 +42,17 @@ class PlaylistRepositoryImplM3uTest {
         fakeSongDao = FakeSongDao()
         fakePlaylistDao = FakePlaylistDao(fakeSongDao)
         fakeContentStreamProvider = FakeContentStreamProvider()
-        repository = PlaylistRepositoryImpl(
+        val backupManager = PlaylistBackupManager(
             playlistDao = fakePlaylistDao,
             songDao = fakeSongDao,
             context = android.app.Application(),
             contentStreamProvider = fakeContentStreamProvider
+        )
+        repository = PlaylistRepositoryImpl(
+            playlistDao = fakePlaylistDao,
+            songDao = fakeSongDao,
+            playlistBackupManager = backupManager,
+            context = android.app.Application()
         )
     }
 

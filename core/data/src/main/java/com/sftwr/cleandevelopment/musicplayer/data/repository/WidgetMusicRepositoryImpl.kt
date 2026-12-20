@@ -1,7 +1,6 @@
 package com.sftwr.cleandevelopment.musicplayer.data.repository
 
 import android.content.Context
-import android.net.Uri
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -53,38 +52,7 @@ class WidgetMusicRepositoryImpl @Inject constructor(
     @Volatile
     private var lastPositionSystemTime: Long = System.currentTimeMillis()
 
-    private val samplePlaylist = listOf(
-        Song(
-            id = 101L,
-            title = "TRIALS",
-            artist = "Starset",
-            album = "DIVISIONS",
-            albumId = 1L,
-            contentUri = Uri.parse("content://media/external/audio/media/101"),
-            duration = 233000L,
-            isFavorite = true
-        ),
-        Song(
-            id = 102L,
-            title = "Echoes",
-            artist = "Starset",
-            album = "DIVISIONS",
-            albumId = 1L,
-            contentUri = Uri.parse("content://media/external/audio/media/102"),
-            duration = 215000L,
-            isFavorite = false
-        ),
-        Song(
-            id = 103L,
-            title = "MANIFEST",
-            artist = "Starset",
-            album = "DIVISIONS",
-            albumId = 1L,
-            contentUri = Uri.parse("content://media/external/audio/media/103"),
-            duration = 267000L,
-            isFavorite = true
-        )
-    )
+    private val samplePlaylist = WidgetSampleDataProvider.samplePlaylist
 
     private var currentPlaylistIndex = 0
 
@@ -127,7 +95,7 @@ class WidgetMusicRepositoryImpl @Inject constructor(
                         artist = artist,
                         album = album,
                         albumId = -1L,
-                        contentUri = Uri.EMPTY,
+                        contentUri = "",
                         albumArtUri = if (artUri.isNullOrEmpty()) null else artUri,
                         duration = duration,
                         isFavorite = isFavorite
@@ -386,7 +354,7 @@ class WidgetMusicRepositoryImpl @Inject constructor(
                 artist = artist ?: "Unknown Artist",
                 album = album ?: "Unknown Album",
                 albumId = -1L,
-                contentUri = Uri.EMPTY,
+                contentUri = "",
                 albumArtUri = albumArtUri,
                 duration = resolvedDuration,
                 isFavorite = isFavorite

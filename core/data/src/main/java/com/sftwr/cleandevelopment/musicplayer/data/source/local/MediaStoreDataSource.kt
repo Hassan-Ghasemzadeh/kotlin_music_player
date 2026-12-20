@@ -11,6 +11,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.repository.SettingsReposito
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
 /**
@@ -18,7 +19,7 @@ import javax.inject.Inject
  * applying exclusion and duration filters, and extracting audio metadata including genres.
  */
 class MediaStoreDataSource @Inject constructor(
-    private val context: Context,
+    @param:ApplicationContext private val context: Context,
     private val settingsRepository: SettingsRepository?,
 ) {
 

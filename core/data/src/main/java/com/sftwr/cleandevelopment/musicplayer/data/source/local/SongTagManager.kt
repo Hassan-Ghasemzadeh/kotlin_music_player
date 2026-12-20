@@ -10,17 +10,19 @@ import android.provider.MediaStore
 import androidx.annotation.RequiresApi
 import com.sftwr.cleandevelopment.musicplayer.data.util.AudioTagEditor
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.UpdateTagResult
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.File
+import javax.inject.Inject
 import kotlin.coroutines.resume
 
 /**
  * Handles audio tag metadata updates on local storage files and MediaStore records.
  */
-class SongTagManager(
-    private val context: Context,
+class SongTagManager @Inject constructor(
+    @param:ApplicationContext private val context: Context,
     private val audioTagEditor: AudioTagEditor,
     private val songDao: SongDao,
 ) {
@@ -67,10 +69,8 @@ class SongTagManager(
                     year = year,
                     genre = genre
                 )
-                // Immediately refresh the local Room database/cache for this specific song
                 songDao.upsertSongs(listOf(updatedEntity))
 
-                // Targeted scan specifically for the modified song file instead of full device rescan
                 if (existingEntity.path.isNotEmpty()) {
                     suspendCancellableCoroutine { continuation ->
                         MediaScannerConnection.scanFile(

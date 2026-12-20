@@ -14,7 +14,7 @@ internal fun SongEntity.toDomain(): Song = Song(
     artist = artist,
     album = album,
     albumId = albumId,
-    contentUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id),
+    contentUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id).toString(),
     albumArtUri = null,
     duration = duration,
     size = size,
@@ -22,8 +22,6 @@ internal fun SongEntity.toDomain(): Song = Song(
     year = year,
     genre = genre,
     isFavorite = isFavorite,
-    playCount = playCount,
-    lastPlayedTimestamp = lastPlayedTimestamp,
     dateAdded = dateAdded,
 )
 
@@ -39,7 +37,7 @@ internal fun Song.toEntity(): SongEntity = SongEntity(
     year = year,
     genre = genre,
     isFavorite = isFavorite,
-    playCount = playCount,
-    lastPlayedTimestamp = lastPlayedTimestamp,
+    playCount = 0,
+    lastPlayedTimestamp = 0L,
     dateAdded = dateAdded,
 )
