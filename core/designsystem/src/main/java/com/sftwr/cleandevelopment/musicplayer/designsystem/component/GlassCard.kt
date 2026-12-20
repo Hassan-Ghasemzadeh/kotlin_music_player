@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
-import com.sftwr.cleandevelopment.musicplayer.domain.model.ColorPalette
+import com.sftwr.cleandevelopment.musicplayer.domain.model.*
 
 /**
  * CompositionLocal providing whether Glassmorphic UI Style is globally enabled.

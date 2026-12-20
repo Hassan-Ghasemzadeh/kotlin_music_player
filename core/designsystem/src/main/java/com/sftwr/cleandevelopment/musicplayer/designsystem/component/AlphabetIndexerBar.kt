@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 
+
 /**
  * A production-ready, customizable Alphabet Indexer Bar component that enables users
  * to fast-scroll through sorted lists via touch down or vertical drag gestures.
