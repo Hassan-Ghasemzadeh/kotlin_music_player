@@ -8,9 +8,10 @@ import com.sftwr.cleandevelopment.musicplayer.domain.model.AppSettings
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.MusicRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetSettingsUseCase
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
-import com.sftwr.cleandevelopment.musicplayer.music_player.shortcut.AppShortcutManager
+import com.sftwr.cleandevelopment.musicplayer.music_player.shortcut.ShortcutController
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -38,7 +39,8 @@ class MainViewModel @Inject constructor(
     val playerManager: PlayerManager,
     private val getSettingsUseCase: GetSettingsUseCase,
     private val musicRepository: MusicRepository,
-    @param:ApplicationContext private val context: Context
+    private val shortcutController: ShortcutController,
+    @param:ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     val settingsState: StateFlow<AppSettings> = getSettingsUseCase()
@@ -65,7 +67,7 @@ class MainViewModel @Inject constructor(
                 .map { it.colorPalette }
                 .distinctUntilChanged()
                 .collect { palette ->
-                    AppShortcutManager.updateAppShortcuts(context, palette)
+                    shortcutController.updateAppShortcuts(context, palette)
                 }
         }
     }
