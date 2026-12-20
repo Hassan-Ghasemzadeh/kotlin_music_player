@@ -1,6 +1,5 @@
 package com.sftwr.cleandevelopment.musicplayer.domain.ad
 
-import android.app.Activity
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -24,9 +23,9 @@ interface AdManager {
     fun initialize()
 
     /**
-     * Transmits GDPR user consent status to Tapsell SDK and underlying ad networks (e.g. AdMob/Wortise).
+     * Transmits GDPR user consent status to Tapsell SDK.
      */
-    fun setUserConsent(activity: Activity, userConsent: Boolean = true)
+    fun setUserConsent(activityContext: Any, userConsent: Boolean = true)
 
     /**
      * Sets or toggles user premium status.
@@ -38,7 +37,7 @@ interface AdManager {
      */
     fun requestBannerAd(
         zoneId: String,
-        activity: Activity?,
+        activityContext: Any?,
         onSuccess: (adId: String) -> Unit,
         onFailure: (error: String) -> Unit
     )
@@ -48,7 +47,7 @@ interface AdManager {
      */
     fun requestNativeAd(
         zoneId: String,
-        activity: Activity?,
+        activityContext: Any?,
         onSuccess: (adId: String) -> Unit,
         onFailure: (error: String) -> Unit
     )
@@ -58,7 +57,7 @@ interface AdManager {
      */
     fun requestRewardedAd(
         zoneId: String,
-        activity: Activity?,
+        activityContext: Any?,
         onSuccess: (adId: String) -> Unit,
         onFailure: (error: String) -> Unit
     )
@@ -68,7 +67,7 @@ interface AdManager {
      */
     fun showRewardedAd(
         adId: String,
-        activity: Activity,
+        activityContext: Any,
         onRewarded: () -> Unit,
         onError: (error: String) -> Unit,
         onClosed: () -> Unit = {}

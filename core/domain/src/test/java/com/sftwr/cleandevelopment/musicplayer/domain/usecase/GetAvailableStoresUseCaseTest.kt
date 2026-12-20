@@ -1,6 +1,5 @@
 package com.sftwr.cleandevelopment.musicplayer.domain.usecase
 
-import android.content.Context
 import com.sftwr.cleandevelopment.musicplayer.domain.launcher.AppStoreLauncher
 import com.sftwr.cleandevelopment.musicplayer.domain.model.StoreConfig
 import org.junit.Assert.assertEquals
@@ -72,12 +71,12 @@ class GetAvailableStoresUseCaseTest {
     ) : AppStoreLauncher {
         var isLaunched = false
 
-        override fun isAvailable(context: Context): Boolean = true
+        override fun isAvailable(context: Any): Boolean = true
 
-        override fun launch(context: Context, appPackageName: String) {
+        override fun launch(context: Any, appPackageName: String) {
             isLaunched = true
         }
     }
 
-    private class FakeContext : android.content.ContextWrapper(null)
+    private class FakeContext
 }

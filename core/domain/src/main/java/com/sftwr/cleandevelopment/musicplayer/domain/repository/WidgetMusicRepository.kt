@@ -4,64 +4,25 @@ import com.sftwr.cleandevelopment.musicplayer.domain.model.WidgetPlaybackState
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Domain repository interface for managing music playback state and player control actions
- * specifically tailored for widget interactions and reactive state streaming.
+ * Focused interface for widget playback state observation and queries.
  */
-interface WidgetMusicRepository {
-
-    /**
-     * Observes reactive updates to the player playback state.
-     */
+interface WidgetPlaybackStateRepository {
     fun getWidgetPlaybackState(): Flow<WidgetPlaybackState>
-
-    /**
-     * Direct synchronous/suspend query of current playback state snapshot.
-     */
     suspend fun getWidgetPlaybackStateDirect(): WidgetPlaybackState
+}
 
-    /**
-     * Toggles play / pause state.
-     */
+/**
+ * Focused interface for widget player control actions and sync operations.
+ */
+interface WidgetPlaybackControlRepository {
     suspend fun togglePlayPause()
-
-    /**
-     * Skips to the next track.
-     */
     suspend fun skipToNext()
-
-    /**
-     * Skips to the previous track.
-     */
     suspend fun skipToPrevious()
-
-    /**
-     * Toggles shuffle playback mode.
-     */
     suspend fun toggleShuffle()
-
-    /**
-     * Toggles favorite/like status for the active song.
-     */
     suspend fun toggleLike()
-
-    /**
-     * Seeks playback to a specific timestamp in milliseconds.
-     */
     suspend fun seekTo(positionMs: Long)
-
-    /**
-     * Updates playback position and triggers widget state refresh.
-     */
     suspend fun updatePlaybackPosition(positionMs: Long)
-
-    /**
-     * Atomically mutates state and updates widget preferences.
-     */
     suspend fun updateWidgetState(state: WidgetPlaybackState)
-
-    /**
-     * Synchronizes current playback state from the active player controller/ExoPlayer instance.
-     */
     suspend fun syncPlaybackState(
         songId: Long?,
         title: String?,
@@ -74,11 +35,12 @@ interface WidgetMusicRepository {
         isShuffle: Boolean,
         isFavorite: Boolean,
         hasNext: Boolean = true,
-        hasPrevious: Boolean = true
+        hasPrevious: Boolean = true,
     )
-
-    /**
-     * Triggers lyric re-fetching and widget state refresh for the specified song ID.
-     */
     suspend fun refreshLyricsForSong(songId: Long)
 }
+
+/**
+ * Combined domain repository interface for AppWidget playback state and interactions.
+ */
+interface WidgetMusicRepository : WidgetPlaybackStateRepository, WidgetPlaybackControlRepository

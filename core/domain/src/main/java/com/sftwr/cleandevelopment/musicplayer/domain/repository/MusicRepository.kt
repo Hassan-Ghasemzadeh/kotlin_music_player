@@ -8,74 +8,34 @@ import com.sftwr.cleandevelopment.musicplayer.domain.model.Song
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Domain repository interface defining core music data operations,
- * including media retrieval, searching, deletion, and tag updates.
+ * Focused repository interface for querying device song lists and syncing media.
  */
-interface MusicRepository {
-
-    /**
-     * Observes and returns a reactive stream of device audio songs.
-     */
+interface SongQueryRepository {
     fun getDeviceSongs(): Flow<List<Song>>
-
-    /**
-     * Observes and returns a reactive stream of music albums derived from device songs.
-     */
-    fun getAlbums(): Flow<List<Album>>
-
-    /**
-     * Observes and returns songs belonging to a specific album ID.
-     */
-    fun getAlbumSongs(albumId: Long): Flow<List<Song>>
-
-    /**
-     * Observes and returns a reactive stream of music artists derived from device songs.
-     */
-    fun getArtists(): Flow<List<Artist>>
-
-    /**
-     * Observes and returns songs belonging to a specific artist name.
-     */
-    fun getArtistSongs(artistName: String): Flow<List<Song>>
-
-    /**
-     * Observes and returns albums belonging to a specific artist name.
-     */
-    fun getArtistAlbums(artistName: String): Flow<List<Album>>
-
-    /**
-     * Observes and returns a reactive stream of music genres derived from device songs.
-     */
-    fun getGenres(): Flow<List<GenreItem>>
-
-    /**
-     * Observes and returns songs belonging to a specific genre name.
-     */
-    fun getGenreSongs(genreName: String): Flow<List<Song>>
-
-    /**
-     * Observes and returns a reactive stream of music folders derived from song file paths.
-     */
-    fun getFolders(): Flow<List<FolderItem>>
-
-    /**
-     * Observes and returns songs belonging to a specific folder path.
-     */
-    fun getFolderSongs(folderPath: String): Flow<List<Song>>
-
-    /**
-     * Searches for songs matching the given query string.
-     */
     suspend fun searchSongs(query: String): List<Song>
+    suspend fun syncWithDevice()
+}
 
-    /**
-     * Deletes a specific song by its unique identifier.
-     */
+/**
+ * Focused repository interface for browsing media categories (albums, artists, genres, folders).
+ */
+interface MediaCategoryRepository {
+    fun getAlbums(): Flow<List<Album>>
+    fun getAlbumSongs(albumId: Long): Flow<List<Song>>
+    fun getArtists(): Flow<List<Artist>>
+    fun getArtistSongs(artistName: String): Flow<List<Song>>
+    fun getArtistAlbums(artistName: String): Flow<List<Album>>
+    fun getGenres(): Flow<List<GenreItem>>
+    fun getGenreSongs(genreName: String): Flow<List<Song>>
+    fun getFolders(): Flow<List<FolderItem>>
+    fun getFolderSongs(folderPath: String): Flow<List<Song>>
+}
+
+/**
+ * Focused repository interface for mutating song file tags and deleting songs.
+ */
+interface SongMutationRepository {
     suspend fun deleteSong(songId: Long): DeleteResult
-
-    /**
-     * Updates metadata tags for a specific song by its ID.
-     */
     suspend fun updateSongTags(
         songId: Long,
         title: String,
@@ -84,16 +44,19 @@ interface MusicRepository {
         year: String,
         genre: String
     ): UpdateTagResult
-
-    suspend fun syncWithDevice()
 }
+
+/**
+ * Combined domain repository interface defining core music data operations.
+ */
+interface MusicRepository : SongQueryRepository, MediaCategoryRepository, SongMutationRepository
 
 /**
  * Represents the outcome of a song deletion operation.
  */
 sealed interface DeleteResult {
     data object Success : DeleteResult
-    data class RequiresPermission(val intentSender: android.content.IntentSender) : DeleteResult
+    data class RequiresPermission(val intentSender: Any) : DeleteResult
     data object Error : DeleteResult
 }
 
@@ -102,6 +65,6 @@ sealed interface DeleteResult {
  */
 sealed interface UpdateTagResult {
     data object Success : UpdateTagResult
-    data class RequiresPermission(val intentSender: android.content.IntentSender) : UpdateTagResult
+    data class RequiresPermission(val intentSender: Any) : UpdateTagResult
     data class Error(val message: String) : UpdateTagResult
 }

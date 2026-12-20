@@ -1,6 +1,5 @@
 package com.sftwr.cleandevelopment.musicplayer.domain.launcher
 
-import android.content.Context
 import com.sftwr.cleandevelopment.musicplayer.domain.model.StoreOption
 
 /**
@@ -17,12 +16,12 @@ interface AppStoreLauncher {
     /**
      * Checks whether the store application is installed or supported on the device.
      */
-    fun isAvailable(context: Context): Boolean
+    fun isAvailable(context: Any): Boolean
 
     /**
      * Launches the store app or falls back to the web browser to rate the app.
      */
-    fun launch(context: Context, appPackageName: String)
+    fun launch(context: Any, appPackageName: String)
 
     /**
      * Converts the launcher into its domain [StoreOption] representation.

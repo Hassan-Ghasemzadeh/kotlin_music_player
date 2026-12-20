@@ -1,8 +1,5 @@
 package com.sftwr.cleandevelopment.musicplayer.domain.model
 
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-
 /**
  * Domain enum representing 15 distinct, hand-crafted color themes/palettes.
  * Each palette defines core color tokens for primary background, surface/card background,
@@ -152,27 +149,6 @@ enum class ColorPalette(
         surfaceCardHex = 0xFF11304F,
         accentHex = 0xFF48DBFB
     );
-
-    val primaryBackground: Color
-        get() = Color(primaryBackgroundHex)
-
-    val secondaryBackground: Color
-        get() = Color(secondaryBackgroundHex)
-
-    val surfaceCard: Color
-        get() = Color(surfaceCardHex)
-
-    val accent: Color
-        get() = Color(accentHex)
-
-    val gradientBrush: Brush
-        get() = Brush.verticalGradient(
-            colors = listOf(
-                primaryBackground,
-                secondaryBackground,
-                surfaceCard
-            )
-        )
 
     companion object {
         fun fromId(id: String?): ColorPalette {
