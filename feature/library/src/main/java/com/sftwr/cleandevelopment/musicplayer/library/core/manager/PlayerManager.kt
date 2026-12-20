@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -71,11 +70,13 @@ class PlayerManager @Inject constructor(
     private val artworkScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val playerScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
 
-    private val audioFxHelper = PlayerAudioFxHelper(equalizerAudioFxManager, soundEffectAudioFxManager)
-    private val stateSyncManager = PlayerStateSyncManager(songPreferencesRepository, widgetMusicRepository, playerScope)
-    private val artworkManager = PlayerArtworkManager(context, artworkScope)
+    private val audioFxController = AudioFxController(equalizerAudioFxManager, soundEffectAudioFxManager)
+    private val stateSyncManager = PlaybackStatePersister(songPreferencesRepository, widgetMusicRepository, playerScope)
+    private val artworkCacheManager = ArtworkCacheManager(context, artworkScope)
     private val crossfadeCoordinator = PlayerCrossfadeCoordinator(playerA, playerB, playerScope) { action -> runOnMainThread(action) }
     private val audioFocusManager = PlayerAudioFocusManager(context, playerScope, mainHandler) { action -> runOnMainThread(action) }
+    private val playbackServiceLauncher = PlaybackServiceLauncher(context)
+    private val queueCoordinator = PlaybackQueueCoordinator()
 
     private var isAlbumArtworkEnabled = true
     private var isRestoredOnStartup = false
@@ -84,8 +85,6 @@ class PlayerManager @Inject constructor(
     private var queueJob: Job? = null
     private var isSettingQueue = false
     private var lastRecordedId: String? = null
-
-    private val editedSongsCache = mutableMapOf<String, SongUiModel>()
 
     private val _currentSong = MutableStateFlow<SongUiModel?>(null)
     override val currentSong: StateFlow<SongUiModel?> = _currentSong.asStateFlow()
@@ -111,7 +110,7 @@ class PlayerManager @Inject constructor(
     val exoPlayer: CrossfadeForwardingPlayer = crossfadeCoordinator.exoPlayer
 
     fun getArtworkBytesForSong(songId: String): ByteArray? {
-        return artworkManager.artworkCache[songId]
+        return artworkCacheManager.artworkCache[songId]
     }
 
     fun setVolume(vol: Float) {
@@ -141,42 +140,26 @@ class PlayerManager @Inject constructor(
     }
 
     val hasNext: Boolean
-        get() {
-            if (Looper.myLooper() == Looper.getMainLooper()) {
-                if (exoPlayer.repeatMode == Player.REPEAT_MODE_ONE || exoPlayer.repeatMode == Player.REPEAT_MODE_ALL) {
-                    val songs = if (activeQueue.isNotEmpty()) activeQueue else _allSongs.value
-                    return songs.isNotEmpty()
-                }
-                if (exoPlayer.hasNextMediaItem()) return true
-            }
-            val songs = if (activeQueue.isNotEmpty()) activeQueue else _allSongs.value
-            val current = _currentSong.value ?: return false
-            val index = songs.indexOfFirst { it.id == current.id }
-            if (crossfadeCoordinator.currentPlayer.repeatMode == Player.REPEAT_MODE_ALL || crossfadeCoordinator.currentPlayer.repeatMode == Player.REPEAT_MODE_ONE) {
-                return songs.isNotEmpty()
-            }
-            if (_isShuffleEnabled.value && songs.size > 1) return true
-            return index != -1 && index < songs.size - 1
-        }
+        get() = queueCoordinator.hasNextTrack(
+            activeQueue = activeQueue,
+            allSongs = _allSongs.value,
+            currentSong = _currentSong.value,
+            repeatMode = if (Looper.myLooper() == Looper.getMainLooper()) exoPlayer.repeatMode else crossfadeCoordinator.currentPlayer.repeatMode,
+            isShuffleEnabled = _isShuffleEnabled.value,
+            exoPlayerHasNext = exoPlayer.hasNextMediaItem(),
+            isMainThread = Looper.myLooper() == Looper.getMainLooper()
+        )
 
     val hasPrevious: Boolean
-        get() {
-            if (Looper.myLooper() == Looper.getMainLooper()) {
-                if (exoPlayer.repeatMode == Player.REPEAT_MODE_ONE || exoPlayer.repeatMode == Player.REPEAT_MODE_ALL) {
-                    val songs = if (activeQueue.isNotEmpty()) activeQueue else _allSongs.value
-                    return songs.isNotEmpty()
-                }
-                if (exoPlayer.hasPreviousMediaItem()) return true
-            }
-            val songs = if (activeQueue.isNotEmpty()) activeQueue else _allSongs.value
-            val current = _currentSong.value ?: return false
-            val index = songs.indexOfFirst { it.id == current.id }
-            if (crossfadeCoordinator.currentPlayer.repeatMode == Player.REPEAT_MODE_ALL || crossfadeCoordinator.currentPlayer.repeatMode == Player.REPEAT_MODE_ONE) {
-                return songs.isNotEmpty()
-            }
-            if (_isShuffleEnabled.value && songs.size > 1) return true
-            return index > 0
-        }
+        get() = queueCoordinator.hasPreviousTrack(
+            activeQueue = activeQueue,
+            allSongs = _allSongs.value,
+            currentSong = _currentSong.value,
+            repeatMode = if (Looper.myLooper() == Looper.getMainLooper()) exoPlayer.repeatMode else crossfadeCoordinator.currentPlayer.repeatMode,
+            isShuffleEnabled = _isShuffleEnabled.value,
+            exoPlayerHasPrevious = exoPlayer.hasPreviousMediaItem(),
+            isMainThread = Looper.myLooper() == Looper.getMainLooper()
+        )
 
     fun saveCurrentPlaybackState() {
         runOnMainThread {
@@ -251,7 +234,7 @@ class PlayerManager @Inject constructor(
                                 val id = item.mediaId
                                 val song = activeQueue.find { it.id == id }
                                     ?: _allSongs.value.find { it.id == id }
-                                song?.toMediaItem(isAlbumArtworkEnabled = isAlbumArtworkEnabled, artworkBytes = artworkManager.artworkCache[song.id]) ?: item
+                                song?.toMediaItem(isAlbumArtworkEnabled = isAlbumArtworkEnabled, artworkBytes = artworkCacheManager.artworkCache[song.id]) ?: item
                             }
                             val idx = exoPlayer.currentMediaItemIndex
                             val pos = exoPlayer.currentPosition
@@ -397,7 +380,7 @@ class PlayerManager @Inject constructor(
                 if (audioSessionId > 0) {
                     _audioSessionId.value = audioSessionId
                 }
-                audioFxHelper.attachAudioFxSession(audioSessionId)
+                audioFxController.attachAudioFxSession(audioSessionId)
             }
 
             override fun onIsPlayingChanged(isPlayingState: Boolean) {
@@ -408,7 +391,7 @@ class PlayerManager @Inject constructor(
                     if (sessionId > 0) {
                         _audioSessionId.value = sessionId
                     }
-                    audioFxHelper.attachAudioFxSession(sessionId)
+                    audioFxController.attachAudioFxSession(sessionId)
                     _currentSong.value?.let { song ->
                         if (lastRecordedId != song.id) {
                             lastRecordedId = song.id
@@ -424,7 +407,7 @@ class PlayerManager @Inject constructor(
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 if (isSettingQueue || crossfadeCoordinator.isCrossfading) return
-                audioFxHelper.attachAudioFxSession(exoPlayer.audioSessionId)
+                audioFxController.attachAudioFxSession(exoPlayer.audioSessionId)
                 val currentIndex = exoPlayer.currentMediaItemIndex
                 if (currentIndex in activeQueue.indices) {
                     val song = activeQueue[currentIndex]
@@ -471,23 +454,17 @@ class PlayerManager @Inject constructor(
     }
 
     private fun updateSongFavoriteState(songIdLong: Long, isFavorite: Boolean) {
-        val songIdStr = songIdLong.toString()
-        _currentSong.value?.let { current ->
-            if (current.id == songIdStr || current.id.toLongOrNull() == songIdLong) {
-                _currentSong.value = current.copy(isFavorite = isFavorite)
-            }
-        }
-        activeQueue = activeQueue.map { song ->
-            if (song.id == songIdStr || song.id.toLongOrNull() == songIdLong) {
-                song.copy(isFavorite = isFavorite)
-            } else song
-        }
-        _queue.value = activeQueue
-        _allSongs.value = _allSongs.value.map { song ->
-            if (song.id == songIdStr || song.id.toLongOrNull() == songIdLong) {
-                song.copy(isFavorite = isFavorite)
-            } else song
-        }
+        val result = queueCoordinator.updateFavoriteState(
+            songIdLong = songIdLong,
+            isFavorite = isFavorite,
+            currentSong = _currentSong.value,
+            activeQueue = activeQueue,
+            allSongs = _allSongs.value
+        )
+        _currentSong.value = result.updatedCurrentSong
+        activeQueue = result.updatedQueue
+        _queue.value = result.updatedQueue
+        _allSongs.value = result.updatedAllSongs
     }
 
     override fun toggleShuffle() {
@@ -503,19 +480,19 @@ class PlayerManager @Inject constructor(
         crossfadeCoordinator.startCrossfadeVolumeMonitor(
             isPlayingSupplier = { isPlaying.value },
             activeQueueSupplier = { activeQueue },
-            artworkCacheSupplier = { artworkManager.artworkCache },
+            artworkCacheSupplier = { artworkCacheManager.artworkCache },
             isAlbumArtworkEnabledSupplier = { isAlbumArtworkEnabled },
             requestAudioFocus = { requestAudioFocus() },
             startPlaybackService = { startPlaybackService() },
             onCurrentSongChanged = { nextSong -> _currentSong.value = nextSong },
             onUpdateIsPlayingState = { updateIsPlayingState() },
             loadArtworkForIndex = { index -> loadArtworkForIndex(index) },
-            attachCurrentPlayerAudioFxSession = { audioFxHelper.attachCurrentPlayerAudioFxSession(crossfadeCoordinator.currentPlayer) },
+            attachCurrentPlayerAudioFxSession = { audioFxController.attachCurrentPlayerAudioFxSession(crossfadeCoordinator.currentPlayer) },
         )
     }
 
     private fun loadArtworkForIndex(index: Int) {
-        artworkManager.loadArtworkForIndex(
+        artworkCacheManager.loadArtworkForIndex(
             index = index,
             activeQueue = activeQueue,
             isAlbumArtworkEnabled = isAlbumArtworkEnabled,
@@ -527,7 +504,7 @@ class PlayerManager @Inject constructor(
     }
 
     fun setSongs(songs: List<SongUiModel>) {
-        val mergedSongs = songs.map { song -> editedSongsCache[song.id] ?: song }
+        val mergedSongs = queueCoordinator.mergeSongsWithCache(songs)
         if (mergedSongs.isNotEmpty() || _allSongs.value.isEmpty()) {
             _allSongs.value = mergedSongs
         }
@@ -560,7 +537,7 @@ class PlayerManager @Inject constructor(
         activeQueue = targetQueue
         _queue.value = targetQueue
         val mediaItems = targetQueue.map { song ->
-            val artBytes = artworkManager.artworkCache[song.id]
+            val artBytes = artworkCacheManager.artworkCache[song.id]
             song.toMediaItem(isAlbumArtworkEnabled = isAlbumArtworkEnabled, artworkBytes = artBytes)
         }
         val pos = restoredPositionMs
@@ -588,13 +565,13 @@ class PlayerManager @Inject constructor(
 
     suspend fun stopPlayback() {
         queueJob?.cancel()
-        artworkManager.cancelArtworkLoading()
+        artworkCacheManager.cancelArtworkLoading()
         crossfadeCoordinator.cancelCrossfade { updateIsPlayingState() }
         crossfadeCoordinator.stopCoordinator()
         withContext(Dispatchers.Main) {
             audioFocusManager.setResumeOnFocusGain(false, "stopPlayback")
             abandonAudioFocus()
-            audioFxHelper.releaseEffects()
+            audioFxController.releaseEffects()
             playerA.stop()
             playerA.clearMediaItems()
             crossfadeCoordinator.setPlayerVolume(playerA, 1.0f)
@@ -612,8 +589,8 @@ class PlayerManager @Inject constructor(
         if (result is DeleteResult.Success) {
             val targetIdStr = songId.toString()
 
-            artworkManager.removeCache(targetIdStr)
-            editedSongsCache.remove(targetIdStr)
+            artworkCacheManager.removeCache(targetIdStr)
+            queueCoordinator.editedSongsCache.remove(targetIdStr)
 
             val updatedQueue =
                 activeQueue.filter { it.id.toLongOrNull() != songId && it.id != targetIdStr }
@@ -735,55 +712,8 @@ class PlayerManager @Inject constructor(
         crossfadeCoordinator.setSpeedAndPitch(speed, pitch)
     }
 
-    private fun isForegroundStartNotAllowedException(e: Throwable): Boolean {
-        var current: Throwable? = e
-        while (current != null) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (current is android.app.ForegroundServiceStartNotAllowedException) return true
-            }
-            val message = current.message ?: ""
-            if (message.contains("ForegroundServiceStartNotAllowedException", ignoreCase = true) ||
-                message.contains("startForegroundService", ignoreCase = true) ||
-                message.contains("mAllowStartForeground", ignoreCase = true) ||
-                message.contains("mAllowStartForeground", ignoreCase = true) ||
-                message.contains("Not allowed to start service", ignoreCase = true) ||
-                message.contains("foreground service", ignoreCase = true)
-            ) {
-                return true
-            }
-            current = current.cause
-        }
-        return false
-    }
-
     private fun startPlaybackService() {
-        if (MusicPlaybackService.isRunning) {
-            Log.d(TAG, "MusicPlaybackService is already running (isForeground=${MusicPlaybackService.isForeground}). Skipping startService call.")
-            return
-        }
-
-        val inForeground = audioFocusManager.isAppInForeground()
-        Log.d(TAG, "startPlaybackService called. isAppInForeground=$inForeground, SDK=${Build.VERSION.SDK_INT}")
-
-        try {
-            val intent = Intent(context, MusicPlaybackService::class.java)
-            if (inForeground || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-                context.startService(intent)
-            } else {
-                try {
-                    ContextCompat.startForegroundService(context, intent)
-                } catch (e: Throwable) {
-                    if (isForegroundStartNotAllowedException(e)) {
-                        Log.w(TAG, "ForegroundServiceStartNotAllowedException in startPlaybackService: ${e.message}")
-                        context.startService(intent)
-                    } else {
-                        Log.w(TAG, "Failed to start playback service: ${e.message}")
-                    }
-                }
-            }
-        } catch (e: Throwable) {
-            Log.w(TAG, "Failed to start playback service: ${e.message}")
-        }
+        playbackServiceLauncher.startPlaybackService(audioFocusManager.isAppInForeground())
     }
 
     suspend fun setQueue(songs: List<SongUiModel>, startIndex: Int = 0) {
@@ -791,7 +721,7 @@ class PlayerManager @Inject constructor(
         crossfadeCoordinator.cancelCrossfade { updateIsPlayingState() }
 
         val (processedQueue, isSameQueue) = withContext(Dispatchers.Default) {
-            val mapped = songs.map { song -> editedSongsCache[song.id] ?: song }
+            val mapped = queueCoordinator.mergeSongsWithCache(songs)
             val same = activeQueue.size == mapped.size &&
                     activeQueue.map { it.id } == mapped.map { it.id }
             Pair(mapped, same)
@@ -807,7 +737,7 @@ class PlayerManager @Inject constructor(
 
         val mediaItems = withContext(Dispatchers.Default) {
             processedQueue.map { song ->
-                val artBytes = artworkManager.artworkCache[song.id]
+                val artBytes = artworkCacheManager.artworkCache[song.id]
                 song.toMediaItem(isAlbumArtworkEnabled = isAlbumArtworkEnabled, artworkBytes = artBytes)
             }
         }
@@ -863,7 +793,7 @@ class PlayerManager @Inject constructor(
     fun playSong(song: SongUiModel) {
         crossfadeCoordinator.cancelCrossfade { updateIsPlayingState() }
         startPlaybackService()
-        val finalSong = editedSongsCache[song.id] ?: song
+        val finalSong = queueCoordinator.editedSongsCache[song.id] ?: song
         _currentSong.value = finalSong
         activeQueue = listOf(finalSong)
         _queue.value = listOf(finalSong)
@@ -914,55 +844,29 @@ class PlayerManager @Inject constructor(
         newYear: String,
         newGenre: String
     ) {
-        val targetIdStr = songId.toString()
-        val updatedSong =
-            (_allSongs.value.find { it.id == targetIdStr } ?: currentSong.value)?.copy(
-                title = newTitle,
-                artist = newArtist,
-                album = newAlbum,
-                year = newYear,
-                genre = newGenre
-            ) ?: SongUiModel(
-                id = targetIdStr,
-                title = newTitle,
-                artist = newArtist,
-                album = newAlbum,
-                duration = "",
-                uri = "",
-                year = newYear,
-                genre = newGenre
-            )
-
-        editedSongsCache[targetIdStr] = updatedSong
-
-        var found = false
-        _allSongs.value = _allSongs.value.map { song ->
-            if (song.id.toLongOrNull() == songId || song.id == targetIdStr) {
-                found = true
-                updatedSong
-            } else {
-                song
-            }
-        }
-
-        if (!found) {
-            _allSongs.value += updatedSong
-        }
-
-        activeQueue = activeQueue.map { song ->
-            if (song.id.toLongOrNull() == songId || song.id == targetIdStr) updatedSong else song
-        }
-
-        val current = _currentSong.value
-        if (current?.id?.toLongOrNull() == songId || current?.id == targetIdStr) {
-            _currentSong.value = updatedSong
+        val result = queueCoordinator.updateSongMetadata(
+            songIdLong = songId,
+            newTitle = newTitle,
+            newArtist = newArtist,
+            newAlbum = newAlbum,
+            newYear = newYear,
+            newGenre = newGenre,
+            currentSong = _currentSong.value,
+            activeQueue = activeQueue,
+            allSongs = _allSongs.value
+        )
+        _allSongs.value = result.updatedAllSongs
+        activeQueue = result.updatedQueue
+        _queue.value = result.updatedQueue
+        if (result.updatedCurrentSong != null) {
+            _currentSong.value = result.updatedCurrentSong
         }
 
         runOnMainThread {
             val currentIndex = crossfadeCoordinator.currentPlayer.currentMediaItemIndex
             if (currentIndex in activeQueue.indices) {
                 val activeSong = activeQueue[currentIndex]
-                if (activeSong.id.toLongOrNull() == songId || activeSong.id == targetIdStr) {
+                if (activeSong.id.toLongOrNull() == songId || activeSong.id == songId.toString()) {
                     val isPlayingNow = crossfadeCoordinator.currentPlayer.isPlaying
                     val currentPosition = crossfadeCoordinator.currentPlayer.currentPosition
 
@@ -1036,7 +940,7 @@ class PlayerManager @Inject constructor(
                     activeQueue = targetQueue
                     _queue.value = targetQueue
                     val mediaItems =
-                        targetQueue.map { item -> artworkManager.artworkCache[item.id].let { art -> item.toMediaItem(isAlbumArtworkEnabled = isAlbumArtworkEnabled, artworkBytes = art) } }
+                        targetQueue.map { item -> artworkCacheManager.artworkCache[item.id].let { art -> item.toMediaItem(isAlbumArtworkEnabled = isAlbumArtworkEnabled, artworkBytes = art) } }
                     val pos = if (restoredPositionMs > 0L) restoredPositionMs else 0L
                     crossfadeCoordinator.currentPlayer.setMediaItems(mediaItems, index, pos)
                     restoredPositionMs = 0L
@@ -1054,7 +958,7 @@ class PlayerManager @Inject constructor(
                 startPlaybackService()
                 updateIsPlayingState()
                 saveCurrentPlaybackState()
-                audioFxHelper.attachCurrentPlayerAudioFxSession(crossfadeCoordinator.currentPlayer)
+                audioFxController.attachCurrentPlayerAudioFxSession(crossfadeCoordinator.currentPlayer)
                 Log.d(TAG, "playInternal ($reason) completed. playWhenReady=${crossfadeCoordinator.currentPlayer.playWhenReady}, isPlaying=${crossfadeCoordinator.currentPlayer.isPlaying}, _isPlaying=${_isPlaying.value}, isServiceRunning=${MusicPlaybackService.isRunning}, isServiceForeground=${MusicPlaybackService.isForeground}")
             }
         }

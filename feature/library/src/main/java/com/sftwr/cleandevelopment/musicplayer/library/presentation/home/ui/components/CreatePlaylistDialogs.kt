@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
+import com.sftwr.cleandevelopment.musicplayer.domain.model.*
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalGlassmorphicEnabled
 import com.sftwr.cleandevelopment.musicplayer.home.R
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel

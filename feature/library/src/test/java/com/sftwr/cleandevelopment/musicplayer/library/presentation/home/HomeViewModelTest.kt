@@ -79,29 +79,29 @@ class HomeViewModelTest {
         override val isAdFree: StateFlow<Boolean> = MutableStateFlow(false)
         override val isInitialized: StateFlow<Boolean> = MutableStateFlow(true)
         override fun initialize() {}
-        override fun setUserConsent(activity: android.app.Activity, userConsent: Boolean) {}
+        override fun setUserConsent(activityContext: Any, userConsent: Boolean) {}
         override fun setAdFree(isAdFree: Boolean) {}
         override fun requestBannerAd(
             zoneId: String,
-            activity: android.app.Activity?,
+            activityContext: Any?,
             onSuccess: (adId: String) -> Unit,
             onFailure: (error: String) -> Unit
         ) {}
         override fun requestNativeAd(
             zoneId: String,
-            activity: android.app.Activity?,
+            activityContext: Any?,
             onSuccess: (adId: String) -> Unit,
             onFailure: (error: String) -> Unit
         ) {}
         override fun requestRewardedAd(
             zoneId: String,
-            activity: android.app.Activity?,
+            activityContext: Any?,
             onSuccess: (adId: String) -> Unit,
             onFailure: (error: String) -> Unit
         ) {}
         override fun showRewardedAd(
             adId: String,
-            activity: android.app.Activity,
+            activityContext: Any,
             onRewarded: () -> Unit,
             onError: (error: String) -> Unit,
             onClosed: () -> Unit
@@ -177,9 +177,9 @@ class HomeViewModelTest {
     @Test
     fun homeSectionCounts_calculateCorrectlyFromSongsAndGenres() = runTest {
         val sampleSongs = listOf(
-            Song(id = 1, title = "Song A", artist = "Artist 1", album = "Album A", albumId = 100, contentUri = dummyUri, path = "/storage/emulated/0/Music/Pop/songA.mp3", genre = "Pop", isFavorite = true),
-            Song(id = 2, title = "Song B", artist = "Artist 1", album = "Album A", albumId = 100, contentUri = dummyUri, path = "/storage/emulated/0/Music/Pop/songB.mp3", genre = "Pop", isFavorite = false),
-            Song(id = 3, title = "Song C", artist = "Artist 2", album = "Album B", albumId = 200, contentUri = dummyUri, path = "/storage/emulated/0/Music/Rock/songC.mp3", genre = "Rock", isFavorite = true)
+            Song(id = 1, title = "Song A", artist = "Artist 1", album = "Album A", albumId = 100, contentUri = "content://test", duration = 180000L, path = "/storage/emulated/0/Music/Pop/songA.mp3", genre = "Pop", isFavorite = true),
+            Song(id = 2, title = "Song B", artist = "Artist 1", album = "Album A", albumId = 100, contentUri = "content://test", duration = 180000L, path = "/storage/emulated/0/Music/Pop/songB.mp3", genre = "Pop", isFavorite = false),
+            Song(id = 3, title = "Song C", artist = "Artist 2", album = "Album B", albumId = 200, contentUri = "content://test", duration = 180000L, path = "/storage/emulated/0/Music/Rock/songC.mp3", genre = "Rock", isFavorite = true)
         )
         val sampleGenres = listOf(
             GenreItem(name = "Pop", trackCount = 2),
@@ -218,8 +218,8 @@ class HomeViewModelTest {
     @Test
     fun favoriteToggling_updatesFavoriteCountReflectively() = runTest {
         val initialSongs = listOf(
-            Song(id = 1, title = "Song 1", artist = "Artist 1", album = "Album 1", albumId = 10, contentUri = dummyUri, isFavorite = false),
-            Song(id = 2, title = "Song 2", artist = "Artist 1", album = "Album 1", albumId = 10, contentUri = dummyUri, isFavorite = false)
+            Song(id = 1, title = "Song 1", artist = "Artist 1", album = "Album 1", albumId = 10, contentUri = "content://test", duration = 180000L, isFavorite = false),
+            Song(id = 2, title = "Song 2", artist = "Artist 1", album = "Album 1", albumId = 10, contentUri = "content://test", duration = 180000L, isFavorite = false)
         )
         songsFlow.value = initialSongs
 
@@ -240,8 +240,8 @@ class HomeViewModelTest {
 
         // Toggle favorite on Song 1
         val updatedSongs = listOf(
-            Song(id = 1, title = "Song 1", artist = "Artist 1", album = "Album 1", albumId = 10, contentUri = dummyUri, isFavorite = true),
-            Song(id = 2, title = "Song 2", artist = "Artist 1", album = "Album 1", albumId = 10, contentUri = dummyUri, isFavorite = false)
+            Song(id = 1, title = "Song 1", artist = "Artist 1", album = "Album 1", albumId = 10, contentUri = "content://test", duration = 180000L, isFavorite = true),
+            Song(id = 2, title = "Song 2", artist = "Artist 1", album = "Album 1", albumId = 10, contentUri = "content://test", duration = 180000L, isFavorite = false)
         )
         songsFlow.value = updatedSongs
         testDispatcher.scheduler.advanceUntilIdle()

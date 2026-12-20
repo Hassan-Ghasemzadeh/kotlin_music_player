@@ -40,7 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sftwr.cleandevelopment.musicplayer.domain.model.AppLanguage
-import com.sftwr.cleandevelopment.musicplayer.domain.model.ColorPalette
+import com.sftwr.cleandevelopment.musicplayer.domain.model.*
 import com.sftwr.cleandevelopment.musicplayer.home.R
 
 /**

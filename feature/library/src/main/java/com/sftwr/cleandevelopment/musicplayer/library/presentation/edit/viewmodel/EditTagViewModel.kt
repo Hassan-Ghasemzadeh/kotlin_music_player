@@ -154,7 +154,7 @@ class EditTagViewModel @Inject constructor(
                 }
 
                 is UpdateTagResult.RequiresPermission -> {
-                    _uiEvent.send(EditTagUiEvent.ShowPermissionDialog(result.intentSender))
+                    _uiEvent.send(EditTagUiEvent.ShowPermissionDialog(result.intentSender as android.content.IntentSender))
                 }
 
                 is UpdateTagResult.Error -> {

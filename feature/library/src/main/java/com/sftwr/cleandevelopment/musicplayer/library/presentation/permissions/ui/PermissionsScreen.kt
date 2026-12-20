@@ -54,6 +54,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.GlassCard
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
+import com.sftwr.cleandevelopment.musicplayer.domain.model.*
 import com.sftwr.cleandevelopment.musicplayer.domain.model.PermissionItem
 import com.sftwr.cleandevelopment.musicplayer.domain.model.PermissionStatus
 import com.sftwr.cleandevelopment.musicplayer.home.R

@@ -96,7 +96,7 @@ import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorP
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SettingSliderItem
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SettingSwitchItem
 import com.sftwr.cleandevelopment.musicplayer.domain.model.AppLanguage
-import com.sftwr.cleandevelopment.musicplayer.domain.model.ColorPalette
+import com.sftwr.cleandevelopment.musicplayer.domain.model.*
 import com.sftwr.cleandevelopment.musicplayer.domain.model.EqualizerPreset
 import com.sftwr.cleandevelopment.musicplayer.domain.model.ReplayGainMode
 import com.sftwr.cleandevelopment.musicplayer.model.VisualizerStyle

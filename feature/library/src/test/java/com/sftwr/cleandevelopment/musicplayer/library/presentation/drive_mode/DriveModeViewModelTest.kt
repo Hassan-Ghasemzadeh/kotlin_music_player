@@ -61,8 +61,8 @@ class DriveModeViewModelTest {
         override fun getFavoriteArtists(): Flow<List<Artist>> = error("Not implemented")
         override fun getFavoriteGenres(): Flow<List<GenreItem>> = error("Not implemented")
         override fun getCustomPlaylistsForBackup(): Flow<List<CustomPlaylistBackupInfo>> = error("Not implemented")
-        override suspend fun exportCustomPlaylists(playlistIds: List<Long>, uri: Uri) {}
-        override suspend fun importCustomPlaylists(uri: Uri) {}
+        override suspend fun exportCustomPlaylists(playlistIds: List<Long>, uriString: String) {}
+        override suspend fun importCustomPlaylists(uriString: String) {}
         override suspend fun createCustomPlaylist(name: String, songIds: List<Long>): Long = 0
         override suspend fun deleteCustomPlaylist(playlistId: Long) {}
         override suspend fun addSongToPlaylist(playlistId: Long, songId: Long) {}

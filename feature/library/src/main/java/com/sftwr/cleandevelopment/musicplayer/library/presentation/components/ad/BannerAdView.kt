@@ -53,7 +53,7 @@ fun BannerAdView(
             val activity = context.findActivity()
             adManager.requestBannerAd(
                 zoneId = zoneId,
-                activity = activity,
+                activityContext = activity,
                 onSuccess = { adId ->
                     loadedAdId = adId
                     isLoadFailed = false

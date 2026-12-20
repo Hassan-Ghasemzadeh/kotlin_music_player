@@ -3,7 +3,7 @@ package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.the
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sftwr.cleandevelopment.musicplayer.domain.model.AppLanguage
-import com.sftwr.cleandevelopment.musicplayer.domain.model.ColorPalette
+import com.sftwr.cleandevelopment.musicplayer.domain.model.*
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetSettingsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.UpdateAppearanceSettingsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel

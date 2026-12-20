@@ -60,7 +60,7 @@ fun NativeAdCard(
             val activity = context.findActivity()
             adManager.requestNativeAd(
                 zoneId = zoneId,
-                activity = activity,
+                activityContext = activity,
                 onSuccess = { adId ->
                     loadedAdId = adId
                     isLoadFailed = false

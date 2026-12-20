@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.sftwr.cleandevelopment.musicplayer.library.core.sensor.ShakeDetector
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -142,49 +143,6 @@ class PlayerViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = false
         )
-
-    private class ShakeDetector(
-        context: Context,
-        private val onShake: () -> Unit
-    ) : android.hardware.SensorEventListener {
-        private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? android.hardware.SensorManager
-        private val accelerometer = sensorManager?.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER)
-        private var lastShakeTime = 0L
-
-        fun start() {
-            accelerometer?.let {
-                sensorManager?.registerListener(this, it, android.hardware.SensorManager.SENSOR_DELAY_NORMAL)
-            }
-        }
-
-        fun stop() {
-            sensorManager?.unregisterListener(this)
-        }
-
-        override fun onSensorChanged(event: android.hardware.SensorEvent?) {
-            if (event?.sensor?.type == android.hardware.Sensor.TYPE_ACCELEROMETER) {
-                val x = event.values[0]
-                val y = event.values[1]
-                val z = event.values[2]
-
-                val gX = x / android.hardware.SensorManager.GRAVITY_EARTH
-                val gY = y / android.hardware.SensorManager.GRAVITY_EARTH
-                val gZ = z / android.hardware.SensorManager.GRAVITY_EARTH
-
-                val gForce = kotlin.math.sqrt((gX * gX + gY * gY + gZ * gZ).toDouble()).toFloat()
-
-                if (gForce > 2.7f) {
-                    val currentTime = System.currentTimeMillis()
-                    if (currentTime - lastShakeTime > 1500) {
-                        lastShakeTime = currentTime
-                        onShake()
-                    }
-                }
-            }
-        }
-
-        override fun onAccuracyChanged(sensor: android.hardware.Sensor?, accuracy: Int) {}
-    }
 
     private val shakeDetector = ShakeDetector(context) {
         if (shakeToSkip.value && isPlaying.value) {

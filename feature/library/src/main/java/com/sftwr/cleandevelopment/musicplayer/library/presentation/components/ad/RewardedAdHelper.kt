@@ -33,7 +33,7 @@ fun showRewardedAdToUnlockFeature(
 
     adManager.requestRewardedAd(
         zoneId = zoneId,
-        activity = activity,
+        activityContext = activity,
         onSuccess = { adId ->
             if (adId == "PREMIUM_BYPASS_AD_ID") {
                 onRewardUnlocked()
@@ -44,7 +44,7 @@ fun showRewardedAdToUnlockFeature(
 
             adManager.showRewardedAd(
                 adId = adId,
-                activity = activity,
+                activityContext = activity,
                 onRewarded = {
                     rewardEarned = true
                     Toast.makeText(context, context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_feature_unlocked, featureName), Toast.LENGTH_SHORT).show()

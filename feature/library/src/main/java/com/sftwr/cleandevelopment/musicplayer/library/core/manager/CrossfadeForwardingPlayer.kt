@@ -239,11 +239,15 @@ class CrossfadeForwardingPlayer(
     override fun stop() = activePlayer.stop()
 
     /**
-     * The standard [release] method is intentionally guarded to protect application-scoped
-     * singleton player instances from accidental disposal by external components (e.g. MediaSession).
+     * Releases this forwarding wrapper's listeners and callbacks without releasing the
+     * underlying active [ExoPlayer] instance. This preserves application-scoped singleton
+     * player instances from accidental disposal by external lifecycle events (e.g., MediaSession detachment).
      */
     override fun release() {
-        // No-op to protect singleton player instances.
+        runCatching { activePlayer.removeListener(delegateListener) }
+        listeners.clear()
+        onPlayRequested = null
+        onSeekRequested = null
     }
 
     override fun isPlaying(): Boolean = activePlayer.isPlaying

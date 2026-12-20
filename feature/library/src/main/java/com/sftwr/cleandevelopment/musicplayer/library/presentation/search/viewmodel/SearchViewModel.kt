@@ -180,7 +180,7 @@ class SearchViewModel @Inject constructor(
                 }
 
                 is DeleteResult.RequiresPermission -> {
-                    _deleteEvent.send(SearchPlayerUiEvent.ShowDeletePermissionDialog(result.intentSender))
+                    _deleteEvent.send(SearchPlayerUiEvent.ShowDeletePermissionDialog(result.intentSender as android.content.IntentSender))
                 }
 
                 is DeleteResult.Error -> {

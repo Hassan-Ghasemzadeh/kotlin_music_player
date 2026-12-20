@@ -198,29 +198,29 @@ class SoundEffectViewModelTest {
         override val isAdFree: StateFlow<Boolean> = MutableStateFlow(false)
         override val isInitialized: StateFlow<Boolean> = MutableStateFlow(true)
         override fun initialize() {}
-        override fun setUserConsent(activity: android.app.Activity, userConsent: Boolean) {}
+        override fun setUserConsent(activityContext: Any, userConsent: Boolean) {}
         override fun setAdFree(isAdFree: Boolean) {}
         override fun requestBannerAd(
             zoneId: String,
-            activity: android.app.Activity?,
+            activityContext: Any?,
             onSuccess: (adId: String) -> Unit,
             onFailure: (error: String) -> Unit
         ) {}
         override fun requestNativeAd(
             zoneId: String,
-            activity: android.app.Activity?,
+            activityContext: Any?,
             onSuccess: (adId: String) -> Unit,
             onFailure: (error: String) -> Unit
         ) {}
         override fun requestRewardedAd(
             zoneId: String,
-            activity: android.app.Activity?,
+            activityContext: Any?,
             onSuccess: (adId: String) -> Unit,
             onFailure: (error: String) -> Unit
         ) {}
         override fun showRewardedAd(
             adId: String,
-            activity: android.app.Activity,
+            activityContext: Any,
             onRewarded: () -> Unit,
             onError: (error: String) -> Unit,
             onClosed: () -> Unit

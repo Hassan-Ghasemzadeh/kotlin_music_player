@@ -204,9 +204,9 @@ class FakeMediaScanRepositoryForLibrary : MediaScanRepository {
 class FakeMusicRepositoryForLibrary : MusicRepository {
     private val mockUri: android.net.Uri = android.net.TestUri()
     private val dummySongs = listOf(
-        Song(id = 1L, title = "Track 1", artist = "Artist 1", album = "Album 1", albumId = 1L, contentUri = mockUri, duration = 180000L, size = 5000000L, path = "/path/1.mp3", year = "2023", genre = "Rock"),
-        Song(id = 2L, title = "Track 2", artist = "Artist 1", album = "Album 1", albumId = 1L, contentUri = mockUri, duration = 200000L, size = 6000000L, path = "/path/2.mp3", year = "2023", genre = "Rock"),
-        Song(id = 3L, title = "Track 3", artist = "Artist 1", album = "Album 2", albumId = 2L, contentUri = mockUri, duration = 220000L, size = 7000000L, path = "/path/3.mp3", year = "2023", genre = "Pop")
+        Song(id = 1L, title = "Track 1", artist = "Artist 1", album = "Album 1", albumId = 1L, contentUri = "content://test", duration = 180000L, size = 5000000L, path = "/path/1.mp3", year = "2023", genre = "Rock"),
+        Song(id = 2L, title = "Track 2", artist = "Artist 1", album = "Album 1", albumId = 1L, contentUri = "content://test", duration = 200000L, size = 6000000L, path = "/path/2.mp3", year = "2023", genre = "Rock"),
+        Song(id = 3L, title = "Track 3", artist = "Artist 1", album = "Album 2", albumId = 2L, contentUri = "content://test", duration = 220000L, size = 7000000L, path = "/path/3.mp3", year = "2023", genre = "Pop")
     )
 
     private val dummyAlbums = listOf(

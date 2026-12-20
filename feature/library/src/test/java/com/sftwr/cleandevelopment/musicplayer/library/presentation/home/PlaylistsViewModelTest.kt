@@ -68,8 +68,8 @@ class PlaylistsViewModelTest {
         override suspend fun toggleGenreFavorite(genreName: String, isFavorite: Boolean) {}
         override suspend fun recordSongPlayed(songId: Long) {}
         override fun getCustomPlaylistsForBackup(): Flow<List<CustomPlaylistBackupInfo>> = emptyFlow()
-        override suspend fun exportCustomPlaylists(playlistIds: List<Long>, uri: android.net.Uri) {}
-        override suspend fun importCustomPlaylists(uri: android.net.Uri) {}
+        override suspend fun exportCustomPlaylists(playlistIds: List<Long>, uriString: String) {}
+        override suspend fun importCustomPlaylists(uriString: String) {}
     }
 
     private val fakeMusicRepository = object : MusicRepository {
@@ -169,8 +169,8 @@ class PlaylistsViewModelTest {
     @Test
     fun trackSelection_togglesSelectionAndSelectAll() = runTest {
         val sampleSongs = listOf(
-            Song(id = 101L, title = "Track 1", artist = "Artist 1", album = "Album 1", albumId = 1L, contentUri = dummyUri),
-            Song(id = 102L, title = "Track 2", artist = "Artist 2", album = "Album 2", albumId = 2L, contentUri = dummyUri)
+            Song(id = 101L, title = "Track 1", artist = "Artist 1", album = "Album 1", albumId = 1L, contentUri = "content://test", duration = 180000L),
+            Song(id = 102L, title = "Track 2", artist = "Artist 2", album = "Album 2", albumId = 2L, contentUri = "content://test", duration = 180000L)
         )
         songsFlow.value = sampleSongs
 

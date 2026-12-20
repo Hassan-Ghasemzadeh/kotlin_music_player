@@ -193,7 +193,7 @@ class TracksViewModel @Inject constructor(
                 }
 
                 is DeleteResult.RequiresPermission -> {
-                    _deleteEvent.send(PlayerUiEvent.ShowDeletePermissionDialog(result.intentSender))
+                    _deleteEvent.send(PlayerUiEvent.ShowDeletePermissionDialog(result.intentSender as android.content.IntentSender))
                 }
 
                 is DeleteResult.Error -> {

@@ -71,24 +71,37 @@ class CrossfadeForwardingPlayerTest {
             ExoPlayer::class.java.classLoader,
             arrayOf(ExoPlayer::class.java)
         ) { _, method, args ->
-            if (method.name == "release") {
-                releaseCalled = true
-                null
-            } else {
-                when (method.returnType) {
-                    Boolean::class.javaPrimitiveType -> false
-                    Int::class.javaPrimitiveType -> 0
-                    Long::class.javaPrimitiveType -> 0L
-                    Float::class.javaPrimitiveType -> 0f
-                    else -> null
+            when (method.name) {
+                "addListener" -> {
+                    listeners.add(args[0] as Player.Listener)
+                    null
+                }
+                "removeListener" -> {
+                    listeners.remove(args[0] as Player.Listener)
+                    null
+                }
+                "release" -> {
+                    releaseCalled = true
+                    null
+                }
+                else -> {
+                    when (method.returnType) {
+                        Boolean::class.javaPrimitiveType -> false
+                        Int::class.javaPrimitiveType -> 0
+                        Long::class.javaPrimitiveType -> 0L
+                        Float::class.javaPrimitiveType -> 0f
+                        else -> null
+                    }
                 }
             }
         } as ExoPlayer
 
         val forwardingPlayer = CrossfadeForwardingPlayer(fakePlayer)
+        assertTrue(listeners.isNotEmpty())
         forwardingPlayer.release()
 
         assertFalse("Underlying ExoPlayer should not be released by forwarding player release call", releaseCalled)
+        assertTrue("Forwarding player should unregister delegate listener from underlying ExoPlayer on release", listeners.isEmpty())
     }
 
     @Test
