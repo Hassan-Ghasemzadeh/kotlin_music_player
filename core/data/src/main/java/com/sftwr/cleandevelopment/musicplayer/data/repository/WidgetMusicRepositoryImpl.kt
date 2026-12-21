@@ -1,64 +1,54 @@
 package com.sftwr.cleandevelopment.musicplayer.data.repository
 
 import android.content.Context
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.preferencesDataStore
-import com.sftwr.cleandevelopment.musicplayer.data.util.LrcParser
+import com.sftwr.cleandevelopment.musicplayer.data.repository.widget.WidgetFallbackPlaylistProvider
+import com.sftwr.cleandevelopment.musicplayer.data.repository.widget.WidgetLyricsObserver
+import com.sftwr.cleandevelopment.musicplayer.data.repository.widget.WidgetPositionTicker
+import com.sftwr.cleandevelopment.musicplayer.data.repository.widget.WidgetStatePersister
+import com.sftwr.cleandevelopment.musicplayer.domain.di.DefaultDispatcher
+import com.sftwr.cleandevelopment.musicplayer.domain.di.IoDispatcher
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Song
 import com.sftwr.cleandevelopment.musicplayer.domain.model.WidgetPlaybackState
 import com.sftwr.cleandevelopment.musicplayer.domain.player.PlayerControlBridge
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.LyricRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.WidgetMusicRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.widget.WidgetStateNotifier
-import com.sftwr.cleandevelopment.musicplayer.model.Lyric
-import com.sftwr.cleandevelopment.musicplayer.model.LyricLine
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Provider
 import javax.inject.Singleton
 
-private val Context.widgetDataStore: DataStore<Preferences> by preferencesDataStore(name = "music_player_widget_prefs")
-
 @Singleton
 class WidgetMusicRepositoryImpl @Inject constructor(
-    @param:ApplicationContext private val context: Context,
-    private val lyricRepository: LyricRepository,
+    @param:ApplicationContext context: Context,
+    lyricRepository: LyricRepository,
     private val playerControlBridgeProvider: Provider<PlayerControlBridge>,
-    private val widgetStateNotifierProvider: Provider<WidgetStateNotifier>
+    private val widgetStateNotifierProvider: Provider<WidgetStateNotifier>,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher
 ) : WidgetMusicRepository {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private var tickerJob: Job? = null
-    private var lyricsObserverJob: Job? = null
-    private var currentObservedSongId: Long? = null
-    private val lyricsCache = ConcurrentHashMap<Long, Lyric>()
+    private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
+    private val fallbackPlaylistProvider = WidgetFallbackPlaylistProvider()
+    private val persister = WidgetStatePersister(context) { widgetStateNotifierProvider.get() }
+    private val lyricsObserver = WidgetLyricsObserver(scope, ioDispatcher, lyricRepository)
+    private val ticker = WidgetPositionTicker(scope, defaultDispatcher)
 
     @Volatile
     private var basePositionMs: Long = 0L
     @Volatile
     private var lastPositionSystemTime: Long = System.currentTimeMillis()
 
-    private val samplePlaylist = WidgetSampleDataProvider.samplePlaylist
-
-    private var currentPlaylistIndex = 0
-
     private val _stateFlow = MutableStateFlow(
         WidgetPlaybackState(
-            currentSong = samplePlaylist[0],
+            currentSong = fallbackPlaylistProvider.initialSong,
             isPlaying = true,
             currentPositionMs = 0L,
             durationMs = 233000L,
@@ -72,58 +62,19 @@ class WidgetMusicRepositoryImpl @Inject constructor(
 
     init {
         scope.launch {
-            runCatching {
-                val prefs = context.widgetDataStore.data.first()
-                val songId = prefs[WidgetPreferencesKeys.KEY_SONG_ID]
-                val title = prefs[WidgetPreferencesKeys.KEY_TRACK_TITLE]
-                if (songId != null && title != null) {
-                    val artist = prefs[WidgetPreferencesKeys.KEY_ARTIST_NAME] ?: "Unknown Artist"
-                    val album = prefs[WidgetPreferencesKeys.KEY_ALBUM_NAME] ?: "Unknown Album"
-                    val artUri = prefs[WidgetPreferencesKeys.KEY_ALBUM_ART_URI]
-                    val isPlaying = prefs[WidgetPreferencesKeys.KEY_IS_PLAYING] ?: false
-                    val position = prefs[WidgetPreferencesKeys.KEY_CURRENT_POSITION] ?: 0L
-                    val duration = prefs[WidgetPreferencesKeys.KEY_DURATION] ?: 233000L
-                    val isShuffle = prefs[WidgetPreferencesKeys.KEY_IS_SHUFFLE] ?: false
-                    val isFavorite = prefs[WidgetPreferencesKeys.KEY_IS_FAVORITE] ?: false
-                    val hasNext = prefs[WidgetPreferencesKeys.KEY_HAS_NEXT] ?: true
-                    val hasPrevious = prefs[WidgetPreferencesKeys.KEY_HAS_PREVIOUS] ?: false
-                    val revision = prefs[WidgetPreferencesKeys.KEY_REVISION] ?: System.currentTimeMillis()
-
-                    val song = Song(
-                        id = songId,
-                        title = title,
-                        artist = artist,
-                        album = album,
-                        albumId = -1L,
-                        contentUri = "",
-                        albumArtUri = if (artUri.isNullOrEmpty()) null else artUri,
-                        duration = duration,
-                        isFavorite = isFavorite
-                    )
-
-                    val restoredState = WidgetPlaybackState(
-                        currentSong = song,
-                        isPlaying = isPlaying,
-                        currentPositionMs = position,
-                        durationMs = duration,
-                        isShuffleEnabled = isShuffle,
-                        isFavorite = isFavorite,
-                        hasNext = hasNext,
-                        hasPrevious = hasPrevious,
-                        lastUpdatedTimestamp = revision
-                    )
-                    _stateFlow.value = restoredState
-                    updateBasePosition(position)
-                    observeLyricsForCurrentSong(songId)
-                    startPositionTickerIfNeeded(isPlaying)
-                    return@launch
-                }
+            val restored = persister.restoreState()
+            if (restored != null) {
+                _stateFlow.value = restored
+                updateBasePosition(restored.currentPositionMs)
+                restored.currentSong?.id?.let { observeLyricsForCurrentSong(it) }
+                startPositionTickerIfNeeded(restored.isPlaying)
+            } else {
+                val initialSongId = _stateFlow.value.currentSong?.id ?: fallbackPlaylistProvider.initialSong.id
+                updateBasePosition(0L)
+                observeLyricsForCurrentSong(initialSongId)
+                persister.persistStateToDataStore(_stateFlow.value)
+                startPositionTickerIfNeeded(_stateFlow.value.isPlaying)
             }
-            val initialSongId = _stateFlow.value.currentSong?.id ?: 101L
-            updateBasePosition(0L)
-            observeLyricsForCurrentSong(initialSongId)
-            persistStateToDataStore(_stateFlow.value)
-            startPositionTickerIfNeeded(_stateFlow.value.isPlaying)
         }
     }
 
@@ -138,11 +89,26 @@ class WidgetMusicRepositoryImpl @Inject constructor(
         return (basePositionMs + elapsed).coerceIn(0L, state.durationMs.coerceAtLeast(0L))
     }
 
-    private fun calculateLyricIndex(lyrics: Lyric?, positionMs: Long): Int {
-        val lines = lyrics?.lines ?: return -1
-        if (lines.isEmpty()) return -1
-        val index = lines.indexOfLast { it.timeMs <= positionMs }
-        return if (index >= 0) index else 0
+    private fun observeLyricsForCurrentSong(songId: Long) {
+        lyricsObserver.observeLyricsForCurrentSong(
+            songId = songId,
+            currentStateSupplier = { _stateFlow.value },
+            calculateCurrentPositionMs = { state -> calculateCurrentPositionMs(state) },
+            onStateUpdated = { updated -> _stateFlow.value = updated },
+            persistStateToDataStore = { state -> persister.persistStateToDataStore(state) }
+        )
+    }
+
+    private fun startPositionTickerIfNeeded(isPlaying: Boolean) {
+        ticker.start(
+            isPlaying = isPlaying,
+            currentStateSupplier = { _stateFlow.value },
+            calculateCurrentPositionMs = { state -> calculateCurrentPositionMs(state) },
+            updateBasePosition = { pos -> updateBasePosition(pos) },
+            onStateUpdated = { updated -> _stateFlow.value = updated },
+            persistStateToDataStore = { state -> persister.persistStateToDataStore(state) },
+            widgetStateNotifierProvider = { widgetStateNotifierProvider.get() }
+        )
     }
 
     override fun getWidgetPlaybackState(): Flow<WidgetPlaybackState> = _stateFlow.asStateFlow()
@@ -160,7 +126,7 @@ class WidgetMusicRepositoryImpl @Inject constructor(
         )
         _stateFlow.value = newState
         updateBasePosition(curPos)
-        persistStateToDataStore(newState)
+        persister.persistStateToDataStore(newState)
         startPositionTickerIfNeeded(newIsPlaying)
 
         runCatching {
@@ -168,33 +134,14 @@ class WidgetMusicRepositoryImpl @Inject constructor(
         }
     }
 
-    private val currentHasNext: Boolean
-        get() {
-            val state = _stateFlow.value
-            if (state.isShuffleEnabled && samplePlaylist.size > 1) return true
-            return currentPlaylistIndex < samplePlaylist.size - 1
-        }
-
-    private val currentHasPrevious: Boolean
-        get() {
-            val state = _stateFlow.value
-            if (state.isShuffleEnabled && samplePlaylist.size > 1) return true
-            return currentPlaylistIndex > 0
-        }
-
     override suspend fun skipToNext() {
         val currentState = _stateFlow.value
         if (!currentState.hasNext) return
 
-        if (currentPlaylistIndex < samplePlaylist.size - 1) {
-            currentPlaylistIndex++
-        } else if (currentState.isShuffleEnabled && samplePlaylist.size > 1) {
-            currentPlaylistIndex = (currentPlaylistIndex + 1) % samplePlaylist.size
-        }
-        val nextSong = samplePlaylist[currentPlaylistIndex]
+        val nextSong = fallbackPlaylistProvider.getNextSong(currentState.isShuffleEnabled)
         val currentPlaying = currentState.isPlaying
-        val nextHasNext = currentHasNext
-        val nextHasPrev = currentHasPrevious
+        val nextHasNext = fallbackPlaylistProvider.hasNext(currentState.isShuffleEnabled)
+        val nextHasPrev = fallbackPlaylistProvider.hasPrevious(currentState.isShuffleEnabled)
 
         val newState = currentState.copy(
             currentSong = nextSong,
@@ -209,7 +156,7 @@ class WidgetMusicRepositoryImpl @Inject constructor(
         _stateFlow.value = newState
         updateBasePosition(0L)
         observeLyricsForCurrentSong(nextSong.id)
-        persistStateToDataStore(_stateFlow.value)
+        persister.persistStateToDataStore(_stateFlow.value)
         startPositionTickerIfNeeded(currentPlaying)
 
         runCatching {
@@ -221,15 +168,10 @@ class WidgetMusicRepositoryImpl @Inject constructor(
         val currentState = _stateFlow.value
         if (!currentState.hasPrevious) return
 
-        if (currentPlaylistIndex > 0) {
-            currentPlaylistIndex--
-        } else if (currentState.isShuffleEnabled && samplePlaylist.size > 1) {
-            currentPlaylistIndex = if (currentPlaylistIndex - 1 < 0) samplePlaylist.size - 1 else currentPlaylistIndex - 1
-        }
-        val prevSong = samplePlaylist[currentPlaylistIndex]
+        val prevSong = fallbackPlaylistProvider.getPreviousSong(currentState.isShuffleEnabled)
         val currentPlaying = currentState.isPlaying
-        val prevHasNext = currentHasNext
-        val prevHasPrev = currentHasPrevious
+        val prevHasNext = fallbackPlaylistProvider.hasNext(currentState.isShuffleEnabled)
+        val prevHasPrev = fallbackPlaylistProvider.hasPrevious(currentState.isShuffleEnabled)
 
         val newState = currentState.copy(
             currentSong = prevSong,
@@ -244,7 +186,7 @@ class WidgetMusicRepositoryImpl @Inject constructor(
         _stateFlow.value = newState
         updateBasePosition(0L)
         observeLyricsForCurrentSong(prevSong.id)
-        persistStateToDataStore(_stateFlow.value)
+        persister.persistStateToDataStore(_stateFlow.value)
         startPositionTickerIfNeeded(currentPlaying)
 
         runCatching {
@@ -256,8 +198,8 @@ class WidgetMusicRepositoryImpl @Inject constructor(
         val currentState = _stateFlow.value
         val curPos = calculateCurrentPositionMs(currentState)
         val newShuffle = !currentState.isShuffleEnabled
-        val newHasNext = if (newShuffle && samplePlaylist.size > 1) true else currentPlaylistIndex < samplePlaylist.size - 1
-        val newHasPrevious = if (newShuffle && samplePlaylist.size > 1) true else currentPlaylistIndex > 0
+        val newHasNext = fallbackPlaylistProvider.hasNext(newShuffle)
+        val newHasPrevious = fallbackPlaylistProvider.hasPrevious(newShuffle)
         val newState = currentState.copy(
             currentPositionMs = curPos,
             isShuffleEnabled = newShuffle,
@@ -267,7 +209,7 @@ class WidgetMusicRepositoryImpl @Inject constructor(
         )
         _stateFlow.value = newState
         updateBasePosition(curPos)
-        persistStateToDataStore(newState)
+        persister.persistStateToDataStore(newState)
 
         runCatching {
             playerControlBridgeProvider.get()?.toggleShuffle()
@@ -286,7 +228,7 @@ class WidgetMusicRepositoryImpl @Inject constructor(
         )
         _stateFlow.value = newState
         updateBasePosition(curPos)
-        persistStateToDataStore(newState)
+        persister.persistStateToDataStore(newState)
 
         runCatching {
             currentState.currentSong?.id?.let { songId ->
@@ -304,7 +246,7 @@ class WidgetMusicRepositoryImpl @Inject constructor(
         )
         _stateFlow.value = newState
         updateBasePosition(newPos)
-        persistStateToDataStore(newState)
+        persister.persistStateToDataStore(newState)
         startPositionTickerIfNeeded(currentState.isPlaying)
 
         runCatching {
@@ -320,7 +262,7 @@ class WidgetMusicRepositoryImpl @Inject constructor(
         _stateFlow.value = state
         updateBasePosition(state.currentPositionMs)
         state.currentSong?.id?.let { observeLyricsForCurrentSong(it) }
-        persistStateToDataStore(state)
+        persister.persistStateToDataStore(state)
         startPositionTickerIfNeeded(state.isPlaying)
     }
 
@@ -390,156 +332,16 @@ class WidgetMusicRepositoryImpl @Inject constructor(
         }
 
         if (isSignificantStateChange) {
-            persistStateToDataStore(_stateFlow.value)
+            persister.persistStateToDataStore(_stateFlow.value)
         }
         startPositionTickerIfNeeded(isPlaying)
     }
 
     override suspend fun refreshLyricsForSong(songId: Long) {
-        lyricsCache.remove(songId)
+        lyricsObserver.refreshLyricsForSong(songId) { _stateFlow.value.currentSong?.id }
         val currentSongId = _stateFlow.value.currentSong?.id
         if (currentSongId == songId) {
-            currentObservedSongId = null
             observeLyricsForCurrentSong(songId)
-        }
-    }
-
-    private fun observeLyricsForCurrentSong(songId: Long) {
-        if (currentObservedSongId == songId && lyricsObserverJob?.isActive == true) {
-            return
-        }
-        currentObservedSongId = songId
-        lyricsObserverJob?.cancel()
-        lyricsObserverJob = scope.launch(Dispatchers.IO) {
-            lyricRepository.getLyricForSong(songId).collect { fetchedLyric ->
-                val mappedLyric = if (fetchedLyric != null && fetchedLyric.content.isNotBlank()) {
-                    val linesToUse = if (fetchedLyric.lines.isNotEmpty()) {
-                        fetchedLyric.lines
-                    } else {
-                        val parsed = LrcParser.parse(fetchedLyric.content)
-                        if (parsed.lines.isNotEmpty()) {
-                            parsed.lines
-                        } else {
-                            fetchedLyric.content
-                                .lines()
-                                .map { it.trim() }
-                                .filter { it.isNotEmpty() }
-                                .mapIndexed { index, lineText ->
-                                    LyricLine(timeMs = index * 4000L, text = lineText)
-                                }
-                        }
-                    }
-                    val sortedLines = linesToUse.sortedBy { it.timeMs }
-                    fetchedLyric.copy(lines = sortedLines, isSynced = sortedLines.any { it.timeMs > 0L })
-                } else null
-
-                if (mappedLyric != null) {
-                    lyricsCache[songId] = mappedLyric
-                } else {
-                    lyricsCache.remove(songId)
-                }
-
-                val timestamp = System.currentTimeMillis()
-                val curPos = calculateCurrentPositionMs(_stateFlow.value)
-                val updatedState = _stateFlow.value.copy(
-                    currentPositionMs = curPos,
-                    lyrics = mappedLyric,
-                    lastUpdatedTimestamp = timestamp
-                )
-                _stateFlow.value = updatedState
-                persistStateToDataStore(updatedState)
-            }
-        }
-    }
-
-    private fun startPositionTickerIfNeeded(isPlaying: Boolean) {
-        tickerJob?.cancel()
-        if (!isPlaying) return
-
-        tickerJob = scope.launch(Dispatchers.Default) {
-            var lastPublishedLyricIndex: Int? = null
-            var lastPublishedBucket: Long? = null
-            var lastPersistedSecond: Long? = null
-
-            while (isActive) {
-                val current = _stateFlow.value
-                if (!current.isPlaying) break
-
-                val currentPos = calculateCurrentPositionMs(current)
-                val newLyricIndex = calculateLyricIndex(current.lyrics, currentPos)
-                val currentFiveSecondBucket = currentPos / 5000L
-                val currentSecond = currentPos / 1000L
-
-                val hasValidDuration = current.durationMs > 1L
-                val hasEnded = hasValidDuration && currentPos >= current.durationMs
-                val lineChanged = lastPublishedLyricIndex == null || lastPublishedLyricIndex != newLyricIndex
-                val progressBucketChanged = lastPublishedBucket == null || lastPublishedBucket != currentFiveSecondBucket
-
-                if (hasEnded) {
-                    val endedState = current.copy(
-                        currentPositionMs = current.durationMs,
-                        isPlaying = false,
-                        lastUpdatedTimestamp = System.currentTimeMillis()
-                    )
-                    updateBasePosition(current.durationMs)
-                    _stateFlow.value = endedState
-                    persistStateToDataStore(endedState)
-                    break
-                } else if (lineChanged) {
-                    lastPublishedLyricIndex = newLyricIndex
-                    lastPublishedBucket = currentFiveSecondBucket
-
-                    val updatedState = current.copy(
-                        currentPositionMs = currentPos,
-                        lastUpdatedTimestamp = System.currentTimeMillis()
-                    )
-                    _stateFlow.value = updatedState
-                    widgetStateNotifierProvider.get()?.updateAllWidgets(updatedState)
-
-                    if (lastPersistedSecond == null || (currentSecond - lastPersistedSecond) >= 10) {
-                        lastPersistedSecond = currentSecond
-                        persistStateToDataStore(updatedState)
-                    }
-                } else if (progressBucketChanged) {
-                    lastPublishedBucket = currentFiveSecondBucket
-
-                    val updatedState = current.copy(
-                        currentPositionMs = currentPos,
-                        lastUpdatedTimestamp = System.currentTimeMillis()
-                    )
-                    _stateFlow.value = updatedState
-                    widgetStateNotifierProvider.get()?.updateAllWidgets(updatedState)
-                } else {
-                    _stateFlow.value = current.copy(currentPositionMs = currentPos)
-                }
-
-                delay(300L)
-            }
-        }
-    }
-
-    private suspend fun persistStateToDataStore(state: WidgetPlaybackState) {
-        runCatching {
-            context.widgetDataStore.edit { prefs ->
-                state.currentSong?.let { song ->
-                    prefs[WidgetPreferencesKeys.KEY_SONG_ID] = song.id
-                    prefs[WidgetPreferencesKeys.KEY_TRACK_TITLE] = song.title
-                    prefs[WidgetPreferencesKeys.KEY_ARTIST_NAME] = song.artist
-                    prefs[WidgetPreferencesKeys.KEY_ALBUM_NAME] = song.album
-                    prefs[WidgetPreferencesKeys.KEY_ALBUM_ART_URI] = song.albumArtUri ?: ""
-                }
-                prefs[WidgetPreferencesKeys.KEY_IS_PLAYING] = state.isPlaying
-                prefs[WidgetPreferencesKeys.KEY_CURRENT_POSITION] = state.currentPositionMs
-                prefs[WidgetPreferencesKeys.KEY_DURATION] = state.durationMs
-                prefs[WidgetPreferencesKeys.KEY_IS_SHUFFLE] = state.isShuffleEnabled
-                prefs[WidgetPreferencesKeys.KEY_IS_FAVORITE] = state.isFavorite
-                prefs[WidgetPreferencesKeys.KEY_HAS_NEXT] = state.hasNext
-                prefs[WidgetPreferencesKeys.KEY_HAS_PREVIOUS] = state.hasPrevious
-                prefs[WidgetPreferencesKeys.KEY_REVISION] = state.lastUpdatedTimestamp
-                prefs[WidgetPreferencesKeys.KEY_ACTIVE_LYRIC_INDEX] = state.currentLyricIndex
-            }
-
-            widgetStateNotifierProvider.get()?.updateAllWidgets(state)
         }
     }
 }
