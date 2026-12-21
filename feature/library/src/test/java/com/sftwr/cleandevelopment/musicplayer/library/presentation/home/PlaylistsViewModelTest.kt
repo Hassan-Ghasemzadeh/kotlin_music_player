@@ -68,8 +68,8 @@ class PlaylistsViewModelTest {
         override suspend fun toggleGenreFavorite(genreName: String, isFavorite: Boolean) {}
         override suspend fun recordSongPlayed(songId: Long) {}
         override fun getCustomPlaylistsForBackup(): Flow<List<CustomPlaylistBackupInfo>> = emptyFlow()
-        override suspend fun exportCustomPlaylists(playlistIds: List<Long>, uriString: String) {}
-        override suspend fun importCustomPlaylists(uriString: String) {}
+        override suspend fun exportCustomPlaylists(playlistIds: List<Long>, uri: Any) {}
+        override suspend fun importCustomPlaylists(uri: Any) {}
     }
 
     private val fakeMusicRepository = object : MusicRepository {
