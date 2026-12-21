@@ -1,85 +1,72 @@
 package com.sftwr.cleandevelopment.musicplayer.domain.ad
 
+import android.content.Context
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Interface contract for Tapsell Mediation Ad operations.
- * Enforces premium (ad-free) checks before loading any ads.
+ * Focused interface contract for checking user ad status (free vs premium).
  */
-interface AdManager {
-    /**
-     * Observable state flow indicating whether ads are bypassed for premium users.
-     */
+interface AdStatusProvider {
     val isAdFree: StateFlow<Boolean>
-
-    /**
-     * Observable state flow indicating whether Tapsell SDK initialization is complete.
-     */
     val isInitialized: StateFlow<Boolean>
-
-    /**
-     * Initializes Tapsell Mediation SDK safely.
-     */
-    fun initialize()
-
-    /**
-     * Transmits GDPR user consent status to Tapsell SDK.
-     */
-    fun setUserConsent(activityContext: Any, userConsent: Boolean = true)
-
-    /**
-     * Sets or toggles user premium status.
-     */
     fun setAdFree(isAdFree: Boolean)
+}
 
-    /**
-     * Requests a Tapsell Banner Ad for the specified zone ID.
-     */
+/**
+ * Focused interface contract for SDK initialization and GDPR consent transmission.
+ */
+interface AdConsentManager {
+    fun initialize()
+    fun setUserConsent(activityContext: Context?, userConsent: Boolean = true)
+}
+
+/**
+ * Focused interface contract for requesting and destroying banner ads.
+ */
+interface BannerAdProvider {
     fun requestBannerAd(
         zoneId: String,
-        activityContext: Any?,
+        activityContext: Context?,
         onSuccess: (adId: String) -> Unit,
         onFailure: (error: String) -> Unit
     )
+    fun destroyBannerAd(zoneId: String)
+}
 
-    /**
-     * Requests a Tapsell Native Ad for the specified zone ID.
-     */
+/**
+ * Focused interface contract for requesting and destroying native ad cards.
+ */
+interface NativeAdProvider {
     fun requestNativeAd(
         zoneId: String,
-        activityContext: Any?,
+        activityContext: Context?,
         onSuccess: (adId: String) -> Unit,
         onFailure: (error: String) -> Unit
     )
+    fun destroyNativeAd(zoneId: String)
+}
 
-    /**
-     * Requests a Tapsell Rewarded Ad for the specified zone ID.
-     */
+/**
+ * Focused interface contract for requesting and displaying rewarded video ads.
+ */
+interface RewardedAdProvider {
     fun requestRewardedAd(
         zoneId: String,
-        activityContext: Any?,
+        activityContext: Context?,
         onSuccess: (adId: String) -> Unit,
         onFailure: (error: String) -> Unit
     )
-
-    /**
-     * Shows a previously loaded Tapsell Rewarded Ad using its loaded [adId].
-     */
     fun showRewardedAd(
         adId: String,
-        activityContext: Any,
+        activityContext: Context?,
         onRewarded: () -> Unit,
         onError: (error: String) -> Unit,
         onClosed: () -> Unit = {}
     )
-
-    /**
-     * Destroys an active Tapsell Banner Ad instance.
-     */
-    fun destroyBannerAd(zoneId: String)
-
-    /**
-     * Destroys an active Tapsell Native Ad instance.
-     */
-    fun destroyNativeAd(zoneId: String)
 }
+
+/**
+ * Combined interface contract for Tapsell Mediation Ad operations.
+ * Enforces premium (ad-free) checks before loading any ads.
+ */
+interface AdManager : AdStatusProvider, AdConsentManager, BannerAdProvider, NativeAdProvider, RewardedAdProvider
