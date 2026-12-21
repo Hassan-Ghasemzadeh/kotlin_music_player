@@ -73,7 +73,7 @@ fun AppRootContent(
     navController: NavHostController,
     mainViewModel: MainViewModel = hiltViewModel(),
 ) {
-    val playerManager = mainViewModel.playerManager
+    val playerController = mainViewModel.playerController
     val settings by mainViewModel.settingsState.collectAsStateWithLifecycle()
 
     val currentLanguage = settings.language
@@ -130,8 +130,8 @@ fun AppRootContent(
         LocalAlbumArtworkEnabled provides settings.isAlbumArtworkEnabled,
         LocalColorPalette provides settings.colorPalette
     ) {
-        val currentSong by playerManager.currentSong.collectAsStateWithLifecycle()
-        val isPlaying by playerManager.isPlaying.collectAsStateWithLifecycle()
+        val currentSong by playerController.currentSong.collectAsStateWithLifecycle()
+        val isPlaying by playerController.isPlaying.collectAsStateWithLifecycle()
 
         val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = navBackStackEntry?.destination?.route
@@ -158,7 +158,7 @@ fun AppRootContent(
 
         val currentPosition by produceState(initialValue = 0L, isPlaying, currentSong?.id) {
             while (isPlaying) {
-                value = runCatching { playerManager.getCurrentPosition() }.getOrDefault(0L)
+                value = runCatching { playerController.getCurrentPosition() }.getOrDefault(0L)
                 kotlinx.coroutines.delay(250L)
             }
         }
@@ -251,7 +251,7 @@ fun AppRootContent(
                     AppNavGraph(
                         modifier = Modifier.fillMaxSize(),
                         navController = navController,
-                        playerManager = playerManager,
+                        playerManager = mainViewModel.playerManager,
                         onOpenDrawer = {
                             isDrawerOpen = !isDrawerOpen
                         }
@@ -267,8 +267,8 @@ fun AppRootContent(
                                 .padding(horizontal = 8.dp)
                         ) {
                             BottomPlayerBar(
-                                hasNext = playerManager.hasNext,
-                                hasPrevious = playerManager.hasPrevious,
+                                hasNext = playerController.hasNext,
+                                hasPrevious = playerController.hasPrevious,
                                 artUri = artUri,
                                 songTitle = currentSong?.title.orEmpty(),
                                 artistName = currentSong?.artist.orEmpty(),
@@ -277,14 +277,14 @@ fun AppRootContent(
                                 currentPositionMs = currentPosition,
                                 durationMs = duration,
                                 accentColor = settings.colorPalette.accent,
-                                onPlayPauseClick = { playerManager.togglePlayPause() },
-                                onNextClick = { playerManager.playNext() },
-                                onPreviousClick = { playerManager.playPrevious() },
+                                onPlayPauseClick = { playerController.togglePlayPause() },
+                                onNextClick = { playerController.playNext() },
+                                onPreviousClick = { playerController.playPrevious() },
                                 onPlayerClick = {
                                     navController.navigate(Screen.Player)
                                 },
                                 onSeekTo = { targetMs ->
-                                    playerManager.seekTo(targetMs)
+                                    playerController.seekTo(targetMs)
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()

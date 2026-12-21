@@ -1,18 +1,17 @@
 package com.sftwr.cleandevelopment.musicplayer.music_player.navigation
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.sftwr.cleandevelopment.musicplayer.data.util.LocaleHelper
+import com.sftwr.cleandevelopment.musicplayer.domain.di.IoDispatcher
 import com.sftwr.cleandevelopment.musicplayer.domain.model.AppSettings
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.MusicRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetSettingsUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.util.LocaleApplier
+import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerController
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
 import com.sftwr.cleandevelopment.musicplayer.music_player.shortcut.ShortcutController
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -40,8 +39,11 @@ class MainViewModel @Inject constructor(
     private val getSettingsUseCase: GetSettingsUseCase,
     private val musicRepository: MusicRepository,
     private val shortcutController: ShortcutController,
-    @param:ApplicationContext private val context: Context,
+    private val localeApplier: LocaleApplier,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
+
+    val playerController: PlayerController get() = playerManager
 
     val settingsState: StateFlow<AppSettings> = getSettingsUseCase()
         .stateIn(
@@ -59,21 +61,21 @@ class MainViewModel @Inject constructor(
                 .map { it.language }
                 .distinctUntilChanged()
                 .collect { language ->
-                    LocaleHelper.applyLanguage(context, language)
+                    localeApplier.applyLanguage(language)
                 }
         }
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             settingsState
                 .map { it.colorPalette }
                 .distinctUntilChanged()
                 .collect { palette ->
-                    shortcutController.updateAppShortcuts(context, palette)
+                    shortcutController.updateAppShortcuts(palette)
                 }
         }
     }
 
     fun syncDeviceSongs() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             try {
                 musicRepository.syncWithDevice()
             } catch (e: Exception) {
