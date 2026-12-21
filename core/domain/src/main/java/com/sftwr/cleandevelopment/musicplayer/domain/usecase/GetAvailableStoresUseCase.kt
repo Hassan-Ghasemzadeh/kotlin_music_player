@@ -1,5 +1,6 @@
 package com.sftwr.cleandevelopment.musicplayer.domain.usecase
 
+import android.content.Context
 import com.sftwr.cleandevelopment.musicplayer.domain.launcher.AppStoreLauncher
 import com.sftwr.cleandevelopment.musicplayer.domain.model.StoreConfig
 import com.sftwr.cleandevelopment.musicplayer.domain.model.StoreOption
@@ -16,7 +17,7 @@ class GetAvailableStoresUseCase @Inject constructor(
     private val storeConfig: StoreConfig,
     private val storePolicyStrategy: StorePolicyStrategy = DefaultStorePolicyStrategy()
 ) {
-    operator fun invoke(context: Any, appPackageName: String): List<StoreOption> {
+    operator fun invoke(context: Context, appPackageName: String): List<StoreOption> {
         val targetLaunchers = storePolicyStrategy.filterLaunchers(launchers, storeConfig, context)
         return targetLaunchers.map { it.toStoreOption(appPackageName) }
     }
