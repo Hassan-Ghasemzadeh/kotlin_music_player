@@ -3,31 +3,27 @@ package com.sftwr.cleandevelopment.musicplayer.domain.repository
 import com.sftwr.cleandevelopment.musicplayer.domain.model.AppLanguage
 import com.sftwr.cleandevelopment.musicplayer.domain.model.AppSettings
 import com.sftwr.cleandevelopment.musicplayer.domain.model.ColorPalette
+import com.sftwr.cleandevelopment.musicplayer.domain.model.EqualizerPreset
 import com.sftwr.cleandevelopment.musicplayer.domain.model.ReplayGainMode
 import kotlinx.coroutines.flow.Flow
 
-import com.sftwr.cleandevelopment.musicplayer.domain.model.EqualizerPreset
-
 /**
- * Repository interface for persisting and observing app settings and preferences.
+ * Interface contract for retrieving and updating appearance-related settings.
  */
-interface SettingsRepository {
-    /**
-     * Retrieves reactive stream of [AppSettings].
-     */
+interface AppearanceSettingsRepository {
     fun getSettings(): Flow<AppSettings>
-
-    /**
-     * Retrieves initial cached [AppSettings] synchronously to eliminate cold start flash.
-     */
     fun getInitialSettings(): AppSettings
-
     suspend fun updateLanguage(language: AppLanguage)
     suspend fun updateColorPalette(palette: ColorPalette)
     suspend fun updateGlassmorphicStyle(enabled: Boolean)
     suspend fun updateAlbumArtworkEnabled(enabled: Boolean)
     suspend fun updateShowAlbumArt(enabled: Boolean)
+}
 
+/**
+ * Interface contract for retrieving and updating audio and playback DSP settings.
+ */
+interface AudioSettingsRepository {
     suspend fun updatePlaybackSpeed(speed: Float)
     suspend fun updatePlaybackPitch(pitch: Float)
     suspend fun updateCrossfadeDuration(seconds: Int)
@@ -37,7 +33,12 @@ interface SettingsRepository {
     suspend fun updateEqualizerBandCount(bandCount: Int)
     suspend fun updateCircularVisualizerType(typeKey: String)
     suspend fun updateReplayGainMode(mode: ReplayGainMode)
+}
 
+/**
+ * Interface contract for managing media library scanning and exclusion folder preferences.
+ */
+interface LibrarySettingsRepository {
     suspend fun addExcludedFolder(path: String)
     suspend fun removeExcludedFolder(path: String)
     suspend fun updateMinTrackDuration(seconds: Int)
@@ -47,7 +48,12 @@ interface SettingsRepository {
     suspend fun updateScanMinSizeKb(kb: Int) {}
     suspend fun updateScanExcludeRingtones(exclude: Boolean) {}
     suspend fun updateScanTargetFolderPath(path: String?) {}
+}
 
+/**
+ * Interface contract for managing playback gesture, lockscreen, and external control settings.
+ */
+interface ControlsSettingsRepository {
     suspend fun updateLockscreenControls(enabled: Boolean)
     suspend fun updateLockScreenPlayerEnabled(enabled: Boolean) {}
     suspend fun updateLockScreenTurnScreenOn(enabled: Boolean) {}
@@ -58,3 +64,8 @@ interface SettingsRepository {
     suspend fun updateShakeToSkip(enabled: Boolean)
     suspend fun updateSwipeArtworkToSkip(enabled: Boolean)
 }
+
+/**
+ * Combined repository interface for persisting and observing app settings and preferences.
+ */
+interface SettingsRepository : AppearanceSettingsRepository, AudioSettingsRepository, LibrarySettingsRepository, ControlsSettingsRepository
