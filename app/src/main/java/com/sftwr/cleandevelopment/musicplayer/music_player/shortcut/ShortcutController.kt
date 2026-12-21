@@ -8,4 +8,5 @@ import com.sftwr.cleandevelopment.musicplayer.domain.model.ColorPalette
  */
 interface ShortcutController {
     fun updateAppShortcuts(context: Context, palette: ColorPalette)
+    fun updateAppShortcuts(palette: ColorPalette)
 }

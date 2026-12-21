@@ -18,7 +18,7 @@ class AppShortcutController @Inject constructor(
         AppShortcutManager.updateAppShortcuts(context, palette)
     }
 
-    fun updateAppShortcuts(palette: ColorPalette) {
+    override fun updateAppShortcuts(palette: ColorPalette) {
         AppShortcutManager.updateAppShortcuts(context, palette)
     }
 }
