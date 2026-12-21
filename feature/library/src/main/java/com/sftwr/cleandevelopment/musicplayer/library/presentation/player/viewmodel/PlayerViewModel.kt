@@ -5,44 +5,42 @@ import androidx.annotation.OptIn
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.Player
-import androidx.media3.common.PlaybackParameters
-import com.sftwr.cleandevelopment.musicplayer.domain.usecase.UpdateAudioSettingsUseCase
-import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SaveVisualizerConfigUseCase
-import androidx.media3.common.util.UnstableApi
+import com.sftwr.cleandevelopment.musicplayer.domain.di.IoDispatcher
+import com.sftwr.cleandevelopment.musicplayer.domain.di.MainDispatcher
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Song
-import com.sftwr.cleandevelopment.musicplayer.domain.repository.PlaylistRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.AddSongToPlaylistUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetDeviceSongsUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetLyricForSongUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetPlaylistsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetSettingsUseCase
-import com.sftwr.cleandevelopment.musicplayer.model.VisualizerStyle
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SaveVisualizerConfigUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.UpdateAudioSettingsUseCase
+import com.sftwr.cleandevelopment.musicplayer.library.core.manager.MediaControllerManager
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
+import com.sftwr.cleandevelopment.musicplayer.library.core.sensor.ShakeDetectorFactory
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.ShareUtils
+import com.sftwr.cleandevelopment.musicplayer.library.core.util.StringResourceProvider
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.model.Lyric
+import com.sftwr.cleandevelopment.musicplayer.model.VisualizerStyle
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import com.sftwr.cleandevelopment.musicplayer.library.core.sensor.ShakeDetector
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
-
-import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetLyricForSongUseCase
-import com.sftwr.cleandevelopment.musicplayer.model.Lyric
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
-
-import com.sftwr.cleandevelopment.musicplayer.library.core.manager.MediaControllerManager
 
 /**
  * PlayerViewModel manages the audio playback states, transport controls (play, pause, skip, seek),
@@ -59,11 +57,14 @@ class PlayerViewModel @Inject constructor(
     private val updateAudioSettingsUseCase: UpdateAudioSettingsUseCase,
     private val saveVisualizerConfigUseCase: SaveVisualizerConfigUseCase,
     private val getLyricForSongUseCase: GetLyricForSongUseCase,
-    @param:ApplicationContext private val context: Context
+    shakeDetectorFactory: ShakeDetectorFactory,
+    private val stringResourceProvider: StringResourceProvider,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    @MainDispatcher private val mainDispatcher: CoroutineDispatcher
 ) : ViewModel() {
 
-    // Expose underlying ExoPlayer instance for audio session management
-    val exoPlayer = playerManager.exoPlayer
+    // Internal ExoPlayer reference for audio session management and position tracking
+    private val exoPlayer = playerManager.exoPlayer
 
     val queue: StateFlow<List<SongUiModel>> = playerManager.queue
 
@@ -113,8 +114,6 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-
-
     fun playQueueItem(index: Int) {
         val controller = mediaControllerManager.mediaController
         if (controller != null && index in 0 until controller.mediaItemCount) {
@@ -144,7 +143,7 @@ class PlayerViewModel @Inject constructor(
             initialValue = false
         )
 
-    private val shakeDetector = ShakeDetector(context) {
+    private val shakeDetector = shakeDetectorFactory.create {
         if (shakeToSkip.value && isPlaying.value) {
             skipNext()
         }
@@ -241,7 +240,7 @@ class PlayerViewModel @Inject constructor(
         viewModelScope.launch {
             currentSong.collect { song ->
                 if (song != null) {
-                    _currentPosition.value = runCatching { exoPlayer.currentPosition }.getOrDefault(0L).coerceAtLeast(0L)
+                    _currentPosition.value = runCatching { playerManager.getCurrentPosition() }.getOrDefault(0L).coerceAtLeast(0L)
                 } else {
                     _currentPosition.value = 0L
                 }
@@ -257,11 +256,11 @@ class PlayerViewModel @Inject constructor(
             isPlaying.collect { playing ->
                 if (playing) {
                     while (isPlaying.value) {
-                        _currentPosition.value = runCatching { exoPlayer.currentPosition }.getOrDefault(0L).coerceAtLeast(0L)
+                        _currentPosition.value = runCatching { playerManager.getCurrentPosition() }.getOrDefault(0L).coerceAtLeast(0L)
                         delay(200L.milliseconds)
                     }
                 } else {
-                    _currentPosition.value = runCatching { exoPlayer.currentPosition }.getOrDefault(0L).coerceAtLeast(0L)
+                    _currentPosition.value = runCatching { playerManager.getCurrentPosition() }.getOrDefault(0L).coerceAtLeast(0L)
                 }
             }
         }
@@ -284,7 +283,11 @@ class PlayerViewModel @Inject constructor(
                 val newFavoriteState = !song.isFavorite
                 playerManager.toggleFavorite(songId, newFavoriteState)
                 viewModelScope.launch {
-                    val msg = if (newFavoriteState) context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_added_to_favorites) else context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_removed_from_favorites)
+                    val msg = if (newFavoriteState) {
+                        stringResourceProvider.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_added_to_favorites)
+                    } else {
+                        stringResourceProvider.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_removed_from_favorites)
+                    }
                     _toastChannel.send(msg)
                 }
             }
