@@ -8,11 +8,16 @@ enum class PlayerCommand {
 }
 
 /**
- * Utility responsible for multilingual keyword matching, normalization,
- * and command parsing for Drive Mode voice recognition with cross-language fallback.
+ * Strategy interface for registry holding multilingual voice command keyword mappings.
  */
-object CommandMatcher {
+interface LanguageKeywordRegistry {
+    fun getPlayKeywords(language: AppLanguage): List<String>
+    fun getPauseKeywords(language: AppLanguage): List<String>
+    fun getNextKeywords(language: AppLanguage): List<String>
+    fun getPreviousKeywords(language: AppLanguage): List<String>
+}
 
+class DefaultLanguageKeywordRegistry : LanguageKeywordRegistry {
     private val playKeywords = mapOf(
         AppLanguage.ENGLISH to listOf("play", "start", "resume"),
         AppLanguage.PERSIAN to listOf("پخش", "شروع", "ادامه", "برو", "اجرا"),
@@ -41,6 +46,20 @@ object CommandMatcher {
         AppLanguage.TURKISH to listOf("önceki", "geri")
     )
 
+    override fun getPlayKeywords(language: AppLanguage): List<String> = playKeywords[language] ?: emptyList()
+    override fun getPauseKeywords(language: AppLanguage): List<String> = pauseKeywords[language] ?: emptyList()
+    override fun getNextKeywords(language: AppLanguage): List<String> = nextKeywords[language] ?: emptyList()
+    override fun getPreviousKeywords(language: AppLanguage): List<String> = previousKeywords[language] ?: emptyList()
+}
+
+/**
+ * Utility responsible for multilingual keyword matching, normalization,
+ * and command parsing for Drive Mode voice recognition with cross-language fallback.
+ */
+object CommandMatcher {
+
+    private val registry: LanguageKeywordRegistry = DefaultLanguageKeywordRegistry()
+
     fun match(rawText: String, language: AppLanguage): PlayerCommand {
         val normalized = rawText.lowercase(Locale.ROOT)
             .replace(Regex("[^\\p{L}\\p{N}\\s]"), "") // Remove punctuation/diacritics
@@ -61,10 +80,10 @@ object CommandMatcher {
     }
 
     private fun matchInternal(normalized: String, language: AppLanguage): PlayerCommand {
-        val pKeywords = playKeywords[language] ?: emptyList()
-        val paKeywords = pauseKeywords[language] ?: emptyList()
-        val nKeywords = nextKeywords[language] ?: emptyList()
-        val prevKeywords = previousKeywords[language] ?: emptyList()
+        val pKeywords = registry.getPlayKeywords(language)
+        val paKeywords = registry.getPauseKeywords(language)
+        val nKeywords = registry.getNextKeywords(language)
+        val prevKeywords = registry.getPreviousKeywords(language)
 
         return when {
             pKeywords.any { normalized.contains(it) } -> PlayerCommand.PLAY
