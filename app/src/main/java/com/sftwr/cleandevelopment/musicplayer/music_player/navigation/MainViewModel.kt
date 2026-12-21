@@ -84,6 +84,13 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    fun syncAppShortcuts() {
+        viewModelScope.launch(ioDispatcher) {
+            val currentPalette = settingsState.value.colorPalette
+            shortcutController.updateAppShortcuts(currentPalette)
+        }
+    }
+
     fun handleShortcutAction(action: String?) {
         if (action.isNullOrBlank()) return
         viewModelScope.launch {
