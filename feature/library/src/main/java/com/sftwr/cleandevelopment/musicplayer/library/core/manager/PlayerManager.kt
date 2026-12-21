@@ -1,22 +1,20 @@
 package com.sftwr.cleandevelopment.musicplayer.library.core.manager
 
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import androidx.annotation.OptIn
-import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
-import com.sftwr.cleandevelopment.musicplayer.data.worker.SleepTimerWorker
+import com.sftwr.cleandevelopment.musicplayer.domain.di.DefaultDispatcher
+import com.sftwr.cleandevelopment.musicplayer.domain.di.IoDispatcher
+import com.sftwr.cleandevelopment.musicplayer.domain.di.MainDispatcher
 import com.sftwr.cleandevelopment.musicplayer.domain.player.PlayerControlBridge
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.DeleteResult
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.MusicRepository
@@ -31,8 +29,8 @@ import com.sftwr.cleandevelopment.musicplayer.library.core.soundeffect.SoundEffe
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import com.sftwr.cleandevelopment.musicplayer.library.service.MusicPlaybackService
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,7 +48,7 @@ import javax.inject.Singleton
 class PlayerManager @Inject constructor(
     @param:Named("playerA") private val playerA: ExoPlayer,
     @param:Named("playerB") private val playerB: ExoPlayer,
-    private val deleteSongUseCase: DeleteSongUseCase,
+    deleteSongUseCase: DeleteSongUseCase,
     private val getDeviceSongsUseCase: GetDeviceSongsUseCase,
     songPreferencesRepository: SongPreferencesRepository,
     private val playlistRepository: PlaylistRepository,
@@ -60,6 +58,9 @@ class PlayerManager @Inject constructor(
     private val getSettingsUseCase: GetSettingsUseCase,
     widgetMusicRepository: WidgetMusicRepository,
     @param:ApplicationContext private val context: Context,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    @MainDispatcher private val mainDispatcher: CoroutineDispatcher,
+    @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) : PlayerController, PlayerControlBridge {
 
     companion object {
@@ -67,16 +68,25 @@ class PlayerManager @Inject constructor(
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val artworkScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-    private val playerScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
+    private val artworkScope = CoroutineScope(ioDispatcher + SupervisorJob())
+    private val playerScope = CoroutineScope(mainDispatcher + SupervisorJob())
 
     private val audioFxController = AudioFxController(equalizerAudioFxManager, soundEffectAudioFxManager)
-    private val stateSyncManager = PlaybackStatePersister(songPreferencesRepository, widgetMusicRepository, playerScope)
-    private val artworkCacheManager = ArtworkCacheManager(context, artworkScope)
+    private val stateSyncManager = PlaybackStatePersister(songPreferencesRepository, widgetMusicRepository, playerScope, ioDispatcher)
+    private val artworkCacheManager = ArtworkCacheManager(context, artworkScope, mainDispatcher)
     private val crossfadeCoordinator = PlayerCrossfadeCoordinator(playerA, playerB, playerScope) { action -> runOnMainThread(action) }
     private val audioFocusManager = PlayerAudioFocusManager(context, playerScope, mainHandler) { action -> runOnMainThread(action) }
     private val playbackServiceLauncher = PlaybackServiceLauncher(context)
     private val queueCoordinator = PlaybackQueueCoordinator()
+    private val trackDeleter = PlayerTrackDeleter(deleteSongUseCase, artworkCacheManager, queueCoordinator.editedSongsCache)
+    private val sleepTimerManager = PlayerSleepTimerManager(context) {
+        runOnMainThread {
+            if (exoPlayer.isPlaying) {
+                crossfadeCoordinator.currentPlayer.pause()
+                if (crossfadeCoordinator.isCrossfading) crossfadeCoordinator.nextPlayer.pause()
+            }
+        }
+    }
 
     private var isAlbumArtworkEnabled = true
     private var isRestoredOnStartup = false
@@ -139,7 +149,7 @@ class PlayerManager @Inject constructor(
         }
     }
 
-    val hasNext: Boolean
+    override val hasNext: Boolean
         get() = queueCoordinator.hasNextTrack(
             activeQueue = activeQueue,
             allSongs = _allSongs.value,
@@ -150,7 +160,7 @@ class PlayerManager @Inject constructor(
             isMainThread = Looper.myLooper() == Looper.getMainLooper()
         )
 
-    val hasPrevious: Boolean
+    override val hasPrevious: Boolean
         get() = queueCoordinator.hasPreviousTrack(
             activeQueue = activeQueue,
             allSongs = _allSongs.value,
@@ -221,7 +231,7 @@ class PlayerManager @Inject constructor(
             onPauseRequested = { pause() }
         )
 
-        CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+        CoroutineScope(ioDispatcher + SupervisorJob()).launch {
             getSettingsUseCase().collect { settings ->
                 val prev = isAlbumArtworkEnabled
                 isAlbumArtworkEnabled = settings.isAlbumArtworkEnabled
@@ -246,7 +256,7 @@ class PlayerManager @Inject constructor(
             }
         }
 
-        playerScope.launch(Dispatchers.IO) {
+        playerScope.launch(ioDispatcher) {
             runCatching {
                 musicRepository.syncWithDevice()
             }
@@ -269,7 +279,7 @@ class PlayerManager @Inject constructor(
                     isFavorite = false,
                     durationInMs = savedState.durationInMs
                 )
-                withContext(Dispatchers.Main.immediate) {
+                withContext(mainDispatcher) {
                     if (_currentSong.value == null) {
                         _currentSong.value = restoredSong
                         restoredPositionMs = savedState.positionMs
@@ -345,25 +355,7 @@ class PlayerManager @Inject constructor(
             }
         }
 
-        val sleepTimerFilter = IntentFilter(SleepTimerWorker.ACTION_STOP_SLEEP_TIMER_PLAYBACK)
-        val sleepTimerReceiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context?, intent: Intent?) {
-                if (intent?.action == SleepTimerWorker.ACTION_STOP_SLEEP_TIMER_PLAYBACK) {
-                    runOnMainThread {
-                        if (exoPlayer.isPlaying) {
-                            crossfadeCoordinator.currentPlayer.pause()
-                            if (crossfadeCoordinator.isCrossfading) crossfadeCoordinator.nextPlayer.pause()
-                        }
-                    }
-                }
-            }
-        }
-        ContextCompat.registerReceiver(
-            context,
-            sleepTimerReceiver,
-            sleepTimerFilter,
-            ContextCompat.RECEIVER_NOT_EXPORTED
-        )
+        sleepTimerManager.register()
 
         exoPlayer.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
@@ -396,7 +388,7 @@ class PlayerManager @Inject constructor(
                         if (lastRecordedId != song.id) {
                             lastRecordedId = song.id
                             song.id.toLongOrNull()?.let { songId ->
-                                playerScope.launch(Dispatchers.IO) {
+                                playerScope.launch(ioDispatcher) {
                                     playlistRepository.recordSongPlayed(songId)
                                 }
                             }
@@ -420,7 +412,7 @@ class PlayerManager @Inject constructor(
                     if (exoPlayer.isPlaying && lastRecordedId != song.id) {
                         lastRecordedId = song.id
                         song.id.toLongOrNull()?.let { songId ->
-                            playerScope.launch(Dispatchers.IO) {
+                            playerScope.launch(ioDispatcher) {
                                 playlistRepository.recordSongPlayed(songId)
                             }
                         }
@@ -445,7 +437,7 @@ class PlayerManager @Inject constructor(
         runOnMainThread {
             updateSongFavoriteState(songId, isFavorite)
             saveCurrentPlaybackState()
-            playerScope.launch(Dispatchers.IO) {
+            playerScope.launch(ioDispatcher) {
                 runCatching {
                     playlistRepository.toggleFavorite(songId, isFavorite)
                 }
@@ -568,7 +560,7 @@ class PlayerManager @Inject constructor(
         artworkCacheManager.cancelArtworkLoading()
         crossfadeCoordinator.cancelCrossfade { updateIsPlayingState() }
         crossfadeCoordinator.stopCoordinator()
-        withContext(Dispatchers.Main) {
+        withContext(mainDispatcher) {
             audioFocusManager.setResumeOnFocusGain(false, "stopPlayback")
             abandonAudioFocus()
             audioFxController.releaseEffects()
@@ -585,53 +577,23 @@ class PlayerManager @Inject constructor(
     }
 
     suspend fun deleteSong(songId: Long): DeleteResult {
-        val result = deleteSongUseCase(songId)
-        if (result is DeleteResult.Success) {
-            val targetIdStr = songId.toString()
-
-            artworkCacheManager.removeCache(targetIdStr)
-            queueCoordinator.editedSongsCache.remove(targetIdStr)
-
-            val updatedQueue =
-                activeQueue.filter { it.id.toLongOrNull() != songId && it.id != targetIdStr }
-            activeQueue = updatedQueue
-            _queue.value = updatedQueue
-
-            _allSongs.value =
-                _allSongs.value.filter { it.id.toLongOrNull() != songId && it.id != targetIdStr }
-
-            runOnMainThread {
-                val current = _currentSong.value
-                val isCurrentSongDeleted =
-                    current?.id?.toLongOrNull() == songId || current?.id == targetIdStr
-
-                val count = exoPlayer.mediaItemCount
-                var deletedIndex = -1
-                for (i in 0 until count) {
-                    val mediaItem = exoPlayer.getMediaItemAt(i)
-                    if (mediaItem.mediaId == targetIdStr) {
-                        deletedIndex = i
-                        break
-                    }
-                }
-
-                if (isCurrentSongDeleted) {
-                    if (updatedQueue.isNotEmpty()) {
-                        playNext()
-                    } else {
-                        playerScope.launch {
-                            stopPlayback()
-                        }
-                    }
-                } else if (deletedIndex != -1) {
-                    try {
-                        exoPlayer.removeMediaItem(deletedIndex)
-                    } catch (_: Exception) {
-                    }
-                }
-            }
-        }
-        return result
+        return trackDeleter.deleteSong(
+            songId = songId,
+            activeQueue = activeQueue,
+            allSongs = _allSongs.value,
+            currentSong = _currentSong.value,
+            exoPlayer = exoPlayer,
+            onQueueUpdated = { updatedQueue, updatedAllSongs ->
+                activeQueue = updatedQueue
+                _queue.value = updatedQueue
+                _allSongs.value = updatedAllSongs
+            },
+            onPlayNext = { playNext() },
+            onStopPlaybackRequested = {
+                playerScope.launch { stopPlayback() }
+            },
+            runOnMainThread = { action -> runOnMainThread(action) }
+        )
     }
 
     override fun playNext() {
@@ -720,7 +682,7 @@ class PlayerManager @Inject constructor(
         queueJob?.cancel()
         crossfadeCoordinator.cancelCrossfade { updateIsPlayingState() }
 
-        val (processedQueue, isSameQueue) = withContext(Dispatchers.Default) {
+        val (processedQueue, isSameQueue) = withContext(defaultDispatcher) {
             val mapped = queueCoordinator.mergeSongsWithCache(songs)
             val same = activeQueue.size == mapped.size &&
                     activeQueue.map { it.id } == mapped.map { it.id }
@@ -735,14 +697,14 @@ class PlayerManager @Inject constructor(
         _queue.value = processedQueue
         val clickedSong = processedQueue[startIndex]
 
-        val mediaItems = withContext(Dispatchers.Default) {
+        val mediaItems = withContext(defaultDispatcher) {
             processedQueue.map { song ->
                 val artBytes = artworkCacheManager.artworkCache[song.id]
                 song.toMediaItem(isAlbumArtworkEnabled = isAlbumArtworkEnabled, artworkBytes = artBytes)
             }
         }
 
-        withContext(Dispatchers.Main) {
+        withContext(mainDispatcher) {
             audioFocusManager.setResumeOnFocusGain(false, "setQueue")
             if (!requestAudioFocus()) {
                 Log.w(TAG, "Audio focus request denied in setQueue.")
@@ -781,7 +743,7 @@ class PlayerManager @Inject constructor(
         if (index != -1) {
             val currentPlaying = currentSong.value
             if (currentPlaying?.id == songId) {
-                withContext(Dispatchers.Main) {
+                withContext(mainDispatcher) {
                     togglePlayPause()
                 }
                 return
@@ -982,6 +944,7 @@ class PlayerManager @Inject constructor(
     }
 
     fun release() {
+        sleepTimerManager.unregister()
         audioFocusManager.release()
     }
 

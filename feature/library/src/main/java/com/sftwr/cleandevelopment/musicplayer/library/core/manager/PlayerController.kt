@@ -12,6 +12,8 @@ interface PlayerController {
     val currentSong: StateFlow<SongUiModel?>
     val isPlaying: StateFlow<Boolean>
     val queue: StateFlow<List<SongUiModel>> get() = MutableStateFlow(emptyList())
+    val hasNext: Boolean get() = false
+    val hasPrevious: Boolean get() = false
     fun getCurrentPosition(): Long = 0L
     fun togglePlayPause()
     fun play() {}
@@ -23,4 +25,5 @@ interface PlayerController {
     }
     fun playQueueItem(index: Int) {}
     fun removeFromQueue(index: Int) {}
+    fun seekTo(positionMs: Long) {}
 }
