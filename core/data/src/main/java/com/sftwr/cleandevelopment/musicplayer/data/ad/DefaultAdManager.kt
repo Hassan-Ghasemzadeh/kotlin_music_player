@@ -27,7 +27,7 @@ private const val TAG = "DefaultAdManager"
 
 /**
  * Production implementation of [AdManager] integrating Tapsell Mediation SDK.
- * Handles initialization listeners, GDPR user consent, request validation, and main thread dispatching.
+ * Respects user premium ad-free preferences and handles safe context invocation.
  */
 @Singleton
 class DefaultAdManager @Inject constructor(
@@ -36,6 +36,7 @@ class DefaultAdManager @Inject constructor(
 ) : AdManager {
 
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+
     private val _isAdFree = MutableStateFlow(false)
     override val isAdFree: StateFlow<Boolean> = _isAdFree.asStateFlow()
 
@@ -46,9 +47,9 @@ class DefaultAdManager @Inject constructor(
         scope.launch {
             premiumRepository.isAdFree.collect { adFree ->
                 _isAdFree.value = adFree
-                Log.d(TAG, "Ad-Free preference updated: $adFree")
             }
         }
+        initialize()
     }
 
     override fun initialize() {
@@ -67,7 +68,7 @@ class DefaultAdManager @Inject constructor(
         }
     }
 
-    override fun setUserConsent(activityContext: Any, userConsent: Boolean) {
+    override fun setUserConsent(activityContext: Context?, userConsent: Boolean) {
         val activity = activityContext as? Activity
         try {
             if (activity != null) {
@@ -107,7 +108,7 @@ class DefaultAdManager @Inject constructor(
 
     override fun requestBannerAd(
         zoneId: String,
-        activityContext: Any?,
+        activityContext: Context?,
         onSuccess: (adId: String) -> Unit,
         onFailure: (error: String) -> Unit
     ) {
@@ -158,7 +159,7 @@ class DefaultAdManager @Inject constructor(
 
     override fun requestNativeAd(
         zoneId: String,
-        activityContext: Any?,
+        activityContext: Context?,
         onSuccess: (adId: String) -> Unit,
         onFailure: (error: String) -> Unit
     ) {
@@ -208,7 +209,7 @@ class DefaultAdManager @Inject constructor(
 
     override fun requestRewardedAd(
         zoneId: String,
-        activityContext: Any?,
+        activityContext: Context?,
         onSuccess: (adId: String) -> Unit,
         onFailure: (error: String) -> Unit
     ) {
@@ -258,7 +259,7 @@ class DefaultAdManager @Inject constructor(
 
     override fun showRewardedAd(
         adId: String,
-        activityContext: Any,
+        activityContext: Context?,
         onRewarded: () -> Unit,
         onError: (error: String) -> Unit,
         onClosed: () -> Unit

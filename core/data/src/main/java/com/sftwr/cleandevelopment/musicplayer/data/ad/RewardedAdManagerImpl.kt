@@ -1,5 +1,6 @@
 package com.sftwr.cleandevelopment.musicplayer.data.ad
 
+import android.content.Context
 import android.util.Log
 import com.sftwr.cleandevelopment.musicplayer.domain.ad.AdManager
 import com.sftwr.cleandevelopment.musicplayer.domain.ad.RewardedAdManager
@@ -23,7 +24,7 @@ class RewardedAdManagerImpl @Inject constructor(
     private val _adState = MutableStateFlow<RewardedAdState>(RewardedAdState.Idle)
     override val adState: StateFlow<RewardedAdState> = _adState.asStateFlow()
 
-    override fun loadAd(zoneId: String, activityContext: Any?, onLoaded: (Boolean) -> Unit) {
+    override fun loadAd(zoneId: String, activityContext: Context?, onLoaded: (Boolean) -> Unit) {
         if (adManager.isAdFree.value) {
             _adState.value = RewardedAdState.Loaded("PREMIUM_BYPASS")
             onLoaded(true)
@@ -55,7 +56,7 @@ class RewardedAdManagerImpl @Inject constructor(
     }
 
     override fun showAd(
-        activityContext: Any,
+        activityContext: Context?,
         zoneId: String,
         onRewarded: () -> Unit,
         onError: (String) -> Unit
