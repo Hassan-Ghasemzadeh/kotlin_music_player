@@ -2,7 +2,6 @@ package com.sftwr.cleandevelopment.musicplayer.music_player.shortcut
 
 import android.content.Context
 import com.sftwr.cleandevelopment.musicplayer.domain.model.ColorPalette
-import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -11,14 +10,14 @@ import javax.inject.Singleton
  */
 @Singleton
 class AppShortcutController @Inject constructor(
-    @param:ApplicationContext private val context: Context
+    private val appShortcutManager: AppShortcutManager
 ) : ShortcutController {
 
-    override fun updateAppShortcuts(context: Context, palette: ColorPalette) {
-        AppShortcutManager.updateAppShortcuts(context, palette)
+    override fun updateAppShortcuts(palette: ColorPalette) {
+        appShortcutManager.updateAppShortcuts(palette)
     }
 
-    override fun updateAppShortcuts(palette: ColorPalette) {
-        AppShortcutManager.updateAppShortcuts(context, palette)
+    override fun updateAppShortcuts(context: Context, palette: ColorPalette) {
+        appShortcutManager.updateAppShortcuts(palette)
     }
 }

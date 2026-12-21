@@ -15,14 +15,20 @@ import com.sftwr.cleandevelopment.musicplayer.domain.model.ColorPalette
 import com.sftwr.cleandevelopment.musicplayer.music_player.MainActivity
 import com.sftwr.cleandevelopment.musicplayer.music_player.R
 import com.sftwr.cleandevelopment.musicplayer.music_player.navigation.MainViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /**
- * Utility helper responsible for managing native launcher App Shortcuts (Quick Actions)
+ * Helper responsible for managing native launcher App Shortcuts (Quick Actions)
  * and updating shortcut icon tinting dynamically to match the active [ColorPalette] theme accent color.
  */
-object AppShortcutManager {
+@Singleton
+class AppShortcutManager @Inject constructor(
+    @param:ApplicationContext private val context: Context
+) {
 
-    fun updateAppShortcuts(context: Context, palette: ColorPalette) {
+    fun updateAppShortcuts(palette: ColorPalette) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) return
 
         val tintColor = palette.accentHex.toInt()
