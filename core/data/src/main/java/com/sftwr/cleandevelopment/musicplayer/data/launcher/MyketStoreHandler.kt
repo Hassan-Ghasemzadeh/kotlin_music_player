@@ -13,32 +13,30 @@ class MyketStoreHandler @Inject constructor() : AppStoreLauncher {
     override val marketUriTemplate: String = "myket://details?id={package}"
     override val webUrlTemplate: String = "https://myket.ir/app/{package}"
 
-    override fun isAvailable(context: Any): Boolean {
-        val androidContext = context as? Context ?: return false
+    override fun isAvailable(context: Context): Boolean {
         return try {
-            androidContext.packageManager.getPackageInfo(packageName, 0)
+            context.packageManager.getPackageInfo(packageName, 0)
             true
         } catch (_: Exception) {
             false
         }
     }
 
-    override fun launch(context: Any, appPackageName: String) {
-        val androidContext = context as? Context ?: return
+    override fun launch(context: Context, appPackageName: String) {
         val marketUri = marketUriTemplate.replace("{package}", appPackageName).toUri()
         val intent = Intent(Intent.ACTION_VIEW, marketUri).apply {
             setPackage(packageName)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         try {
-            androidContext.startActivity(intent)
+            context.startActivity(intent)
         } catch (_: Exception) {
             val webUri = webUrlTemplate.replace("{package}", appPackageName).toUri()
             val webIntent = Intent(Intent.ACTION_VIEW, webUri).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             try {
-                androidContext.startActivity(webIntent)
+                context.startActivity(webIntent)
             } catch (_: Exception) {}
         }
     }
