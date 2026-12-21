@@ -163,4 +163,13 @@ abstract class RepositoryModule {
     abstract fun bindLyricRepository(
         lyricRepositoryImpl: com.sftwr.cleandevelopment.musicplayer.data.repository.LyricRepositoryImpl,
     ): com.sftwr.cleandevelopment.musicplayer.domain.repository.LyricRepository
+
+    /**
+     * Binds the implementation of LocaleApplier to its interface.
+     */
+    @Binds
+    @Singleton
+    abstract fun bindLocaleApplier(
+        localeApplierImpl: com.sftwr.cleandevelopment.musicplayer.data.util.LocaleApplierImpl,
+    ): com.sftwr.cleandevelopment.musicplayer.domain.util.LocaleApplier
 }

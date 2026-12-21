@@ -83,4 +83,10 @@ object MediaModule {
     fun providePlayerControlBridge(
         playerManager: PlayerManager
     ): com.sftwr.cleandevelopment.musicplayer.domain.player.PlayerControlBridge = playerManager
+
+    @Provides
+    @Singleton
+    fun provideStringResourceProvider(
+        impl: com.sftwr.cleandevelopment.musicplayer.library.core.util.StringResourceProviderImpl
+    ): com.sftwr.cleandevelopment.musicplayer.library.core.util.StringResourceProvider = impl
 }
