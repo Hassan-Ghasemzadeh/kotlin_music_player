@@ -1,5 +1,6 @@
 package com.sftwr.cleandevelopment.musicplayer.domain.ad
 
+import android.content.Context
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -21,12 +22,12 @@ interface RewardedAdManager {
 
     fun loadAd(
         zoneId: String,
-        activityContext: Any?,
+        activityContext: Context?,
         onLoaded: (Boolean) -> Unit = {}
     )
 
     fun showAd(
-        activityContext: Any,
+        activityContext: Context?,
         zoneId: String,
         onRewarded: () -> Unit,
         onError: (String) -> Unit = {}
