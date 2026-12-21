@@ -3,14 +3,11 @@ package com.sftwr.cleandevelopment.musicplayer.data.ad
 import android.app.Activity
 import android.content.Context
 import android.util.Log
+import com.sftwr.cleandevelopment.musicplayer.data.ad.provider.AdSdkProvider
+import com.sftwr.cleandevelopment.musicplayer.data.ad.provider.TapsellAdSdkProvider
 import com.sftwr.cleandevelopment.musicplayer.domain.ad.AdManager
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.PremiumRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
-import ir.tapsell.mediation.Tapsell
-import ir.tapsell.mediation.ad.AdStateListener
-import ir.tapsell.mediation.ad.request.BannerSize
-import ir.tapsell.mediation.ad.request.RequestResultListener
-import ir.tapsell.mediation.ad.show.AdShowCompletionState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,13 +23,14 @@ import javax.inject.Singleton
 private const val TAG = "DefaultAdManager"
 
 /**
- * Production implementation of [AdManager] integrating Tapsell Mediation SDK.
+ * Production implementation of [AdManager] integrating [AdSdkProvider] (Tapsell Mediation SDK).
  * Respects user premium ad-free preferences and handles safe context invocation.
  */
 @Singleton
 class DefaultAdManager @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val premiumRepository: PremiumRepository
+    private val premiumRepository: PremiumRepository,
+    private val adSdkProvider: AdSdkProvider = TapsellAdSdkProvider()
 ) : AdManager {
 
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
@@ -55,38 +53,14 @@ class DefaultAdManager @Inject constructor(
     override fun initialize() {
         if (_isInitialized.value) return
         scope.launch(Dispatchers.IO) {
-            try {
-                Tapsell.setInitializationListener {
-                    Log.d(TAG, "Tapsell Mediation Initialization callback received.")
-                    _isInitialized.value = true
-                }
-                Tapsell.initialize(context)
-                Log.d(TAG, "Tapsell.initialize(context) called.")
-            } catch (e: Exception) {
-                Log.e(TAG, "Error initializing Tapsell Mediation SDK: ${e.message}", e)
+            adSdkProvider.initialize(context) {
+                _isInitialized.value = true
             }
         }
     }
 
     override fun setUserConsent(activityContext: Context?, userConsent: Boolean) {
-        val activity = activityContext as? Activity
-        try {
-            if (activity != null) {
-                Tapsell.setUserConsent(activity, userConsent)
-                Log.d(TAG, "Tapsell.setUserConsent(activity, $userConsent) called successfully.")
-            } else {
-                Tapsell.setUserConsent(userConsent)
-                Log.d(TAG, "Tapsell.setUserConsent($userConsent) called.")
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error setting user consent with activity: ${e.message}", e)
-            try {
-                Tapsell.setUserConsent(userConsent)
-                Log.d(TAG, "Tapsell.setUserConsent($userConsent) fallback called.")
-            } catch (ex: Exception) {
-                Log.e(TAG, "Error setting user consent fallback: ${ex.message}", ex)
-            }
-        }
+        adSdkProvider.setUserConsent(activityContext, userConsent)
     }
 
     override fun setAdFree(isAdFree: Boolean) {
@@ -97,7 +71,7 @@ class DefaultAdManager @Inject constructor(
 
     private suspend fun ensureSdkInitialized() {
         if (!_isInitialized.value) {
-            Log.d(TAG, "Ensuring Tapsell SDK initialization...")
+            Log.d(TAG, "Ensuring Ad SDK initialization...")
             initialize()
             withTimeoutOrNull(3000) {
                 _isInitialized.first { it }
@@ -132,28 +106,12 @@ class DefaultAdManager @Inject constructor(
         scope.launch(Dispatchers.Main) {
             ensureSdkInitialized()
 
-            try {
-                Tapsell.requestBannerAd(
-                    zoneId,
-                    BannerSize.BANNER_320_50,
-                    activity,
-                    object : RequestResultListener {
-                        override fun onSuccess(adId: String) {
-                            Log.d(TAG, "Banner Ad loaded successfully. adId: $adId")
-                            scope.launch(Dispatchers.Main) { onSuccess(adId) }
-                        }
-
-                        override fun onFailure(message: String) {
-                            Log.w(TAG, "Failed to load Banner Ad for zone $zoneId: $message")
-                            scope.launch(Dispatchers.Main) { onFailure(message) }
-                        }
-                    }
-                )
-            } catch (e: Exception) {
-                Log.e(TAG, "Exception requesting banner ad: ${e.message}", e)
-                val msg = e.message ?: "Exception requesting banner ad"
-                scope.launch(Dispatchers.Main) { onFailure(msg) }
-            }
+            adSdkProvider.requestBannerAd(
+                zoneId = zoneId,
+                activity = activity,
+                onSuccess = { adId -> scope.launch(Dispatchers.Main) { onSuccess(adId) } },
+                onFailure = { error -> scope.launch(Dispatchers.Main) { onFailure(error) } }
+            )
         }
     }
 
@@ -183,27 +141,12 @@ class DefaultAdManager @Inject constructor(
         scope.launch(Dispatchers.Main) {
             ensureSdkInitialized()
 
-            try {
-                Tapsell.requestNativeAd(
-                    zoneId,
-                    activity,
-                    object : RequestResultListener {
-                        override fun onSuccess(adId: String) {
-                            Log.d(TAG, "Native Ad loaded successfully. adId: $adId")
-                            scope.launch(Dispatchers.Main) { onSuccess(adId) }
-                        }
-
-                        override fun onFailure(message: String) {
-                            Log.w(TAG, "Failed to load Native Ad for zone $zoneId: $message")
-                            scope.launch(Dispatchers.Main) { onFailure(message) }
-                        }
-                    }
-                )
-            } catch (e: Exception) {
-                Log.e(TAG, "Exception requesting native ad: ${e.message}", e)
-                val msg = e.message ?: "Exception requesting native ad"
-                scope.launch(Dispatchers.Main) { onFailure(msg) }
-            }
+            adSdkProvider.requestNativeAd(
+                zoneId = zoneId,
+                activity = activity,
+                onSuccess = { adId -> scope.launch(Dispatchers.Main) { onSuccess(adId) } },
+                onFailure = { error -> scope.launch(Dispatchers.Main) { onFailure(error) } }
+            )
         }
     }
 
@@ -233,27 +176,12 @@ class DefaultAdManager @Inject constructor(
         scope.launch(Dispatchers.Main) {
             ensureSdkInitialized()
 
-            try {
-                Tapsell.requestRewardedAd(
-                    zoneId,
-                    activity,
-                    object : RequestResultListener {
-                        override fun onSuccess(adId: String) {
-                            Log.d(TAG, "Rewarded Ad loaded successfully. adId: $adId")
-                            scope.launch(Dispatchers.Main) { onSuccess(adId) }
-                        }
-
-                        override fun onFailure(message: String) {
-                            Log.w(TAG, "Failed to load Rewarded Ad for zone $zoneId: $message")
-                            scope.launch(Dispatchers.Main) { onFailure(message) }
-                        }
-                    }
-                )
-            } catch (e: Exception) {
-                Log.e(TAG, "Exception requesting rewarded ad: ${e.message}", e)
-                val msg = e.message ?: "Exception requesting rewarded ad"
-                scope.launch(Dispatchers.Main) { onFailure(msg) }
-            }
+            adSdkProvider.requestRewardedAd(
+                zoneId = zoneId,
+                activity = activity,
+                onSuccess = { adId -> scope.launch(Dispatchers.Main) { onSuccess(adId) } },
+                onFailure = { error -> scope.launch(Dispatchers.Main) { onFailure(error) } }
+            )
         }
     }
 
@@ -282,55 +210,20 @@ class DefaultAdManager @Inject constructor(
 
         setUserConsent(activity, true)
 
-        try {
-            Tapsell.showRewardedAd(
-                adId,
-                activity,
-                object : AdStateListener.Rewarded {
-                    override fun onRewarded() {
-                        Log.d(TAG, "User earned reward for adId: $adId")
-                        scope.launch(Dispatchers.Main) { onRewarded() }
-                    }
-
-                    override fun onAdClosed(completionState: AdShowCompletionState) {
-                        Log.d(TAG, "Rewarded ad closed with state: $completionState")
-                        scope.launch(Dispatchers.Main) { onClosed() }
-                    }
-
-                    override fun onAdFailed(message: String) {
-                        Log.e(TAG, "Rewarded ad failed to show: $message")
-                        scope.launch(Dispatchers.Main) { onError(message) }
-                    }
-
-                    override fun onAdImpression() {
-                        Log.d(TAG, "Rewarded ad impression logged.")
-                    }
-
-                    override fun onAdClicked() {
-                        Log.d(TAG, "Rewarded ad clicked.")
-                    }
-                }
-            )
-        } catch (e: Exception) {
-            Log.e(TAG, "Exception showing rewarded ad: ${e.message}", e)
-            val msg = e.message ?: "Error showing rewarded ad"
-            scope.launch(Dispatchers.Main) { onError(msg) }
-        }
+        adSdkProvider.showRewardedAd(
+            adId = adId,
+            activity = activity,
+            onRewarded = { scope.launch(Dispatchers.Main) { onRewarded() } },
+            onError = { error -> scope.launch(Dispatchers.Main) { onError(error) } },
+            onClosed = { scope.launch(Dispatchers.Main) { onClosed() } }
+        )
     }
 
     override fun destroyBannerAd(zoneId: String) {
-        try {
-            Tapsell.destroyBannerAd(zoneId)
-        } catch (e: Exception) {
-            Log.e(TAG, "Error destroying banner ad $zoneId: ${e.message}")
-        }
+        adSdkProvider.destroyBannerAd(zoneId)
     }
 
     override fun destroyNativeAd(zoneId: String) {
-        try {
-            Tapsell.destroyNativeAd(zoneId)
-        } catch (e: Exception) {
-            Log.e(TAG, "Error destroying native ad $zoneId: ${e.message}")
-        }
+        adSdkProvider.destroyNativeAd(zoneId)
     }
 }
