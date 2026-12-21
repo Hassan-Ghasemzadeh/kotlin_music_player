@@ -1,5 +1,6 @@
 package com.sftwr.cleandevelopment.musicplayer.domain.repository
 
+import android.content.IntentSender
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Album
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Artist
 import com.sftwr.cleandevelopment.musicplayer.domain.model.FolderItem
@@ -56,7 +57,7 @@ interface MusicRepository : SongQueryRepository, MediaCategoryRepository, SongMu
  */
 sealed interface DeleteResult {
     data object Success : DeleteResult
-    data class RequiresPermission(val intentSender: Any) : DeleteResult
+    data class RequiresPermission(val intentSender: IntentSender) : DeleteResult
     data object Error : DeleteResult
 }
 
@@ -65,6 +66,6 @@ sealed interface DeleteResult {
  */
 sealed interface UpdateTagResult {
     data object Success : UpdateTagResult
-    data class RequiresPermission(val intentSender: Any) : UpdateTagResult
+    data class RequiresPermission(val intentSender: IntentSender) : UpdateTagResult
     data class Error(val message: String) : UpdateTagResult
 }
