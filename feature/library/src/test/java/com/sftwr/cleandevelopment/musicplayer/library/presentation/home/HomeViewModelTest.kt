@@ -79,29 +79,29 @@ class HomeViewModelTest {
         override val isAdFree: StateFlow<Boolean> = MutableStateFlow(false)
         override val isInitialized: StateFlow<Boolean> = MutableStateFlow(true)
         override fun initialize() {}
-        override fun setUserConsent(activityContext: Any, userConsent: Boolean) {}
+        override fun setUserConsent(activityContext: android.content.Context?, userConsent: Boolean) {}
         override fun setAdFree(isAdFree: Boolean) {}
         override fun requestBannerAd(
             zoneId: String,
-            activityContext: Any?,
+            activityContext: android.content.Context?,
             onSuccess: (adId: String) -> Unit,
             onFailure: (error: String) -> Unit
         ) {}
         override fun requestNativeAd(
             zoneId: String,
-            activityContext: Any?,
+            activityContext: android.content.Context?,
             onSuccess: (adId: String) -> Unit,
             onFailure: (error: String) -> Unit
         ) {}
         override fun requestRewardedAd(
             zoneId: String,
-            activityContext: Any?,
+            activityContext: android.content.Context?,
             onSuccess: (adId: String) -> Unit,
             onFailure: (error: String) -> Unit
         ) {}
         override fun showRewardedAd(
             adId: String,
-            activityContext: Any,
+            activityContext: android.content.Context?,
             onRewarded: () -> Unit,
             onError: (error: String) -> Unit,
             onClosed: () -> Unit
