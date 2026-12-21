@@ -172,4 +172,13 @@ abstract class RepositoryModule {
     abstract fun bindLocaleApplier(
         localeApplierImpl: com.sftwr.cleandevelopment.musicplayer.data.util.LocaleApplierImpl,
     ): com.sftwr.cleandevelopment.musicplayer.domain.util.LocaleApplier
+
+    /**
+     * Binds the implementation of AdSdkProvider to its interface.
+     */
+    @Binds
+    @Singleton
+    abstract fun bindAdSdkProvider(
+        tapsellAdSdkProvider: com.sftwr.cleandevelopment.musicplayer.data.ad.provider.TapsellAdSdkProvider,
+    ): com.sftwr.cleandevelopment.musicplayer.data.ad.provider.AdSdkProvider
 }
