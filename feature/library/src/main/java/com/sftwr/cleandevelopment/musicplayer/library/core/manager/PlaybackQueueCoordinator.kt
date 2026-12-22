@@ -2,12 +2,21 @@ package com.sftwr.cleandevelopment.musicplayer.library.core.manager
 
 import androidx.media3.common.Player
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
+import javax.inject.Inject
+
+internal sealed interface QueueNavigationTarget {
+    object None : QueueNavigationTarget
+    object SeekToBeginning : QueueNavigationTarget
+    object SeekNextMediaItem : QueueNavigationTarget
+    object SeekPreviousMediaItem : QueueNavigationTarget
+    data class RebuildQueue(val songs: List<SongUiModel>, val startIndex: Int) : QueueNavigationTarget
+}
 
 /**
  * Delegate responsible for managing queue state transformations, metadata caching,
  * and next/previous track availability calculations for repeat and shuffle modes.
  */
-internal class PlaybackQueueCoordinator {
+internal class PlaybackQueueCoordinator @Inject constructor() {
 
     val editedSongsCache = mutableMapOf<String, SongUiModel>()
 
@@ -65,6 +74,57 @@ internal class PlaybackQueueCoordinator {
         }
         if (isShuffleEnabled && songs.size > 1) return true
         return index > 0
+    }
+
+    fun resolveNextNavigationTarget(
+        activeQueue: List<SongUiModel>,
+        allSongs: List<SongUiModel>,
+        currentSong: SongUiModel?,
+        repeatMode: Int,
+        exoPlayerHasNext: Boolean,
+    ): QueueNavigationTarget {
+        if (exoPlayerHasNext) {
+            return QueueNavigationTarget.SeekNextMediaItem
+        }
+        val songs = if (activeQueue.isNotEmpty()) activeQueue else allSongs
+        val current = currentSong ?: return QueueNavigationTarget.None
+        if (songs.isEmpty()) return QueueNavigationTarget.None
+
+        val currentIndex = songs.indexOfFirst { it.id == current.id }
+        if (currentIndex != -1 && currentIndex + 1 in songs.indices) {
+            return QueueNavigationTarget.RebuildQueue(songs, currentIndex + 1)
+        } else if (repeatMode == Player.REPEAT_MODE_ALL) {
+            return QueueNavigationTarget.RebuildQueue(songs, 0)
+        }
+        return QueueNavigationTarget.None
+    }
+
+    fun resolvePreviousNavigationTarget(
+        activeQueue: List<SongUiModel>,
+        allSongs: List<SongUiModel>,
+        currentSong: SongUiModel?,
+        repeatMode: Int,
+        exoPlayerHasPrevious: Boolean,
+        currentPositionMs: Long,
+        forceToPreviousTrack: Boolean,
+    ): QueueNavigationTarget {
+        if (!forceToPreviousTrack && currentPositionMs > 3000L) {
+            return QueueNavigationTarget.SeekToBeginning
+        }
+        if (exoPlayerHasPrevious) {
+            return QueueNavigationTarget.SeekPreviousMediaItem
+        }
+        val songs = if (activeQueue.isNotEmpty()) activeQueue else allSongs
+        val current = currentSong ?: return QueueNavigationTarget.None
+        if (songs.isEmpty()) return QueueNavigationTarget.None
+
+        val currentIndex = songs.indexOfFirst { it.id == current.id }
+        if (currentIndex != -1 && currentIndex - 1 in songs.indices) {
+            return QueueNavigationTarget.RebuildQueue(songs, currentIndex - 1)
+        } else if (repeatMode == Player.REPEAT_MODE_ALL) {
+            return QueueNavigationTarget.RebuildQueue(songs, songs.size - 1)
+        }
+        return QueueNavigationTarget.None
     }
 
     fun updateFavoriteState(
