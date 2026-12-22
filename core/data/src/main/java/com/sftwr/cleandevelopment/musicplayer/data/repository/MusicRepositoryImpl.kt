@@ -7,7 +7,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
-import androidx.annotation.RequiresApi
 import com.sftwr.cleandevelopment.musicplayer.data.mapper.toDomain
 import com.sftwr.cleandevelopment.musicplayer.data.source.local.MediaDirectoryScanner
 import com.sftwr.cleandevelopment.musicplayer.data.source.local.MediaScanMerger
@@ -254,12 +253,10 @@ class MusicRepositoryImpl @Inject constructor(
         songEntities.map { it.toDomain() }
     }
 
-    @RequiresApi(Build.VERSION_CODES.Q)
     override suspend fun deleteSong(songId: Long): DeleteResult {
         return songDeleter.deleteSong(songId) { syncWithDevice() }
     }
 
-    @RequiresApi(Build.VERSION_CODES.Q)
     override suspend fun updateSongTags(
         songId: Long,
         title: String,
