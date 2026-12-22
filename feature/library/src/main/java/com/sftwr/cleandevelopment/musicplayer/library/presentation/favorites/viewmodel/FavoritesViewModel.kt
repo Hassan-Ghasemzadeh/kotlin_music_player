@@ -42,6 +42,9 @@ class FavoritesViewModel @Inject constructor(
     private val _targetSongForPlaylist = MutableStateFlow<SongUiModel?>(null)
     private val _isLoading = MutableStateFlow(false)
 
+    val currentSong: StateFlow<SongUiModel?> = playerManager.currentSong
+    val isPlayingGlobal: StateFlow<Boolean> = playerManager.isPlaying
+
     private val _toastChannel = Channel<String>()
     val toastEvent = _toastChannel.receiveAsFlow()
 

@@ -2,7 +2,6 @@ package com.sftwr.cleandevelopment.musicplayer.library.presentation.favorites.na
 
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
-import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
 import com.sftwr.cleandevelopment.musicplayer.model.Screen
 import kotlinx.serialization.InternalSerializationApi
 
@@ -11,7 +10,6 @@ import kotlinx.serialization.InternalSerializationApi
  */
 @OptIn(InternalSerializationApi::class)
 fun NavGraphBuilder.favoritesGraph(
-    playerManager: PlayerManager,
     onBackClick: () -> Unit,
     onSearchClick: () -> Unit,
     onAlbumClick: (Long, String) -> Unit,
@@ -22,7 +20,6 @@ fun NavGraphBuilder.favoritesGraph(
 ) {
     composable<Screen.Favorites> {
         FavoritesRoute(
-            playerManager = playerManager,
             onBackClick = onBackClick,
             onSearchClick = onSearchClick,
             onAlbumClick = onAlbumClick,
