@@ -6,13 +6,15 @@ import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.sftwr.cleandevelopment.musicplayer.library.service.MusicPlaybackService
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 
 /**
  * Handles launching [MusicPlaybackService] safely, checking app foreground state
  * and catching Android S+ [ForegroundServiceStartNotAllowedException] gracefully.
  */
-internal class PlaybackServiceLauncher(
-    private val context: Context,
+internal class PlaybackServiceLauncher @Inject constructor(
+    @param:ApplicationContext private val context: Context,
 ) {
     companion object {
         private const val TAG = "PlaybackServiceLauncher"
