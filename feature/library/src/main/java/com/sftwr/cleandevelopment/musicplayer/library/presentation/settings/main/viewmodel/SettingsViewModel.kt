@@ -18,7 +18,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.usecase.UpdateAudioSettings
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.UpdateControlsSettingsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.UpdateLanguageUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.UpdateLibrarySettingsUseCase
-import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
+import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerController
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.lockscreen.helper.LockScreenPermissionHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -49,7 +49,7 @@ class SettingsViewModel @Inject constructor(
     private val updateLibrarySettingsUseCase: UpdateLibrarySettingsUseCase,
     private val updateControlsSettingsUseCase: UpdateControlsSettingsUseCase,
     private val scanMediaUseCase: ScanMediaUseCase,
-    private val playerManager: PlayerManager,
+    private val playerManager: PlayerController,
     private val settingsRepository: SettingsRepository,
     private val premiumRepository: PremiumRepository,
     val adManager: AdManager,
