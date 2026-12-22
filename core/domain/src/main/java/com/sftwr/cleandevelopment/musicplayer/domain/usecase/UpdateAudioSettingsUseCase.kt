@@ -2,16 +2,16 @@ package com.sftwr.cleandevelopment.musicplayer.domain.usecase
 
 import com.sftwr.cleandevelopment.musicplayer.domain.model.EqualizerPreset
 import com.sftwr.cleandevelopment.musicplayer.domain.model.ReplayGainMode
-import com.sftwr.cleandevelopment.musicplayer.domain.repository.EqualizerRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.SettingsRepository
 import javax.inject.Inject
 
 /**
- * Use case to update audio & playback settings.
+ * Use case to update general audio & playback settings, delegating equalizer operations
+ * to [SaveEqualizerSettingsUseCase] as the single source of truth.
  */
 class UpdateAudioSettingsUseCase @Inject constructor(
     private val settingsRepository: SettingsRepository,
-    private val equalizerRepository: EqualizerRepository
+    private val saveEqualizerSettingsUseCase: SaveEqualizerSettingsUseCase
 ) {
     suspend fun setPlaybackSpeed(speed: Float) {
         settingsRepository.updatePlaybackSpeed(speed)
@@ -30,30 +30,19 @@ class UpdateAudioSettingsUseCase @Inject constructor(
     }
 
     suspend fun setEqualizerBandCount(bandCount: Int) {
-        settingsRepository.updateEqualizerBandCount(bandCount)
-        equalizerRepository.setBandCount(bandCount)
+        saveEqualizerSettingsUseCase.setBandCount(bandCount)
     }
 
     suspend fun setDefaultEqualizerPreset(preset: EqualizerPreset) {
-        settingsRepository.updateDefaultEqualizerPreset(preset)
-        when (preset) {
-            EqualizerPreset.OFF -> {
-                equalizerRepository.setEnabled(false)
-                equalizerRepository.setPreset(preset)
-            }
-            else -> {
-                equalizerRepository.setEnabled(true)
-                equalizerRepository.setPreset(preset)
-            }
-        }
+        saveEqualizerSettingsUseCase.setPreset(preset)
     }
 
     suspend fun unlockPreset(presetId: Short) {
-        equalizerRepository.unlockPreset(presetId)
+        saveEqualizerSettingsUseCase.unlockPreset(presetId)
     }
 
     suspend fun unlockBandCount(bandCount: Int) {
-        equalizerRepository.unlockBandCount(bandCount)
+        saveEqualizerSettingsUseCase.unlockBandCount(bandCount)
     }
 
     suspend fun setDefaultEqualizerPreset(preset: String) {

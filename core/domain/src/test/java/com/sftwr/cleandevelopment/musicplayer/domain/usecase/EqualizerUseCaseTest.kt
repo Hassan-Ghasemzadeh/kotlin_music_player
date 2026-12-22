@@ -155,7 +155,8 @@ class EqualizerUseCaseTest {
         runTest {
             val settingsRepo = FakeSettingsRepository()
             val equalizerRepo = FakeEqualizerRepository()
-            val updateAudioSettingsUseCase = UpdateAudioSettingsUseCase(settingsRepo, equalizerRepo)
+            val saveUseCase = SaveEqualizerSettingsUseCase(equalizerRepo, settingsRepo)
+            val updateAudioSettingsUseCase = UpdateAudioSettingsUseCase(settingsRepo, saveUseCase)
 
             updateAudioSettingsUseCase.setDefaultEqualizerPreset(EqualizerPreset.OFF)
 
@@ -170,7 +171,8 @@ class EqualizerUseCaseTest {
         runTest {
             val settingsRepo = FakeSettingsRepository()
             val equalizerRepo = FakeEqualizerRepository()
-            val updateAudioSettingsUseCase = UpdateAudioSettingsUseCase(settingsRepo, equalizerRepo)
+            val saveUseCase = SaveEqualizerSettingsUseCase(equalizerRepo, settingsRepo)
+            val updateAudioSettingsUseCase = UpdateAudioSettingsUseCase(settingsRepo, saveUseCase)
 
             updateAudioSettingsUseCase.setDefaultEqualizerPreset(EqualizerPreset.FLAT)
 
