@@ -26,4 +26,6 @@ interface PlayerController {
     fun playQueueItem(index: Int) {}
     fun removeFromQueue(index: Int) {}
     fun seekTo(positionMs: Long) {}
+    fun setSkipSilenceEnabled(enabled: Boolean) {}
+    fun setRepeatMode(repeatMode: Int) {}
 }

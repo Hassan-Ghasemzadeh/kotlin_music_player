@@ -203,6 +203,14 @@ class PlayerManager @Inject constructor(
         return runCatching { crossfadeCoordinator.currentPlayer.currentPosition }.getOrDefault(0L).coerceAtLeast(0L)
     }
 
+    override fun setSkipSilenceEnabled(enabled: Boolean) {
+        exoPlayer.skipSilenceEnabled = enabled
+    }
+
+    override fun setRepeatMode(repeatMode: Int) {
+        exoPlayer.repeatMode = repeatMode
+    }
+
     init {
         crossfadeCoordinator.exoPlayer.onPlayRequested = {
             playInternal(requestFocus = true, reason = "ForwardingPlayer.onPlayRequested")
