@@ -17,6 +17,7 @@ fun NavGraphBuilder.tracksGraph(
     onBackClick: () -> Unit,
     onInfoClick: (Long) -> Unit,
     onTagEditClick: (Long) -> Unit,
+    onTrimClick: (Long) -> Unit = {}
 ) {
     composable<TracksRouteKey> {
 
@@ -25,6 +26,7 @@ fun NavGraphBuilder.tracksGraph(
             onNavigateToSearch = onNavigateToSearch,
             onInfoClick = onInfoClick,
             onTagEditClick = onTagEditClick,
+            onTrimClick = onTrimClick
         )
     }
 }

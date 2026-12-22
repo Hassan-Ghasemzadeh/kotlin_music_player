@@ -395,4 +395,21 @@
 
     <!-- Background Playback Info Note -->
     <string name="background_playback_info_note">نکته: روی برخی دستگاه‌ها، بستن برنامه از برنامه‌های اخیر یا محدودیت‌های پس‌زمینه می‌تواند پخش موسیقی را متوقف کند. برای پخش مداوم، تنظیم مصرف باتری روی «بدون محدودیت» و خودداری از قرار دادن برنامه در لیست خواب به شما کمک می‌کند.</string>
+
+    <!-- Audio Trimmer -->
+    <string name="trim_track">برش آهنگ</string>
+    <string name="trim">برش</string>
+    <string name="save_as_new_file">ذخیره به عنوان فایل جدید</string>
+    <string name="set_as_ringtone">تنظیم به عنوان زنگ تلفن</string>
+    <string name="share_trimmed_audio">اشتراک‌گذاری آهنگ</string>
+    <string name="start_time">زمان شروع</string>
+    <string name="end_time">زمان پایان</string>
+    <string name="clip_length">طول قطعه</string>
+    <string name="zoom_in">بزرگ‌نمایی</string>
+    <string name="zoom_out">کوچک‌نمایی</string>
+    <string name="loop_selection">تکرار انتخاب</string>
+    <string name="snap_start_to_current">تنظیم شروع</string>
+    <string name="snap_end_to_current">تنظیم پایان</string>
+    <string name="saving_audio">در حال ذخیره‌سازی...</string>
+    <string name="file_name_label">نام فایل</string>
 </resources>

@@ -195,6 +195,11 @@ fun PermissionsScreen(
                         onRequestPermission = {
                             if (item.permission == Manifest.permission.SYSTEM_ALERT_WINDOW) {
                                 LockScreenPermissionHelper.openOemPermissionSettings(context)
+                            } else if (item.permission == "android.permission.WRITE_SETTINGS") {
+                                val intent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS).apply {
+                                    data = Uri.parse("package:${context.packageName}")
+                                }
+                                context.startActivity(intent)
                             } else if (item.permission.isNotEmpty()) {
                                 launcher.launch(item.permission)
                             } else {

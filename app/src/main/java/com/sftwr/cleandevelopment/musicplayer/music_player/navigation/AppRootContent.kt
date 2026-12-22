@@ -145,7 +145,8 @@ fun AppRootContent(
                 !currentRoute.contains("Permissions") &&
                 !currentRoute.contains("SoundEffect") &&
                 !currentRoute.contains("LyricManagement") &&
-                !currentRoute.contains("ScanLibrary")
+                !currentRoute.contains("ScanLibrary") &&
+                !currentRoute.contains("Trim")
 
         val artUri by produceState<Bitmap?>(initialValue = null, key1 = currentSong?.uri) {
             val songUri = currentSong?.uri

@@ -112,6 +112,7 @@ fun TracksScreen(
     onSearchClick: () -> Unit,
     onInfoClick: (Long) -> Unit,
     onTagEditClick: (Long) -> Unit,
+    onTrimClick: (Long) -> Unit = {},
     onShareClick: (song: SongUiModel) -> Unit,
     onAddToPlaylistClick: (SongUiModel) -> Unit = {},
     onFavoriteClick: (SongUiModel) -> Unit = {},
@@ -354,6 +355,12 @@ fun TracksScreen(
                                                                 onTagEditClick(id)
                                                             }
                                                     },
+                                                    onTrimClick = {
+                                                        song.id.toLongOrNull()
+                                                            ?.let { id ->
+                                                                onTrimClick(id)
+                                                            }
+                                                    },
                                                     onAddToPlaylistClick = {
                                                         onAddToPlaylistClick(song)
                                                     },
@@ -452,6 +459,7 @@ fun TrackItem(
     onDeleteClick: () -> Unit,
     onInfoClick: () -> Unit,
     onTagEditClick: () -> Unit,
+    onTrimClick: () -> Unit = {},
     onShareClick: () -> Unit,
     onAddToPlaylistClick: (SongUiModel) -> Unit = {},
     onFavoriteClick: (SongUiModel) -> Unit = {},
@@ -586,6 +594,7 @@ fun TrackItem(
                         onFavoriteClick = { onFavoriteClick(song) },
                         onInfoClick = onInfoClick,
                         onTagEditClick = onTagEditClick,
+                        onTrimClick = onTrimClick,
                         onShareClick = onShareClick,
                         onDeleteClick = onDeleteClick,
                         onRemoveFromPlaylist = onRemoveFromPlaylist,

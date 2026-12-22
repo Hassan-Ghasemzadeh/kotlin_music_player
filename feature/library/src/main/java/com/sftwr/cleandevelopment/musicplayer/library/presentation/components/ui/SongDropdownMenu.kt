@@ -32,6 +32,7 @@ fun SongDropdownMenu(
     onTagEditClick: () -> Unit,
     onShareClick: () -> Unit,
     onDeleteClick: () -> Unit,
+    onTrimClick: (() -> Unit)? = null,
     onRemoveFromPlaylist: (() -> Unit)? = null,
     isFavorite: Boolean = false
 ) {
@@ -50,6 +51,16 @@ fun SongDropdownMenu(
         SongMenuItem(stringResource(R.string.song_info), Icons.Default.Info, onInfoClick),
         SongMenuItem(stringResource(R.string.edit_tags), Icons.Default.Edit, onTagEditClick),
     )
+
+    if (onTrimClick != null) {
+        menuItems.add(
+            SongMenuItem(
+                stringResource(R.string.trim_track),
+                Icons.Default.ContentCut,
+                onTrimClick
+            )
+        )
+    }
 
     if (onRemoveFromPlaylist != null) {
         menuItems.add(

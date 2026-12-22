@@ -34,6 +34,7 @@ fun TracksRoute(
     onBackClick: () -> Unit,
     onInfoClick: (Long) -> Unit,
     onTagEditClick: (Long) -> Unit,
+    onTrimClick: (Long) -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -90,6 +91,7 @@ fun TracksRoute(
         onSearchClick = onNavigateToSearch,
         onInfoClick = onInfoClick,
         onTagEditClick = onTagEditClick,
+        onTrimClick = onTrimClick,
         onShareClick = { song ->
             ShareUtils.shareSong(context, song)
         },

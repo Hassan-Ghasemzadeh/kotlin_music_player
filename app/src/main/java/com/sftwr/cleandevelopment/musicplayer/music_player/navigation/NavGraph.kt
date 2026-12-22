@@ -11,6 +11,7 @@ import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.navig
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.navigation.artistsGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.drive_mode.navigation.driveModeGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.edit.navigation.editTagScreenGraph
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.trim.navigation.trimScreenGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions.navigation.permissionsGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.scan.navigation.scanLibraryGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.main.navigation.settingsGraph
@@ -256,6 +257,9 @@ fun AppNavGraph(
             },
             onTagEditClick = { songId ->
                 navController.navigate(Screen.EditTagScreen(songId))
+            },
+            onTrimClick = { songId ->
+                navController.navigate(Screen.TrimScreen(songId))
             }
         )
 
@@ -322,6 +326,13 @@ fun AppNavGraph(
 
         // Edit tag feature navigation graph
         editTagScreenGraph(
+            onBackClick = {
+                navController.popBackStack()
+            },
+        )
+
+        // Audio trim feature navigation graph
+        trimScreenGraph(
             onBackClick = {
                 navController.popBackStack()
             },

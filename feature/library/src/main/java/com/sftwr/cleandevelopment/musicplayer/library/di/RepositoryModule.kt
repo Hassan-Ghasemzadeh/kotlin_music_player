@@ -1,15 +1,19 @@
 package com.sftwr.cleandevelopment.musicplayer.library.di
 
+import com.sftwr.cleandevelopment.musicplayer.data.repository.AudioTrimmerRepositoryImpl
 import com.sftwr.cleandevelopment.musicplayer.data.repository.EqualizerRepositoryImpl
 import com.sftwr.cleandevelopment.musicplayer.data.repository.MusicRepositoryImpl
 import com.sftwr.cleandevelopment.musicplayer.data.repository.PlaylistRepositoryImpl
 import com.sftwr.cleandevelopment.musicplayer.data.repository.SongPreferencesRepositoryImpl
+import com.sftwr.cleandevelopment.musicplayer.data.repository.WaveformExtractorImpl
 import com.sftwr.cleandevelopment.musicplayer.data.source.ContentStreamProvider
 import com.sftwr.cleandevelopment.musicplayer.data.source.DefaultContentStreamProvider
+import com.sftwr.cleandevelopment.musicplayer.domain.repository.AudioTrimmerRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.EqualizerRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.MusicRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.PlaylistRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.SongPreferencesRepository
+import com.sftwr.cleandevelopment.musicplayer.domain.repository.WaveformExtractor
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -19,6 +23,24 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class RepositoryModule {
+
+    /**
+     * Binds the implementation of WaveformExtractor to its interface.
+     */
+    @Binds
+    @Singleton
+    abstract fun bindWaveformExtractor(
+        waveformExtractorImpl: WaveformExtractorImpl,
+    ): WaveformExtractor
+
+    /**
+     * Binds the implementation of AudioTrimmerRepository to its interface.
+     */
+    @Binds
+    @Singleton
+    abstract fun bindAudioTrimmerRepository(
+        audioTrimmerRepositoryImpl: AudioTrimmerRepositoryImpl,
+    ): AudioTrimmerRepository
 
     /**
      * Binds the implementation of MusicRepository to its interface.
