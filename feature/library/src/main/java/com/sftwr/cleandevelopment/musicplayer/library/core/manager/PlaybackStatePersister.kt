@@ -1,5 +1,6 @@
 package com.sftwr.cleandevelopment.musicplayer.library.core.manager
 
+import com.sftwr.cleandevelopment.musicplayer.domain.di.IoDispatcher
 import com.sftwr.cleandevelopment.musicplayer.domain.model.LastPlayedSongState
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.SongPreferencesRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.WidgetMusicRepository
@@ -8,20 +9,22 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import javax.inject.Inject
 
 /**
  * Manages persisting playback state to preferences and synchronizing with AppWidget repository
  * with debouncing to prevent main-thread event loops and Glance IPC storms during rapid playback actions.
  */
-internal class PlaybackStatePersister(
+internal class PlaybackStatePersister @Inject constructor(
     private val songPreferencesRepository: SongPreferencesRepository,
     private val widgetMusicRepository: WidgetMusicRepository,
-    private val scope: CoroutineScope,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
+    private val scope: CoroutineScope = CoroutineScope(ioDispatcher + SupervisorJob())
     private var syncJob: Job? = null
 
     fun saveCurrentPlaybackState(
