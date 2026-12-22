@@ -135,6 +135,12 @@ class WidgetMusicRepositoryImpl @Inject constructor(
     }
 
     override suspend fun skipToNext() {
+        val bridge = runCatching { playerControlBridgeProvider.get() }.getOrNull()
+        if (bridge != null) {
+            runCatching { bridge.playNext() }
+            return
+        }
+
         val currentState = _stateFlow.value
         if (!currentState.hasNext) return
 
@@ -158,13 +164,15 @@ class WidgetMusicRepositoryImpl @Inject constructor(
         observeLyricsForCurrentSong(nextSong.id)
         persister.persistStateToDataStore(_stateFlow.value)
         startPositionTickerIfNeeded(currentPlaying)
-
-        runCatching {
-            playerControlBridgeProvider.get()?.playNext()
-        }
     }
 
     override suspend fun skipToPrevious() {
+        val bridge = runCatching { playerControlBridgeProvider.get() }.getOrNull()
+        if (bridge != null) {
+            runCatching { bridge.playPrevious() }
+            return
+        }
+
         val currentState = _stateFlow.value
         if (!currentState.hasPrevious) return
 
@@ -188,10 +196,6 @@ class WidgetMusicRepositoryImpl @Inject constructor(
         observeLyricsForCurrentSong(prevSong.id)
         persister.persistStateToDataStore(_stateFlow.value)
         startPositionTickerIfNeeded(currentPlaying)
-
-        runCatching {
-            playerControlBridgeProvider.get()?.playPrevious()
-        }
     }
 
     override suspend fun toggleShuffle() {
