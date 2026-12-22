@@ -10,14 +10,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.ShareUtils
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun ArtistDetailRoute(
     viewModel: ArtistDetailViewModel = hiltViewModel(),
-    playerManager: PlayerManager,
     onBackClick: () -> Unit,
     onSearchClick: () -> Unit,
     onAlbumClick: (Long, String) -> Unit,
@@ -26,8 +24,8 @@ fun ArtistDetailRoute(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val currentSong by playerManager.currentSong.collectAsStateWithLifecycle()
-    val isPlayingGlobal by playerManager.isPlaying.collectAsStateWithLifecycle()
+    val currentSong by viewModel.currentSong.collectAsStateWithLifecycle()
+    val isPlayingGlobal by viewModel.isPlayingGlobal.collectAsStateWithLifecycle()
 
     LaunchedEffect(key1 = true) {
         viewModel.toastEvent.collectLatest { message ->
