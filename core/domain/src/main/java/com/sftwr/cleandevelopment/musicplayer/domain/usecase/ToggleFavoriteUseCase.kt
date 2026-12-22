@@ -10,12 +10,12 @@ import javax.inject.Provider
  */
 class ToggleFavoriteUseCase @Inject constructor(
     private val playlistRepository: PlaylistRepository,
-    private val playerControlBridgeProvider: Provider<PlayerControlBridge>? = null
+    private val playerControlBridgeProvider: Provider<PlayerControlBridge>
 ) {
     suspend operator fun invoke(songId: Long, isFavorite: Boolean): Result<Unit> {
         return try {
             playlistRepository.toggleFavorite(songId, isFavorite)
-            playerControlBridgeProvider?.get()?.toggleFavorite(songId, isFavorite)
+            runCatching { playerControlBridgeProvider.get().toggleFavorite(songId, isFavorite) }
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
