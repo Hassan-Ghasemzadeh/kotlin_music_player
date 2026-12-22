@@ -251,7 +251,6 @@ fun AppRootContent(
                     AppNavGraph(
                         modifier = Modifier.fillMaxSize(),
                         navController = navController,
-                        playerManager = mainViewModel.playerManager,
                         onOpenDrawer = {
                             isDrawerOpen = !isDrawerOpen
                         }

@@ -5,7 +5,6 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.albums.navigation.albumDetailGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.albums.navigation.albumsGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.navigation.artistDetailGraph
@@ -40,7 +39,6 @@ import com.sftwr.cleandevelopment.musicplayer.model.Screen
 @Composable
 fun AppNavGraph(
     navController: NavHostController,
-    playerManager: PlayerManager,
     modifier: Modifier = Modifier,
     onOpenDrawer: () -> Unit = {}
 ) {
@@ -87,7 +85,6 @@ fun AppNavGraph(
 
         // Favorites feature navigation graph
         favoritesGraph(
-            playerManager = playerManager,
             onBackClick = {
                 navController.popBackStack()
             },
@@ -165,7 +162,6 @@ fun AppNavGraph(
 
         // Folder Detail feature navigation graph
         folderDetailGraph(
-            playerManager = playerManager,
             onBackClick = {
                 navController.popBackStack()
             },
@@ -182,7 +178,6 @@ fun AppNavGraph(
 
         // Genre Detail feature navigation graph
         genreDetailGraph(
-            playerManager = playerManager,
             onBackClick = {
                 navController.popBackStack()
             },
@@ -199,7 +194,6 @@ fun AppNavGraph(
 
         // Album Detail feature navigation graph
         albumDetailGraph(
-            playerManager = playerManager,
             onBackClick = {
                 navController.popBackStack()
             },
@@ -216,7 +210,6 @@ fun AppNavGraph(
 
         // Artist Detail feature navigation graph
         artistDetailGraph(
-            playerManager = playerManager,
             onBackClick = {
                 navController.popBackStack()
             },
@@ -236,7 +229,6 @@ fun AppNavGraph(
 
         // Playlist Detail feature navigation graph
         playlistDetailGraph(
-            playerManager = playerManager,
             onBackClick = {
                 navController.popBackStack()
             },
