@@ -11,7 +11,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetArtistSongsUseCa
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetPlaylistsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.ToggleArtistFavoriteUseCase
 import com.sftwr.cleandevelopment.musicplayer.home.R
-import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
+import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerController
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.formatTime
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -34,7 +34,7 @@ class ArtistDetailViewModel @Inject constructor(
     private val addSongToPlaylistUseCase: AddSongToPlaylistUseCase,
     private val toggleArtistFavoriteUseCase: ToggleArtistFavoriteUseCase,
     private val playlistRepository: PlaylistRepository,
-    private val playerManager: PlayerManager,
+    private val playerManager: PlayerController,
     savedStateHandle: SavedStateHandle,
     @param:ApplicationContext private val context: Context
 ) : ViewModel() {
