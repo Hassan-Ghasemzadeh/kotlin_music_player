@@ -76,7 +76,7 @@ class DriveModeViewModelTest {
         override suspend fun recordSongPlayed(songId: Long) {}
     }
 
-    private val toggleFavoriteUseCase = ToggleFavoriteUseCase(fakePlaylistRepository)
+    private val toggleFavoriteUseCase = ToggleFavoriteUseCase(fakePlaylistRepository) { null }
 
     private val fakeSettingsRepository = object : SettingsRepository {
         override fun getSettings(): Flow<AppSettings> = MutableStateFlow(AppSettings())
