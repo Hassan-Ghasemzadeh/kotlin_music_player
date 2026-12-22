@@ -11,7 +11,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.model.AppSettings
 import com.sftwr.cleandevelopment.musicplayer.domain.model.*
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetLyricForSongUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetSettingsUseCase
-import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
+import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerController
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import androidx.core.net.toUri
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.extractAlbumArt
@@ -45,7 +45,7 @@ import kotlin.time.Duration.Companion.milliseconds
 @OptIn(UnstableApi::class)
 @HiltViewModel
 class LockScreenViewModel @Inject constructor(
-    private val playerManager: PlayerManager,
+    private val playerManager: PlayerController,
     private val getSettingsUseCase: GetSettingsUseCase,
     private val getLyricForSongUseCase: GetLyricForSongUseCase,
     @param:ApplicationContext private val context: Context
