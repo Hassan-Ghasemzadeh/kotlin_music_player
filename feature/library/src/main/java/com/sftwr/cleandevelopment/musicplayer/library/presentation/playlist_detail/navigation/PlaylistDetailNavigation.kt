@@ -2,11 +2,9 @@ package com.sftwr.cleandevelopment.musicplayer.library.presentation.playlist_det
 
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
-import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
 import com.sftwr.cleandevelopment.musicplayer.model.Screen
 
 fun NavGraphBuilder.playlistDetailGraph(
-    playerManager: PlayerManager,
     onBackClick: () -> Unit,
     onNavigateToSearch: () -> Unit,
     onInfoClick: (Long) -> Unit,
@@ -14,7 +12,6 @@ fun NavGraphBuilder.playlistDetailGraph(
 ) {
     composable<Screen.PlaylistDetail> {
         PlaylistDetailRoute(
-            playerManager = playerManager,
             onBackClick = onBackClick,
             onNavigateToSearch = onNavigateToSearch,
             onInfoClick = onInfoClick,
