@@ -288,7 +288,7 @@ class SettingsViewModel @Inject constructor(
     fun onSkipSilenceToggle(enabled: Boolean) {
         viewModelScope.launch {
             updateAudioSettingsUseCase.setSkipSilence(enabled)
-            playerManager.exoPlayer.skipSilenceEnabled = enabled
+            playerManager.setSkipSilenceEnabled(enabled)
         }
     }
 

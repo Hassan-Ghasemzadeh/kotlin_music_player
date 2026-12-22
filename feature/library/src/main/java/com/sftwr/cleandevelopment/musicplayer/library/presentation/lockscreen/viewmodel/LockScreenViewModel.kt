@@ -66,8 +66,6 @@ class LockScreenViewModel @Inject constructor(
     private val _currentPosition = MutableStateFlow(0L)
     val currentPosition: StateFlow<Long> = _currentPosition.asStateFlow()
 
-    val exoPlayer = playerManager.exoPlayer
-
     val settings: StateFlow<AppSettings> = getSettingsUseCase()
         .stateIn(
             scope = viewModelScope,
@@ -142,13 +140,11 @@ class LockScreenViewModel @Inject constructor(
             isPlaying.collect { playing ->
                 if (playing) {
                     while (isPlaying.value) {
-                        _currentPosition.value = runCatching { exoPlayer.currentPosition }
-                            .getOrDefault(0L).coerceAtLeast(0L)
+                        _currentPosition.value = playerManager.getCurrentPosition()
                         delay(250L.milliseconds)
                     }
                 } else {
-                    _currentPosition.value = runCatching { exoPlayer.currentPosition }
-                        .getOrDefault(0L).coerceAtLeast(0L)
+                    _currentPosition.value = playerManager.getCurrentPosition()
                 }
             }
         }

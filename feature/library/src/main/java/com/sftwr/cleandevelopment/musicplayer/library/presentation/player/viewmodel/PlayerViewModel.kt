@@ -63,9 +63,6 @@ class PlayerViewModel @Inject constructor(
     @MainDispatcher private val mainDispatcher: CoroutineDispatcher
 ) : ViewModel() {
 
-    // Internal ExoPlayer reference for audio session management and position tracking
-    private val exoPlayer = playerManager.exoPlayer
-
     val queue: StateFlow<List<SongUiModel>> = playerManager.queue
 
     val volume: StateFlow<Float> = playerManager.volume
@@ -378,7 +375,7 @@ class PlayerViewModel @Inject constructor(
             controller.repeatMode = targetMedia3RepeatMode
         }
         runOnMainThread {
-            exoPlayer.repeatMode = targetMedia3RepeatMode
+            playerManager.setRepeatMode(targetMedia3RepeatMode)
         }
     }
 
