@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -221,7 +222,7 @@ fun BottomPlayerBar(
 
             // Interactive seek slider / progress bar along the bottom of the Mini Player
             val density = LocalDensity.current
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(14.dp)
@@ -270,6 +271,7 @@ fun BottomPlayerBar(
                         }
                     }
             ) {
+                val totalWidthPx = this.constraints.maxWidth.toFloat()
                 // Background track
                 Box(
                     modifier = Modifier
@@ -288,13 +290,15 @@ fun BottomPlayerBar(
                 }
 
                 // Interactive thumb indicator when dragging
-                if (isDragging) {
+                if (isDragging && totalWidthPx > 0f) {
+                    val thumbSizePx = with(density) { 6.dp.toPx() }
+                    val thumbX = (activeProgress * totalWidthPx - thumbSizePx / 2f).coerceIn(0f, (totalWidthPx - thumbSizePx).coerceAtLeast(0f))
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
                             .offset {
                                 IntOffset(
-                                    x = (with(density) { 1.dp.toPx() } + activeProgress * (density.density * 300)).roundToInt(), // visual approximation
+                                    x = thumbX.roundToInt(),
                                     y = 0
                                 )
                             }
