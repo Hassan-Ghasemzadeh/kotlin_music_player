@@ -5,7 +5,10 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerController
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
+import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerStateProvider
+import com.sftwr.cleandevelopment.musicplayer.library.core.manager.QueueManager
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -76,7 +79,19 @@ object MediaModule {
     @Singleton
     fun providePlayerController(
         playerManager: PlayerManager
-    ): com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerController = playerManager
+    ): PlayerController = playerManager
+
+    @Provides
+    @Singleton
+    fun providePlayerStateProvider(
+        playerManager: PlayerManager
+    ): PlayerStateProvider = playerManager
+
+    @Provides
+    @Singleton
+    fun provideQueueManager(
+        playerManager: PlayerManager
+    ): QueueManager = playerManager
 
     @Provides
     @Singleton
