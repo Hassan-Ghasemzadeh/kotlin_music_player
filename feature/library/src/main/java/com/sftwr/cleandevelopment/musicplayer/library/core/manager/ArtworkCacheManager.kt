@@ -8,25 +8,31 @@ import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
+import com.sftwr.cleandevelopment.musicplayer.domain.di.IoDispatcher
+import com.sftwr.cleandevelopment.musicplayer.domain.di.MainDispatcher
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Song
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.formatTime
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
+import javax.inject.Inject
 
 /**
  * Delegate managing extraction, caching, and async loading of song artwork bytes.
  */
-internal class ArtworkCacheManager(
-    private val context: Context,
-    private val artworkScope: CoroutineScope,
-    private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
+internal class ArtworkCacheManager @Inject constructor(
+    @param:ApplicationContext private val context: Context,
+    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @param:MainDispatcher private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
 ) {
+    private val artworkScope: CoroutineScope = CoroutineScope(ioDispatcher + SupervisorJob())
     val artworkCache = ConcurrentHashMap<String, ByteArray>()
     private var artworkJob: Job? = null
 
