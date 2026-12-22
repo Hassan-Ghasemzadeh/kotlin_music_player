@@ -1,5 +1,7 @@
 package com.sftwr.cleandevelopment.musicplayer.domain.usecase
 
+import android.content.Context
+import android.content.ContextWrapper
 import com.sftwr.cleandevelopment.musicplayer.domain.launcher.AppStoreLauncher
 import com.sftwr.cleandevelopment.musicplayer.domain.model.StoreConfig
 import org.junit.Assert.assertEquals
@@ -8,6 +10,7 @@ import org.junit.Test
 
 class GetAvailableStoresUseCaseTest {
 
+    private val context = TestContext()
     private val myketLauncher = FakeAppStoreLauncher("myket", "Myket", "ir.myket.internal")
     private val bazaarLauncher = FakeAppStoreLauncher("bazaar", "Cafe Bazaar", "com.farsitel.bazaar")
     private val googlePlayLauncher = FakeAppStoreLauncher("google_play", "Google Play Store", "com.android.vending")
@@ -22,7 +25,7 @@ class GetAvailableStoresUseCaseTest {
             showOtherStores = false
         )
         val useCase = GetAvailableStoresUseCase(launchers, storeConfig)
-        val result = useCase(FakeContext(), "com.example.app")
+        val result = useCase(context, "com.example.app")
 
         assertEquals(1, result.size)
         assertEquals("myket", result[0].id)
@@ -38,7 +41,7 @@ class GetAvailableStoresUseCaseTest {
             showOtherStores = false
         )
         val useCase = GetAvailableStoresUseCase(launchers, storeConfig)
-        val result = useCase(FakeContext(), "com.example.app")
+        val result = useCase(context, "com.example.app")
 
         assertEquals(1, result.size)
         assertEquals("bazaar", result[0].id)
@@ -54,7 +57,7 @@ class GetAvailableStoresUseCaseTest {
             showOtherStores = true
         )
         val useCase = GetAvailableStoresUseCase(launchers, storeConfig)
-        val result = useCase(FakeContext(), "com.example.app")
+        val result = useCase(context, "com.example.app")
 
         assertEquals(3, result.size)
         assertTrue(result.any { it.id == "myket" })
@@ -71,12 +74,12 @@ class GetAvailableStoresUseCaseTest {
     ) : AppStoreLauncher {
         var isLaunched = false
 
-        override fun isAvailable(context: Any): Boolean = true
+        override fun isAvailable(context: Context): Boolean = true
 
-        override fun launch(context: Any, appPackageName: String) {
+        override fun launch(context: Context, appPackageName: String) {
             isLaunched = true
         }
     }
 
-    private class FakeContext
+    private class TestContext : ContextWrapper(null)
 }

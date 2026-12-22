@@ -1,5 +1,7 @@
 package com.sftwr.cleandevelopment.musicplayer.domain.usecase
 
+import android.content.Context
+import android.content.ContextWrapper
 import com.sftwr.cleandevelopment.musicplayer.domain.launcher.AppStoreLauncher
 import com.sftwr.cleandevelopment.musicplayer.domain.model.StoreConfig
 import org.junit.Assert.assertFalse
@@ -8,6 +10,7 @@ import org.junit.Test
 
 class LaunchStoreUseCaseTest {
 
+    private val context = TestContext()
     private val myketLauncher = FakeAppStoreLauncher("myket", "Myket", "ir.myket.internal")
     private val bazaarLauncher = FakeAppStoreLauncher("bazaar", "Cafe Bazaar", "com.farsitel.bazaar")
     private val googlePlayLauncher = FakeAppStoreLauncher("google_play", "Google Play Store", "com.android.vending")
@@ -24,11 +27,11 @@ class LaunchStoreUseCaseTest {
         val useCase = LaunchStoreUseCase(launchers, storeConfig)
 
         // Try launching Bazaar in Myket flavor -> should be rejected
-        useCase(FakeContext(), "bazaar", "com.example.app")
+        useCase(context, "bazaar", "com.example.app")
         assertFalse(bazaarLauncher.isLaunched)
 
         // Try launching Myket in Myket flavor -> should succeed
-        useCase(FakeContext(), "myket", "com.example.app")
+        useCase(context, "myket", "com.example.app")
         assertTrue(myketLauncher.isLaunched)
     }
 
@@ -43,11 +46,11 @@ class LaunchStoreUseCaseTest {
         val useCase = LaunchStoreUseCase(launchers, storeConfig)
 
         // Try launching Myket in Bazaar flavor -> should be rejected
-        useCase(FakeContext(), "myket", "com.example.app")
+        useCase(context, "myket", "com.example.app")
         assertFalse(myketLauncher.isLaunched)
 
         // Try launching Bazaar in Bazaar flavor -> should succeed
-        useCase(FakeContext(), "bazaar", "com.example.app")
+        useCase(context, "bazaar", "com.example.app")
         assertTrue(bazaarLauncher.isLaunched)
     }
 
@@ -60,12 +63,12 @@ class LaunchStoreUseCaseTest {
     ) : AppStoreLauncher {
         var isLaunched = false
 
-        override fun isAvailable(context: Any): Boolean = true
+        override fun isAvailable(context: Context): Boolean = true
 
-        override fun launch(context: Any, appPackageName: String) {
+        override fun launch(context: Context, appPackageName: String) {
             isLaunched = true
         }
     }
 
-    private class FakeContext
+    private class TestContext : ContextWrapper(null)
 }
