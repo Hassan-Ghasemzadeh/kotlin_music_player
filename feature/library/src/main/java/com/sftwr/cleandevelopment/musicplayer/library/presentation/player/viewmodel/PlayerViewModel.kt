@@ -17,7 +17,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetSettingsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SaveVisualizerConfigUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.UpdateAudioSettingsUseCase
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.MediaControllerManager
-import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerManager
+import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerController
 import com.sftwr.cleandevelopment.musicplayer.library.core.sensor.ShakeDetectorFactory
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.ShareUtils
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.StringResourceProvider
@@ -48,7 +48,7 @@ import kotlin.time.Duration.Companion.milliseconds
  */
 @HiltViewModel
 class PlayerViewModel @Inject constructor(
-    private val playerManager: PlayerManager,
+    private val playerManager: PlayerController,
     private val mediaControllerManager: MediaControllerManager,
     private val getDeviceSongsUseCase: GetDeviceSongsUseCase,
     getPlaylistsUseCase: GetPlaylistsUseCase,
