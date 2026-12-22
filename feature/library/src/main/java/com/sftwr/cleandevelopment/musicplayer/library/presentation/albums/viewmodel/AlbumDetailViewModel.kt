@@ -41,6 +41,9 @@ class AlbumDetailViewModel @Inject constructor(
     private val _isLoading = MutableStateFlow(false)
     private val _targetSongForPlaylist = MutableStateFlow<SongUiModel?>(null)
 
+    val currentSong: StateFlow<SongUiModel?> = playerManager.currentSong
+    val isPlayingGlobal: StateFlow<Boolean> = playerManager.isPlaying
+
     private val _toastChannel = Channel<String>()
     val toastEvent = _toastChannel.receiveAsFlow()
 
