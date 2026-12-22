@@ -7,7 +7,6 @@ import android.content.Context
 import android.media.MediaScannerConnection
 import android.os.Build
 import android.provider.MediaStore
-import androidx.annotation.RequiresApi
 import com.sftwr.cleandevelopment.musicplayer.data.util.AudioTagEditor
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.UpdateTagResult
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -27,7 +26,6 @@ class SongTagManager @Inject constructor(
     private val songDao: SongDao,
 ) {
 
-    @RequiresApi(Build.VERSION_CODES.Q)
     suspend fun updateSongTags(
         songId: Long,
         title: String,
@@ -88,9 +86,10 @@ class SongTagManager @Inject constructor(
 
             UpdateTagResult.Success
 
-        } catch (e: RecoverableSecurityException) {
-            UpdateTagResult.RequiresPermission(e.userAction.actionIntent.intentSender)
         } catch (e: SecurityException) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && e is RecoverableSecurityException) {
+                return@withContext UpdateTagResult.RequiresPermission(e.userAction.actionIntent.intentSender)
+            }
             val uriTarget = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, songId)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 try {
