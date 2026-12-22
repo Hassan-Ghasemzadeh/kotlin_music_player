@@ -64,10 +64,35 @@ class PermissionRepositoryImpl @Inject constructor(
             )
         )
 
+        val isWriteSettingsGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            android.provider.Settings.System.canWrite(context)
+        } else {
+            true
+        }
+
+        list.add(
+            PermissionItem(
+                permission = "android.permission.WRITE_SETTINGS",
+                title = "Modify System Settings",
+                description = "Required to set trimmed audio tracks as the system ringtone.",
+                status = if (isWriteSettingsGranted) PermissionStatus.GRANTED else PermissionStatus.DENIED,
+                isRequired = false
+            )
+        )
+
         return list
     }
 
     override fun checkPermissionStatus(permission: String): PermissionStatus {
+        if (permission == "android.permission.WRITE_SETTINGS") {
+            val granted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                android.provider.Settings.System.canWrite(context)
+            } else {
+                true
+            }
+            return if (granted) PermissionStatus.GRANTED else PermissionStatus.DENIED
+        }
+
         val result = ContextCompat.checkSelfPermission(context, permission)
         return if (result == PackageManager.PERMISSION_GRANTED) {
             PermissionStatus.GRANTED
