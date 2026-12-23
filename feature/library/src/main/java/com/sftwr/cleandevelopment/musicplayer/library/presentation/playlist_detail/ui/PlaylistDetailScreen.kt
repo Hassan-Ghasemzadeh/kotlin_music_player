@@ -69,7 +69,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.ad.AdManager
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.rememberPlayerAwareBottomPadding
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.ScrollToTopButton
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ad.ListItemWithAd
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ad.PlaylistNativeAdCard
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ad.NativeAdCard
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ad.insertAdsEvery
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.TrackItem
@@ -337,7 +337,7 @@ fun PlaylistDetailScreen(
                                 }
                                 is ListItemWithAd.Ad -> {
                                     if (adManager != null) {
-                                        PlaylistNativeAdCard(adManager = adManager)
+                                        NativeAdCard(adManager = adManager)
                                     }
                                 }
                             }
