@@ -9,6 +9,10 @@ sealed class Playlist {
     abstract val trackCount: Int
     abstract val type: PlaylistType
 
+    val kind: PlaylistKind get() = type.kind
+    val isSmart: Boolean get() = type.isSmart
+    val isCustom: Boolean get() = type.isCustom
+
     /**
      * Default (Smart) Playlist dynamically computed or queried from device audio metadata.
      */
