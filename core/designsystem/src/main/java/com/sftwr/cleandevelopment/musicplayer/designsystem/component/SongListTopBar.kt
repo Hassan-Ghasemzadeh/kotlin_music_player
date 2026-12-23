@@ -4,9 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -46,6 +48,7 @@ fun SongListTopBar(
     onBackClick: (() -> Unit)? = null,
     onSearchClick: (() -> Unit)? = null,
     onSortByClick: () -> Unit = {},
+    isCentered: Boolean = true,
 ) {
     var showOverflowMenu by remember { mutableStateOf(false) }
     val palette = LocalColorPalette.current
@@ -59,26 +62,30 @@ fun SongListTopBar(
             .padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center
     ) {
-        // Centered title slot guaranteed never to be shifted by side actions
-        Text(
-            text = title,
-            color = Color.White,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth(0.58f)
-                .align(Alignment.Center)
-        )
+        if (isCentered) {
+            // Centered title slot guaranteed never to be shifted by side actions
+            Text(
+                text = title,
+                color = Color.White,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth(0.58f)
+                    .align(Alignment.Center)
+            )
+        }
 
-        // Leading actions (Back button)
-        if (onBackClick != null) {
-            Row(
-                modifier = Modifier.align(Alignment.CenterStart),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+        // Leading actions (Back button) + Title if not centered
+        Row(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .let { if (!isCentered) it.padding(end = 100.dp) else it },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (onBackClick != null) {
                 IconButton(onClick = onBackClick) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -86,6 +93,17 @@ fun SongListTopBar(
                         tint = Color.White
                     )
                 }
+            }
+            if (!isCentered) {
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = title,
+                    color = Color.White,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
 
