@@ -20,6 +20,7 @@ data class TrimUiState(
     val isLooping: Boolean = true,
     val zoomLevel: Float = 1.0f,
     val scrollOffsetFraction: Float = 0.0f,
+    val autoFollowEnabled: Boolean = true,
     val isSaveDialogOpen: Boolean = false,
     val isSaving: Boolean = false,
     val saveProgress: Float = 0.0f,
