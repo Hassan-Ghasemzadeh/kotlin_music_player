@@ -348,8 +348,9 @@ fun ArtistDetailScreen(
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = "${albums.size} Albums • ${songs.size} Tracks",
-                                    color = Color.White.copy(alpha = 0.7f),
-                                    fontSize = 13.sp
+                                    color = accent,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             }
                         }
