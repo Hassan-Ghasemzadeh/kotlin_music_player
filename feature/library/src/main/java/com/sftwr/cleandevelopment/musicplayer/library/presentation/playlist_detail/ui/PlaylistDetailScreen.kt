@@ -350,7 +350,7 @@ fun PlaylistDetailScreen(
                             modifier = Modifier
                                 .align(Alignment.CenterEnd)
                                 .padding(bottom = bottomPadding)
-                                .padding(end = 8.dp)
+                                .padding(end = 2.dp)
                         ) {
                             val currentSongs by rememberUpdatedState(songs)
                             val currentSongsWithAds by rememberUpdatedState(songsWithAds)
