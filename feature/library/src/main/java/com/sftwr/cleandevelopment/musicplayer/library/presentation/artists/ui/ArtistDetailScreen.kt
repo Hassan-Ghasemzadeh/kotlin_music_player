@@ -75,7 +75,10 @@ import com.sftwr.cleandevelopment.musicplayer.designsystem.component.GlassCard
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalAlbumArtworkEnabled
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
 import coil.compose.AsyncImage
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Sort
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SortByBottomSheet
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.surfaceCard
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.accent
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.gradientBrush
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Album
@@ -240,12 +243,40 @@ fun ArtistDetailScreen(
                                     tint = Color.White
                                 )
                             }
+                            val palette = LocalColorPalette.current
+                            val accent = palette.accent
+                            val surfaceCard = palette.surfaceCard
+
                             DropdownMenu(
                                 expanded = showOverflowMenu,
-                                onDismissRequest = { showOverflowMenu = false }
+                                onDismissRequest = { showOverflowMenu = false },
+                                containerColor = Color.Transparent,
+                                modifier = Modifier
+                                    .background(
+                                        color = surfaceCard,
+                                        shape = RoundedCornerShape(16.dp)
+                                    )
+                                    .border(
+                                        width = 1.dp,
+                                        color = accent.copy(alpha = 0.3f),
+                                        shape = RoundedCornerShape(16.dp)
+                                    )
                             ) {
                                 DropdownMenuItem(
-                                    text = { Text(androidx.compose.ui.res.stringResource(com.sftwr.cleandevelopment.musicplayer.designsystem.R.string.sort_by)) },
+                                    text = {
+                                        Text(
+                                            text = androidx.compose.ui.res.stringResource(com.sftwr.cleandevelopment.musicplayer.designsystem.R.string.sort_by),
+                                            color = Color.White,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Default.Sort,
+                                            contentDescription = null,
+                                            tint = accent
+                                        )
+                                    },
                                     onClick = {
                                         showOverflowMenu = false
                                         showSortBottomSheet = true
