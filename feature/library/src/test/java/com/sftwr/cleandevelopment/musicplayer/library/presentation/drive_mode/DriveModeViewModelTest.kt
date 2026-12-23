@@ -62,7 +62,12 @@ class DriveModeViewModelTest {
         override fun getFavoriteGenres(): Flow<List<GenreItem>> = error("Not implemented")
         override fun getCustomPlaylistsForBackup(): Flow<List<CustomPlaylistBackupInfo>> = error("Not implemented")
         override suspend fun exportCustomPlaylists(playlistIds: List<Long>, uri: Any) {}
-        override suspend fun importCustomPlaylists(uri: Any) {}
+        override suspend fun analyzeCustomPlaylistsImport(uri: Any): com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistImportAnalysis = error("Not implemented")
+        override suspend fun importCustomPlaylists(
+            uri: Any,
+            defaultPolicy: com.sftwr.cleandevelopment.musicplayer.domain.model.RestoreConflictPolicy,
+            playlistPolicies: Map<String, com.sftwr.cleandevelopment.musicplayer.domain.model.RestoreConflictPolicy>
+        ): com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistRestoreResult = com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistRestoreResult(0, 0, 0, 0, 0)
         override suspend fun createCustomPlaylist(name: String, songIds: List<Long>): Long = 0
         override suspend fun deleteCustomPlaylist(playlistId: Long) {}
         override suspend fun addSongToPlaylist(playlistId: Long, songId: Long) {}

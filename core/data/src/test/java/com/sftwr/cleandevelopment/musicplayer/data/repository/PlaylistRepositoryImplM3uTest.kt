@@ -12,9 +12,11 @@ import com.sftwr.cleandevelopment.musicplayer.data.model.SongEntity
 import com.sftwr.cleandevelopment.musicplayer.data.source.ContentStreamProvider
 import com.sftwr.cleandevelopment.musicplayer.data.source.local.PlaylistDao
 import com.sftwr.cleandevelopment.musicplayer.data.source.local.SongDao
+import com.sftwr.cleandevelopment.musicplayer.domain.model.ConflictMatchType
 import com.sftwr.cleandevelopment.musicplayer.domain.model.ExportedPlaylist
 import com.sftwr.cleandevelopment.musicplayer.domain.model.ExportedSong
 import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistBackupContainer
+import com.sftwr.cleandevelopment.musicplayer.domain.model.RestoreConflictPolicy
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
@@ -233,7 +235,208 @@ class PlaylistRepositoryImplM3uTest {
         assertEquals("Legacy Track", playlistSongs.first().title)
     }
 
+    @Test
+    fun analyzeCustomPlaylistsImport_detectsConflictsByNormalizedNameAndUuid() = runTest {
+        val existingId = fakePlaylistDao.insertPlaylist(
+            PlaylistEntity(id = 10L, name = "Chill Vibes", uuid = "uuid-123")
+        )
+        val song1 = SongEntity(
+            id = 1L, title = "Song A", artist = "Artist A", album = "Album A",
+            albumId = 1L, duration = 180000L, size = 1000L, path = "/path/a.mp3"
+        )
+        fakeSongDao.upsertSongs(listOf(song1))
+        fakePlaylistDao.insertPlaylistSongCrossRefs(listOf(PlaylistSongCrossRef(playlistId = existingId, songId = 1L)))
 
+        val m3uContent = """
+            #EXTM3U
+            #EXTPLAYLIST:chill vibes
+            #EXTPLAYLIST-UUID:uuid-123
+            #EXTINF:180,Artist A - Song A
+            /path/a.mp3
+
+            #EXTPLAYLIST:Brand New List
+            #EXTINF:180,Artist A - Song A
+            /path/a.mp3
+        """.trimIndent()
+
+        val testUri = TestUri("content://test/conflict_check.m3u")
+        val baos = ByteArrayOutputStream()
+        baos.write(m3uContent.toByteArray(Charsets.UTF_8))
+        fakeContentStreamProvider.fileDataMap[testUri] = baos
+
+        val analysis = repository.analyzeCustomPlaylistsImport(testUri)
+
+        assertEquals(2, analysis.totalPlaylistsInBackup)
+        assertTrue(analysis.hasConflicts)
+        assertEquals(1, analysis.conflicts.size)
+        assertEquals("Chill Vibes", analysis.conflicts.first().existingPlaylistName)
+        assertEquals(ConflictMatchType.UUID, analysis.conflicts.first().matchType)
+        assertEquals(1, analysis.nonConflictingPlaylists.size)
+        assertEquals("Brand New List", analysis.nonConflictingPlaylists.first().name)
+    }
+
+    @Test
+    fun importCustomPlaylists_withSkipPolicy_doesNotModifyExistingPlaylist() = runTest {
+        val existingId = fakePlaylistDao.insertPlaylist(PlaylistEntity(id = 10L, name = "Workout"))
+        val song1 = SongEntity(
+            id = 101L, title = "Push It", artist = "Salt-N-Pepa", album = "Album",
+            albumId = 1L, duration = 200000L, size = 1000L, path = "/path/pushit.mp3"
+        )
+        fakeSongDao.upsertSongs(listOf(song1))
+        fakePlaylistDao.insertPlaylistSongCrossRefs(listOf(PlaylistSongCrossRef(playlistId = existingId, songId = 101L)))
+
+        val m3uContent = """
+            #EXTM3U
+            #EXTPLAYLIST:Workout
+            #EXTINF:200,Salt-N-Pepa - Push It
+            /path/pushit.mp3
+        """.trimIndent()
+
+        val testUri = TestUri("content://test/skip.m3u")
+        val baos = ByteArrayOutputStream()
+        baos.write(m3uContent.toByteArray(Charsets.UTF_8))
+        fakeContentStreamProvider.fileDataMap[testUri] = baos
+
+        val result = repository.importCustomPlaylists(
+            uri = testUri,
+            defaultPolicy = RestoreConflictPolicy.SKIP
+        )
+
+        assertEquals(1, result.skippedCount)
+        assertEquals(0, result.mergedCount)
+        assertEquals(0, result.importedCount)
+
+        val playlists = fakePlaylistDao.getAllCustomPlaylistsOnce()
+        assertEquals(1, playlists.size)
+        assertEquals(1, fakePlaylistDao.getPlaylistSongsOnce(existingId).size)
+    }
+
+    @Test
+    fun importCustomPlaylists_withMergePolicy_appendsMissingTracksAndIsIdempotent() = runTest {
+        val existingId = fakePlaylistDao.insertPlaylist(PlaylistEntity(id = 10L, name = "Favorites"))
+        val song1 = SongEntity(
+            id = 101L, title = "Song One", artist = "Artist A", album = "Album A",
+            albumId = 1L, duration = 180000L, size = 1000L, path = "/path/song1.mp3"
+        )
+        val song2 = SongEntity(
+            id = 102L, title = "Song Two", artist = "Artist B", album = "Album B",
+            albumId = 2L, duration = 210000L, size = 1000L, path = "/path/song2.mp3"
+        )
+        fakeSongDao.upsertSongs(listOf(song1, song2))
+        fakePlaylistDao.insertPlaylistSongCrossRefs(listOf(PlaylistSongCrossRef(playlistId = existingId, songId = 101L)))
+
+        val m3uContent = """
+            #EXTM3U
+            #EXTPLAYLIST:Favorites
+            #EXTINF:180,Artist A - Song One
+            /path/song1.mp3
+            #EXTINF:210,Artist B - Song Two
+            /path/song2.mp3
+        """.trimIndent()
+
+        val testUri = TestUri("content://test/merge.m3u")
+        val baos = ByteArrayOutputStream()
+        baos.write(m3uContent.toByteArray(Charsets.UTF_8))
+        fakeContentStreamProvider.fileDataMap[testUri] = baos
+
+        // First merge pass
+        val result1 = repository.importCustomPlaylists(
+            uri = testUri,
+            defaultPolicy = RestoreConflictPolicy.MERGE
+        )
+
+        assertEquals(1, result1.mergedCount)
+        assertEquals(1, result1.totalTracksAdded) // Only song2 added
+
+        val songsAfterFirstMerge = fakePlaylistDao.getPlaylistSongsOnce(existingId)
+        assertEquals(2, songsAfterFirstMerge.size)
+
+        // Second merge pass (Idempotency test)
+        val result2 = repository.importCustomPlaylists(
+            uri = testUri,
+            defaultPolicy = RestoreConflictPolicy.MERGE
+        )
+
+        assertEquals(1, result2.mergedCount)
+        assertEquals(0, result2.totalTracksAdded) // 0 duplicates added!
+
+        val songsAfterSecondMerge = fakePlaylistDao.getPlaylistSongsOnce(existingId)
+        assertEquals(2, songsAfterSecondMerge.size)
+    }
+
+    @Test
+    fun importCustomPlaylists_withReplacePolicy_overwritesExistingTracks() = runTest {
+        val existingId = fakePlaylistDao.insertPlaylist(PlaylistEntity(id = 10L, name = "Pop Hits"))
+        val oldSong = SongEntity(
+            id = 99L, title = "Old Song", artist = "Old Artist", album = "Album",
+            albumId = 1L, duration = 120000L, size = 1000L, path = "/path/old.mp3"
+        )
+        val newSong = SongEntity(
+            id = 100L, title = "New Hit", artist = "New Star", album = "Album",
+            albumId = 2L, duration = 180000L, size = 1000L, path = "/path/new.mp3"
+        )
+        fakeSongDao.upsertSongs(listOf(oldSong, newSong))
+        fakePlaylistDao.insertPlaylistSongCrossRefs(listOf(PlaylistSongCrossRef(playlistId = existingId, songId = 99L)))
+
+        val m3uContent = """
+            #EXTM3U
+            #EXTPLAYLIST:Pop Hits
+            #EXTINF:180,New Star - New Hit
+            /path/new.mp3
+        """.trimIndent()
+
+        val testUri = TestUri("content://test/replace.m3u")
+        val baos = ByteArrayOutputStream()
+        baos.write(m3uContent.toByteArray(Charsets.UTF_8))
+        fakeContentStreamProvider.fileDataMap[testUri] = baos
+
+        val result = repository.importCustomPlaylists(
+            uri = testUri,
+            defaultPolicy = RestoreConflictPolicy.REPLACE
+        )
+
+        assertEquals(1, result.replacedCount)
+
+        val updatedSongs = fakePlaylistDao.getPlaylistSongsOnce(existingId)
+        assertEquals(1, updatedSongs.size)
+        assertEquals(100L, updatedSongs.first().id)
+        assertEquals("New Hit", updatedSongs.first().title)
+    }
+
+    @Test
+    fun importCustomPlaylists_withKeepBothPolicy_createsRenamedPlaylist() = runTest {
+        fakePlaylistDao.insertPlaylist(PlaylistEntity(id = 10L, name = "Party Mix"))
+
+        val song1 = SongEntity(
+            id = 101L, title = "Dance Track", artist = "DJ", album = "Album",
+            albumId = 1L, duration = 200000L, size = 1000L, path = "/path/dance.mp3"
+        )
+        fakeSongDao.upsertSongs(listOf(song1))
+
+        val m3uContent = """
+            #EXTM3U
+            #EXTPLAYLIST:Party Mix
+            #EXTINF:200,DJ - Dance Track
+            /path/dance.mp3
+        """.trimIndent()
+
+        val testUri = TestUri("content://test/keep_both.m3u")
+        val baos = ByteArrayOutputStream()
+        baos.write(m3uContent.toByteArray(Charsets.UTF_8))
+        fakeContentStreamProvider.fileDataMap[testUri] = baos
+
+        val result = repository.importCustomPlaylists(
+            uri = testUri,
+            defaultPolicy = RestoreConflictPolicy.KEEP_BOTH
+        )
+
+        assertEquals(1, result.importedCount)
+
+        val allPlaylists = fakePlaylistDao.getAllCustomPlaylistsOnce()
+        assertEquals(2, allPlaylists.size)
+        assertTrue(allPlaylists.any { it.name == "Party Mix" })
+        assertTrue(allPlaylists.any { it.name == "Party Mix (Restored)" })
+    }
 
     private class FakeContentStreamProvider : ContentStreamProvider {
         val fileDataMap = mutableMapOf<Uri, ByteArrayOutputStream>()
@@ -283,6 +486,11 @@ class PlaylistRepositoryImplM3uTest {
             return id
         }
 
+        override suspend fun updatePlaylist(playlist: PlaylistEntity) {
+            playlists.removeAll { it.id == playlist.id }
+            playlists.add(playlist)
+        }
+
         override suspend fun deletePlaylist(playlistId: Long) {
             playlists.removeAll { it.id == playlistId }
             crossRefs.removeAll { it.playlistId == playlistId }
@@ -294,6 +502,10 @@ class PlaylistRepositoryImplM3uTest {
 
         override suspend fun insertPlaylistSongCrossRefs(crossRefs: List<PlaylistSongCrossRef>) {
             this.crossRefs.addAll(crossRefs)
+        }
+
+        override suspend fun deletePlaylistSongCrossRefsForPlaylist(playlistId: Long) {
+            crossRefs.removeAll { it.playlistId == playlistId }
         }
 
         override suspend fun deletePlaylistSongCrossRef(playlistId: Long, songId: Long) {

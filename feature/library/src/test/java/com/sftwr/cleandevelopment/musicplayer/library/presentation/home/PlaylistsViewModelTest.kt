@@ -69,7 +69,12 @@ class PlaylistsViewModelTest {
         override suspend fun recordSongPlayed(songId: Long) {}
         override fun getCustomPlaylistsForBackup(): Flow<List<CustomPlaylistBackupInfo>> = emptyFlow()
         override suspend fun exportCustomPlaylists(playlistIds: List<Long>, uri: Any) {}
-        override suspend fun importCustomPlaylists(uri: Any) {}
+        override suspend fun analyzeCustomPlaylistsImport(uri: Any): com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistImportAnalysis = error("Not implemented")
+        override suspend fun importCustomPlaylists(
+            uri: Any,
+            defaultPolicy: com.sftwr.cleandevelopment.musicplayer.domain.model.RestoreConflictPolicy,
+            playlistPolicies: Map<String, com.sftwr.cleandevelopment.musicplayer.domain.model.RestoreConflictPolicy>
+        ): com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistRestoreResult = com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistRestoreResult(0, 0, 0, 0, 0)
     }
 
     private val fakeMusicRepository = object : MusicRepository {
