@@ -297,6 +297,13 @@ class TrimViewModel @Inject constructor(
         }
     }
 
+    fun toggleAutoFollow() {
+        _uiState.update { it.copy(autoFollowEnabled = !it.autoFollowEnabled) }
+    }
+
+    fun setAutoFollowEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(autoFollowEnabled = enabled) }
+    }
 
     fun onOpenSaveDialog() {
         previewPlayer.pause()
