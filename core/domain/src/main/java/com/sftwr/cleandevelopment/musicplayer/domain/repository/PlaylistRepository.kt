@@ -19,6 +19,7 @@ interface PlaylistManagementRepository {
     fun getPlaylists(): Flow<List<Playlist>>
     fun getPlaylistSongs(playlistId: Long, playlistType: PlaylistType): Flow<List<Song>>
     suspend fun createCustomPlaylist(name: String, songIds: List<Long> = emptyList()): Long
+    suspend fun renameCustomPlaylist(playlistId: Long, name: String)
     suspend fun deleteCustomPlaylist(playlistId: Long)
     suspend fun addSongToPlaylist(playlistId: Long, songId: Long)
     suspend fun removeSongFromPlaylist(playlistId: Long, songId: Long)

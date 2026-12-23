@@ -491,6 +491,13 @@ class PlaylistRepositoryImplM3uTest {
             playlists.add(playlist)
         }
 
+        override suspend fun renamePlaylist(playlistId: Long, name: String) {
+            val index = playlists.indexOfFirst { it.id == playlistId }
+            if (index != -1) {
+                playlists[index] = playlists[index].copy(name = name)
+            }
+        }
+
         override suspend fun deletePlaylist(playlistId: Long) {
             playlists.removeAll { it.id == playlistId }
             crossRefs.removeAll { it.playlistId == playlistId }

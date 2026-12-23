@@ -166,6 +166,10 @@ class PlaylistRepositoryImpl @Inject constructor(
         playlistId
     }
 
+    override suspend fun renameCustomPlaylist(playlistId: Long, name: String) = withContext(Dispatchers.IO) {
+        playlistDao.renamePlaylist(playlistId, name)
+    }
+
     override suspend fun deleteCustomPlaylist(playlistId: Long) = withContext(Dispatchers.IO) {
         playlistDao.deletePlaylist(playlistId)
     }
