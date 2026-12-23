@@ -11,6 +11,7 @@ data class PlaylistBackupContainer(
 
 @Serializable
 data class ExportedPlaylist(
+    val uuid: String? = null,
     val name: String,
     val createdAt: Long,
     val tracks: List<ExportedSong>
@@ -35,4 +36,41 @@ data class CustomPlaylistBackupInfo(
     val name: String,
     val trackCount: Int,
     val createdAt: Long
+)
+
+enum class RestoreConflictPolicy {
+    SKIP,
+    MERGE,
+    REPLACE,
+    KEEP_BOTH
+}
+
+enum class ConflictMatchType {
+    UUID,
+    NAME
+}
+
+data class PlaylistImportConflict(
+    val incomingPlaylist: ExportedPlaylist,
+    val existingPlaylistId: Long,
+    val existingPlaylistName: String,
+    val existingTrackCount: Int,
+    val matchType: ConflictMatchType
+)
+
+data class PlaylistImportAnalysis(
+    val uri: String,
+    val totalPlaylistsInBackup: Int,
+    val conflicts: List<PlaylistImportConflict>,
+    val nonConflictingPlaylists: List<ExportedPlaylist>
+) {
+    val hasConflicts: Boolean get() = conflicts.isNotEmpty()
+}
+
+data class PlaylistRestoreResult(
+    val importedCount: Int,
+    val mergedCount: Int,
+    val skippedCount: Int,
+    val replacedCount: Int,
+    val totalTracksAdded: Int
 )

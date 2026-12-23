@@ -5,7 +5,10 @@ import com.sftwr.cleandevelopment.musicplayer.domain.model.Artist
 import com.sftwr.cleandevelopment.musicplayer.domain.model.CustomPlaylistBackupInfo
 import com.sftwr.cleandevelopment.musicplayer.domain.model.GenreItem
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
+import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistImportAnalysis
+import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistRestoreResult
 import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistType
+import com.sftwr.cleandevelopment.musicplayer.domain.model.RestoreConflictPolicy
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Song
 import kotlinx.coroutines.flow.Flow
 
@@ -41,7 +44,12 @@ interface PlaylistBackupRepository {
     suspend fun recordSongPlayed(songId: Long)
     fun getCustomPlaylistsForBackup(): Flow<List<CustomPlaylistBackupInfo>>
     suspend fun exportCustomPlaylists(playlistIds: List<Long>, uri: Any)
-    suspend fun importCustomPlaylists(uri: Any)
+    suspend fun analyzeCustomPlaylistsImport(uri: Any): PlaylistImportAnalysis
+    suspend fun importCustomPlaylists(
+        uri: Any,
+        defaultPolicy: RestoreConflictPolicy = RestoreConflictPolicy.MERGE,
+        playlistPolicies: Map<String, RestoreConflictPolicy> = emptyMap()
+    ): PlaylistRestoreResult
 }
 
 /**
