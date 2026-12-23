@@ -2,6 +2,7 @@ package com.sftwr.cleandevelopment.musicplayer.library.presentation.components.a
 
 import android.graphics.Color as AndroidColor
 import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
 import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
@@ -44,7 +45,8 @@ private const val TAG = "NativeAdCard"
 fun NativeAdCard(
     adManager: AdManager,
     modifier: Modifier = Modifier,
-    zoneId: String = "6afc4fc96cbc4169d6c3847c"
+    zoneId: String = "6afc4fc96cbc4169d6c3847c",
+    isCompact: Boolean = false
 ) {
     val isAdFree by adManager.isAdFree.collectAsStateWithLifecycle()
     if (isAdFree) return
@@ -87,7 +89,7 @@ fun NativeAdCard(
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(vertical = 6.dp),
+                .padding(vertical = if (isCompact) 4.dp else 6.dp),
             contentAlignment = Alignment.Center
         ) {
             AndroidView(
@@ -108,9 +110,9 @@ fun NativeAdCard(
                         background = backgroundDrawable
                         setPadding(
                             (12 * density).toInt(),
+                            (10 * density).toInt(),
                             (12 * density).toInt(),
-                            (12 * density).toInt(),
-                            (12 * density).toInt()
+                            (10 * density).toInt()
                         )
                     }
 
@@ -132,8 +134,9 @@ fun NativeAdCard(
                         )
                     }
 
+                    val logoSize = if (isCompact) 36 else 42
                     val logoView = ImageView(ctx).apply {
-                        val size = (42 * density).toInt()
+                        val size = (logoSize * density).toInt()
                         layoutParams = LinearLayout.LayoutParams(size, size).apply {
                             rightMargin = (10 * density).toInt()
                         }
@@ -151,14 +154,15 @@ fun NativeAdCard(
 
                     val sponsoredView = TextView(ctx).apply {
                         text = "ADVERTISEMENT"
-                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f)
                         setTextColor("#00E676".toColorInt())
                     }
 
                     val titleView = TextView(ctx).apply {
-                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, if (isCompact) 14f else 15f)
                         setTextColor(AndroidColor.WHITE)
                         maxLines = 1
+                        ellipsize = TextUtils.TruncateAt.END
                     }
 
                     textColumn.addView(sponsoredView)
@@ -169,20 +173,22 @@ fun NativeAdCard(
 
                     // Description text
                     val descView = TextView(ctx).apply {
-                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                         setTextColor("#B0FFFFFF".toColorInt())
-                        maxLines = 2
-                        setPadding(0, (6 * density).toInt(), 0, (6 * density).toInt())
+                        maxLines = if (isCompact) 1 else 2
+                        ellipsize = TextUtils.TruncateAt.END
+                        setPadding(0, (4 * density).toInt(), 0, (4 * density).toInt())
                     }
 
-                    // Media FrameLayout (Image / Video)
+                    // Media FrameLayout (Image / Video) - Bounded height in compact mode to prevent layout shifts & viewport dominance
+                    val mediaHeight = if (isCompact) 85 else 140
                     val mediaView = FrameLayout(ctx).apply {
                         layoutParams = LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
-                            (160 * density).toInt()
+                            (mediaHeight * density).toInt()
                         ).apply {
-                            topMargin = (6 * density).toInt()
-                            bottomMargin = (8 * density).toInt()
+                            topMargin = (4 * density).toInt()
+                            bottomMargin = (6 * density).toInt()
                         }
                     }
 
@@ -190,15 +196,15 @@ fun NativeAdCard(
                     val ctaButton = Button(ctx).apply {
                         layoutParams = LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
-                            (42 * density).toInt()
+                            (38 * density).toInt()
                         )
                         val btnDrawable = GradientDrawable().apply {
                             setColor("#7C4DFF".toColorInt())
-                            cornerRadius = 12 * density
+                            cornerRadius = 10 * density
                         }
                         background = btnDrawable
                         setTextColor(AndroidColor.WHITE)
-                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                     }
 
                     mainLayout.addView(headerRow)
@@ -234,4 +240,22 @@ fun NativeAdCard(
             )
         }
     }
+}
+
+/**
+ * Shared, stateless inline native ad card optimized and bounded for playlist detail screens
+ * and track lists, preventing viewport height dominance and scroll thrashing.
+ */
+@Composable
+fun PlaylistNativeAdCard(
+    adManager: AdManager,
+    modifier: Modifier = Modifier,
+    zoneId: String = "6afc4fc96cbc4169d6c3847c"
+) {
+    NativeAdCard(
+        adManager = adManager,
+        modifier = modifier,
+        zoneId = zoneId,
+        isCompact = true
+    )
 }
