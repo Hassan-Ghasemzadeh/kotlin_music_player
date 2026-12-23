@@ -66,7 +66,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.ad.AdManager
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.rememberPlayerAwareBottomPadding
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.ScrollToTopButton
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ad.ListItemWithAd
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ad.NativeAdCard
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ad.PlaylistNativeAdCard
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ad.insertAdsEvery
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.TrackItem
@@ -74,9 +74,6 @@ import com.sftwr.cleandevelopment.musicplayer.model.SongSortField
 import com.sftwr.cleandevelopment.musicplayer.model.SongSortOption
 import kotlinx.coroutines.launch
 
-/**
- * Detailed Playlist view displaying playlist info header and song list using optimized LazyColumn, TrackItem, FAB and AlphabetIndexerBar.
- */
 @Composable
 fun PlaylistDetailScreen(
     modifier: Modifier = Modifier,
@@ -292,12 +289,21 @@ fun PlaylistDetailScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         contentPadding = PaddingValues(bottom = bottomPadding)
                     ) {
-                        items(songsWithAds, key = { item ->
-                            when (item) {
-                                is ListItemWithAd.Item -> "song_${item.data.id}"
-                                is ListItemWithAd.Ad -> item.adKey
+                        items(
+                            items = songsWithAds,
+                            key = { item ->
+                                when (item) {
+                                    is ListItemWithAd.Item -> "song_${item.data.id}"
+                                    is ListItemWithAd.Ad -> item.adKey
+                                }
+                            },
+                            contentType = { item ->
+                                when (item) {
+                                    is ListItemWithAd.Item -> "song"
+                                    is ListItemWithAd.Ad -> "ad"
+                                }
                             }
-                        }) { item ->
+                        ) { item ->
                             when (item) {
                                 is ListItemWithAd.Item -> {
                                     val song = item.data
@@ -328,7 +334,7 @@ fun PlaylistDetailScreen(
                                 }
                                 is ListItemWithAd.Ad -> {
                                     if (adManager != null) {
-                                        NativeAdCard(adManager = adManager)
+                                        PlaylistNativeAdCard(adManager = adManager)
                                     }
                                 }
                             }
@@ -365,19 +371,20 @@ fun PlaylistDetailScreen(
                             )
                         }
                     }
-                }
 
-                ScrollToTopButton(
-                    isScrolling = listState.isScrollInProgress,
-                    onClick = {
-                        coroutineScope.launch {
-                            listState.animateScrollToItem(0)
-                        }
-                    },
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(bottom = bottomPadding + 8.dp)
-                )
+                    // Scroll-to-Top button positioned above the mini player and centered horizontally
+                    ScrollToTopButton(
+                        isScrolling = listState.isScrollInProgress,
+                        onClick = {
+                            coroutineScope.launch {
+                                listState.animateScrollToItem(0)
+                            }
+                        },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = bottomPadding + 15.dp)
+                    )
+                }
             }
         }
     }
