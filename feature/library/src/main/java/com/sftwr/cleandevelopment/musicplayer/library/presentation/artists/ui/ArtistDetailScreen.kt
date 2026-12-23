@@ -55,6 +55,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.Job
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +69,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.AlphabetIndexMapper
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.AlphabetIndexerBar
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.GlassCard
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
@@ -415,23 +418,26 @@ fun ArtistDetailScreen(
                                     .padding(bottom = bottomPadding)
                                     .padding(end = 2.dp)
                             ) {
+                                val currentSongs by rememberUpdatedState(songs)
+                                val currentAlbums by rememberUpdatedState(albums)
+                                var scrollJob by remember { mutableStateOf<Job?>(null) }
+
                                 AlphabetIndexerBar(
                                     letters = alphabet,
                                     onLetterSelected = { targetLetter ->
-                                        val targetChar = targetLetter.uppercase().firstOrNull()
-                                        if (targetChar != null && songs.isNotEmpty()) {
-                                            val headerOffset = if (albums.isNotEmpty()) 1 else 0
-                                            val songIndex = songs.indexOfFirst { song ->
-                                                val firstChar = song.title.trimStart().firstOrNull()?.uppercaseChar()
-                                                firstChar != null && firstChar >= targetChar
-                                            }
-                                            val targetIndex = if (songIndex != -1) {
-                                                songIndex + headerOffset
-                                            } else {
-                                                songs.lastIndex + headerOffset
-                                            }
-                                            coroutineScope.launch {
-                                                listState.scrollToItem(targetIndex)
+                                        scrollJob?.cancel()
+                                        scrollJob = coroutineScope.launch {
+                                            val songIndex = AlphabetIndexMapper.findSongIndexForLetter(currentSongs, targetLetter) { it.title }
+                                            val leadingHeaderCount = if (currentAlbums.isNotEmpty()) 1 else 0
+                                            val totalListItems = leadingHeaderCount + currentSongs.size
+                                            val listIndex = AlphabetIndexMapper.mapSongIndexToListIndex(
+                                                songIndex = songIndex,
+                                                leadingHeaderCount = leadingHeaderCount,
+                                                totalListItems = totalListItems,
+                                                adOffsets = emptyList()
+                                            )
+                                            if (listIndex != null) {
+                                                listState.scrollToItem(listIndex)
                                             }
                                         }
                                     }
