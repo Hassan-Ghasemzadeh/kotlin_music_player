@@ -365,7 +365,7 @@ fun FavoritesScreen(
                                                     modifier = Modifier
                                                         .align(Alignment.CenterEnd)
                                                         .padding(bottom = bottomPadding)
-                                                        .padding(end = 8.dp)
+                                                        .padding(end = 2.dp)
                                                 ) {
                                                     val currentSongs by rememberUpdatedState(uiState.favoriteSongs)
                                                     var scrollJob by remember { mutableStateOf<Job?>(null) }
