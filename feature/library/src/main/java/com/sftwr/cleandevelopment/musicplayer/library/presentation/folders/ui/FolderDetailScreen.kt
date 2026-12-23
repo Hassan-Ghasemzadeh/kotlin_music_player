@@ -168,7 +168,8 @@ fun FolderDetailScreen(
                     title = folderName,
                     onBackClick = onBackClick,
                     onSearchClick = onSearchClick,
-                    onSortByClick = { showSortBottomSheet = true }
+                    onSortByClick = { showSortBottomSheet = true },
+                    isCentered = false
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
