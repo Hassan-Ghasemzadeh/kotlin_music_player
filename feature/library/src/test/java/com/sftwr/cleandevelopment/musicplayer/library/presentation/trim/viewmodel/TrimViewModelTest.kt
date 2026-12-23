@@ -113,6 +113,26 @@ class TrimViewModelTest {
         viewModel.onCloseSaveDialog()
         assertFalse(viewModel.uiState.value.isSaveDialogOpen)
     }
+
+    @Test
+    fun `updateScrollOffset updates scrollOffsetFraction when zoomed in`() = runTest {
+        viewModel.zoomIn() // zoomLevel 1.5f
+        viewModel.updateScrollOffset(0.4f)
+        assertEquals(0.4f, viewModel.uiState.value.scrollOffsetFraction)
+
+        viewModel.zoomOut() // zoomLevel 1.0f
+        viewModel.updateScrollOffset(0.4f) // should be clamped to 0f when zoomLevel <= 1.0f
+        assertEquals(0.0f, viewModel.uiState.value.scrollOffsetFraction)
+    }
+
+    @Test
+    fun `toggleAutoFollow toggles autoFollowEnabled state`() = runTest {
+        assertTrue(viewModel.uiState.value.autoFollowEnabled)
+        viewModel.toggleAutoFollow()
+        assertFalse(viewModel.uiState.value.autoFollowEnabled)
+        viewModel.toggleAutoFollow()
+        assertTrue(viewModel.uiState.value.autoFollowEnabled)
+    }
 }
 
 // Fakes for testing
