@@ -394,11 +394,9 @@ fun PlaylistDetailScreen(
             currentOption = sortOption,
             onSortFieldSelected = { field ->
                 onSortFieldSelected(field)
-                showSortBottomSheet = false
             },
             onToggleSortDirection = {
                 onToggleSortDirection()
-                showSortBottomSheet = false
             },
             onDismissRequest = { showSortBottomSheet = false }
         )
