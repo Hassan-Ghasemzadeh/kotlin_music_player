@@ -4,8 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.LayoutDirection
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.gradientBrush
 import com.sftwr.cleandevelopment.musicplayer.domain.model.ColorPalette
@@ -45,7 +48,7 @@ fun TrimScreenNormalPreview() {
         zoomLevel = 1.0f
     )
 
-    androidx.compose.runtime.CompositionLocalProvider(
+    CompositionLocalProvider(
         LocalColorPalette provides ColorPalette.NEON_DARK
     ) {
         Box(
@@ -80,9 +83,9 @@ fun TrimScreenNormalPreview() {
     }
 }
 
-@Preview(name = "Zoomed Waveform (2.5x)", widthDp = 412, heightDp = 915, showBackground = true)
+@Preview(name = "Zoomed Waveform (2.5x LTR)", widthDp = 412, heightDp = 915, showBackground = true)
 @Composable
-fun TrimScreenZoomedPreview() {
+fun TrimScreenZoomed25LtrPreview() {
     val sampleInfo = TrackAudioInfo(
         songId = 1L,
         title = "Golaye Kaghazi",
@@ -109,8 +112,204 @@ fun TrimScreenZoomedPreview() {
         scrollOffsetFraction = 0.3f
     )
 
-    androidx.compose.runtime.CompositionLocalProvider(
-        LocalColorPalette provides ColorPalette.NEON_DARK
+    CompositionLocalProvider(
+        LocalColorPalette provides ColorPalette.NEON_DARK,
+        LocalLayoutDirection provides LayoutDirection.Ltr
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ColorPalette.NEON_DARK.gradientBrush)
+        ) {
+            TrimScreen(
+                state = state,
+                onBackClick = {},
+                onSaveClick = {},
+                onStartMsChanged = {},
+                onEndMsChanged = {},
+                onAdjustStartMs = {},
+                onAdjustEndMs = {},
+                onSnapStartToCurrent = {},
+                onSnapEndToCurrent = {},
+                onTogglePlayPausePreview = {},
+                onStepBack1s = {},
+                onStepForward1s = {},
+                onSeekPreviewTo = {},
+                onToggleLooping = {},
+                onZoomIn = {},
+                onZoomOut = {},
+                onScrollChanged = {},
+                onSaveOptionSelected = {},
+                onCustomFileNameChanged = {},
+                onConfirmSave = {},
+                onCloseSaveDialog = {}
+            )
+        }
+    }
+}
+
+@Preview(name = "Zoomed Waveform (2.5x RTL)", widthDp = 412, heightDp = 915, showBackground = true)
+@Composable
+fun TrimScreenZoomed25RtlPreview() {
+    val sampleInfo = TrackAudioInfo(
+        songId = 1L,
+        title = "Golaye Kaghazi",
+        artist = "Masoud Bakhtiari",
+        album = "Bakhtiari Songs",
+        format = "MP3",
+        sampleRate = 44100,
+        bitrate = 320000,
+        durationMs = 194000L,
+        uri = "",
+        path = ""
+    )
+    val sampleWaveform = AudioWaveformData(
+        amplitudes = List(150) { (0.2f + 0.6f * kotlin.math.sin(it.toDouble() * 0.2).toFloat()).coerceIn(0.1f, 1.0f) }
+    )
+    val state = TrimUiState(
+        isLoading = false,
+        isExtractingWaveform = false,
+        trackInfo = sampleInfo,
+        waveformData = sampleWaveform,
+        trimRange = TrimRange(startMs = 45000L, endMs = 95000L),
+        playbackPositionMs = 50000L,
+        zoomLevel = 2.5f,
+        scrollOffsetFraction = 0.3f
+    )
+
+    CompositionLocalProvider(
+        LocalColorPalette provides ColorPalette.NEON_DARK,
+        LocalLayoutDirection provides LayoutDirection.Rtl
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ColorPalette.NEON_DARK.gradientBrush)
+        ) {
+            TrimScreen(
+                state = state,
+                onBackClick = {},
+                onSaveClick = {},
+                onStartMsChanged = {},
+                onEndMsChanged = {},
+                onAdjustStartMs = {},
+                onAdjustEndMs = {},
+                onSnapStartToCurrent = {},
+                onSnapEndToCurrent = {},
+                onTogglePlayPausePreview = {},
+                onStepBack1s = {},
+                onStepForward1s = {},
+                onSeekPreviewTo = {},
+                onToggleLooping = {},
+                onZoomIn = {},
+                onZoomOut = {},
+                onScrollChanged = {},
+                onSaveOptionSelected = {},
+                onCustomFileNameChanged = {},
+                onConfirmSave = {},
+                onCloseSaveDialog = {}
+            )
+        }
+    }
+}
+
+@Preview(name = "Zoomed Waveform (3.0x LTR)", widthDp = 412, heightDp = 915, showBackground = true)
+@Composable
+fun TrimScreenZoomed30LtrPreview() {
+    val sampleInfo = TrackAudioInfo(
+        songId = 1L,
+        title = "Golaye Kaghazi",
+        artist = "Masoud Bakhtiari",
+        album = "Bakhtiari Songs",
+        format = "MP3",
+        sampleRate = 44100,
+        bitrate = 320000,
+        durationMs = 194000L,
+        uri = "",
+        path = ""
+    )
+    val sampleWaveform = AudioWaveformData(
+        amplitudes = List(150) { (0.2f + 0.6f * kotlin.math.sin(it.toDouble() * 0.2).toFloat()).coerceIn(0.1f, 1.0f) }
+    )
+    val state = TrimUiState(
+        isLoading = false,
+        isExtractingWaveform = false,
+        trackInfo = sampleInfo,
+        waveformData = sampleWaveform,
+        trimRange = TrimRange(startMs = 45000L, endMs = 95000L),
+        playbackPositionMs = 70000L,
+        zoomLevel = 3.0f,
+        scrollOffsetFraction = 0.4f
+    )
+
+    CompositionLocalProvider(
+        LocalColorPalette provides ColorPalette.NEON_DARK,
+        LocalLayoutDirection provides LayoutDirection.Ltr
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ColorPalette.NEON_DARK.gradientBrush)
+        ) {
+            TrimScreen(
+                state = state,
+                onBackClick = {},
+                onSaveClick = {},
+                onStartMsChanged = {},
+                onEndMsChanged = {},
+                onAdjustStartMs = {},
+                onAdjustEndMs = {},
+                onSnapStartToCurrent = {},
+                onSnapEndToCurrent = {},
+                onTogglePlayPausePreview = {},
+                onStepBack1s = {},
+                onStepForward1s = {},
+                onSeekPreviewTo = {},
+                onToggleLooping = {},
+                onZoomIn = {},
+                onZoomOut = {},
+                onScrollChanged = {},
+                onSaveOptionSelected = {},
+                onCustomFileNameChanged = {},
+                onConfirmSave = {},
+                onCloseSaveDialog = {}
+            )
+        }
+    }
+}
+
+@Preview(name = "Zoomed Waveform (3.0x RTL)", widthDp = 412, heightDp = 915, showBackground = true)
+@Composable
+fun TrimScreenZoomed30RtlPreview() {
+    val sampleInfo = TrackAudioInfo(
+        songId = 1L,
+        title = "Golaye Kaghazi",
+        artist = "Masoud Bakhtiari",
+        album = "Bakhtiari Songs",
+        format = "MP3",
+        sampleRate = 44100,
+        bitrate = 320000,
+        durationMs = 194000L,
+        uri = "",
+        path = ""
+    )
+    val sampleWaveform = AudioWaveformData(
+        amplitudes = List(150) { (0.2f + 0.6f * kotlin.math.sin(it.toDouble() * 0.2).toFloat()).coerceIn(0.1f, 1.0f) }
+    )
+    val state = TrimUiState(
+        isLoading = false,
+        isExtractingWaveform = false,
+        trackInfo = sampleInfo,
+        waveformData = sampleWaveform,
+        trimRange = TrimRange(startMs = 45000L, endMs = 95000L),
+        playbackPositionMs = 70000L,
+        zoomLevel = 3.0f,
+        scrollOffsetFraction = 0.4f
+    )
+
+    CompositionLocalProvider(
+        LocalColorPalette provides ColorPalette.NEON_DARK,
+        LocalLayoutDirection provides LayoutDirection.Rtl
     ) {
         Box(
             modifier = Modifier
@@ -167,7 +366,7 @@ fun TrimScreenExtractingPreview() {
         zoomLevel = 1.0f
     )
 
-    androidx.compose.runtime.CompositionLocalProvider(
+    CompositionLocalProvider(
         LocalColorPalette provides ColorPalette.NEON_DARK
     ) {
         Box(
@@ -234,7 +433,7 @@ fun TrimScreenSaveDialogPreview() {
         customFileName = "Golaye_Kaghazi_trimmed"
     )
 
-    androidx.compose.runtime.CompositionLocalProvider(
+    CompositionLocalProvider(
         LocalColorPalette provides ColorPalette.NEON_DARK
     ) {
         Box(
