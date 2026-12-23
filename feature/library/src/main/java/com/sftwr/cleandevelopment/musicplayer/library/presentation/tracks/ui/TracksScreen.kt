@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -56,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.AlphabetIndexMapper
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.AlphabetIndexerBar
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SongListTopBar
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SortByBottomSheet
@@ -79,6 +81,7 @@ import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.viewmodel.TracksViewModel
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.components.AnimatedVisualizer
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -372,24 +375,25 @@ fun TracksScreen(
                                             .padding(bottom = bottomPadding)
                                             .padding(end = 2.dp)
                                     ) {
+                                        val currentSongs by rememberUpdatedState(songs)
+                                        val currentSongsWithAds by rememberUpdatedState(songsWithAds)
+                                        var scrollJob by remember { mutableStateOf<Job?>(null) }
+
                                         AlphabetIndexerBar(
                                             letters = alphabet,
                                             onLetterSelected = { targetLetter ->
-                                                val targetChar = targetLetter.uppercase().firstOrNull()
-                                                if (targetChar != null && songsWithAds.isNotEmpty()) {
-                                                    var targetIndex = songsWithAds.indexOfFirst { item ->
-                                                        if (item is ListItemWithAd.Item) {
-                                                            val firstChar = item.data.title.trimStart().firstOrNull()?.uppercaseChar()
-                                                            firstChar != null && firstChar >= targetChar
-                                                        } else false
-                                                    }
-                                                    if (targetIndex == -1) {
-                                                        targetIndex = songsWithAds.indexOfLast { it is ListItemWithAd.Item }
-                                                    }
-                                                    if (targetIndex != -1) {
-                                                        coroutineScope.launch {
-                                                            listState.scrollToItem(targetIndex)
-                                                        }
+                                                scrollJob?.cancel()
+                                                scrollJob = coroutineScope.launch {
+                                                    val songIndex = AlphabetIndexMapper.findSongIndexForLetter(currentSongs, targetLetter) { it.title }
+                                                    val adOffsets = currentSongsWithAds.indices.filter { currentSongsWithAds[it] is ListItemWithAd.Ad }
+                                                    val listIndex = AlphabetIndexMapper.mapSongIndexToListIndex(
+                                                        songIndex = songIndex,
+                                                        leadingHeaderCount = 0,
+                                                        totalListItems = currentSongsWithAds.size,
+                                                        adOffsets = adOffsets
+                                                    )
+                                                    if (listIndex != null) {
+                                                        listState.scrollToItem(listIndex)
                                                     }
                                                 }
                                             }
