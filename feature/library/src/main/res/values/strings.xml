@@ -47,6 +47,12 @@
     <string name="deselect_all">Deselect All</string>
     <string name="save_playlist">Save Playlist (%1$d)</string>
     <string name="error_playlist_name_empty">Playlist name cannot be empty</string>
+    <string name="rename_playlist">Rename Playlist</string>
+    <string name="delete_playlist">Delete Playlist</string>
+    <string name="share_playlist">Share Playlist</string>
+    <string name="delete_playlist_confirm_title">Delete Playlist</string>
+    <string name="delete_playlist_confirm_msg">Are you sure you want to delete \"%1$s\"? This playlist contains %2$d tracks. This action cannot be undone.</string>
+    <string name="more_options">More options</string>
 
     <!-- Contextual Actions & Song Menu -->
     <string name="add_to_playlist">Add to Playlist</string>

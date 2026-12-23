@@ -1,7 +1,10 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.home.navigation
 
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.viewmodel.HomeActions
-
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -10,8 +13,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.ui.HomeScreen
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.viewmodel.HomeActions
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.viewmodel.HomeUiEvent
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.viewmodel.HomeViewModel
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.viewmodel.PlaylistsUiEffect
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.viewmodel.PlaylistsViewModel
 import kotlinx.coroutines.flow.collectLatest
 
@@ -53,6 +58,57 @@ fun HomeRoute(
         }
     }
 
+    // Handle playlist effects (Share audio files, Snackbar)
+    LaunchedEffect(Unit) {
+        playlistsViewModel.effect.collectLatest { effect ->
+            when (effect) {
+                is PlaylistsUiEffect.PlayPlaylist -> {
+                    // Handled automatically via playerController when available
+                }
+                is PlaylistsUiEffect.SharePlaylist -> {
+                    if (effect.uris.isEmpty()) {
+                        Toast.makeText(context, "No audio files available to share", Toast.LENGTH_SHORT).show()
+                        return@collectLatest
+                    }
+                    try {
+                        val parsedUris = ArrayList(effect.uris.map { Uri.parse(it) })
+                        val shareIntent = if (parsedUris.size == 1) {
+                            Intent(Intent.ACTION_SEND).apply {
+                                type = "audio/*"
+                                putExtra(Intent.EXTRA_STREAM, parsedUris.first())
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                clipData = ClipData.newRawUri("audio", parsedUris.first())
+                            }
+                        } else {
+                            Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                                type = "audio/*"
+                                putParcelableArrayListExtra(Intent.EXTRA_STREAM, parsedUris)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                val clip = ClipData.newRawUri("audio", parsedUris.first())
+                                for (i in 1 until parsedUris.size) {
+                                    clip.addItem(ClipData.Item(parsedUris[i]))
+                                }
+                                clipData = clip
+                            }
+                        }
+
+                        val chooser = Intent.createChooser(shareIntent, effect.title).apply {
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(chooser)
+                    } catch (_: ActivityNotFoundException) {
+                        Toast.makeText(context, "No app available to share audio files", Toast.LENGTH_SHORT).show()
+                    } catch (e: Exception) {
+                        Toast.makeText(context, "Failed to share audio files: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                is PlaylistsUiEffect.ShowSnackbar -> {
+                    Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
     // Pass state and action callbacks down to the stateless UI screen
     HomeScreen(
         adManager = viewModel.adManager,
@@ -82,7 +138,15 @@ fun HomeRoute(
             onPermissionGranted = { viewModel.syncDeviceSongs() },
             onMenuClick = onOpenDrawer,
             onConfigureBatteryOptimization = { viewModel.onBatteryOptimizationConfigured() },
-            onDismissBatteryOptimizationPrompt = { viewModel.dismissBatteryOptimizationPrompt() }
+            onDismissBatteryOptimizationPrompt = { viewModel.dismissBatteryOptimizationPrompt() },
+            onOpenPlaylistMenu = { playlistsViewModel.onOpenPlaylistMenu(it) },
+            onDismissPlaylistMenu = { playlistsViewModel.onDismissPlaylistMenu() },
+            onPlaylistActionSelected = { item, action -> playlistsViewModel.onPlaylistActionSelected(item, action) },
+            onRenameInputChanged = { playlistsViewModel.onRenameInputChanged(it) },
+            onConfirmRenamePlaylist = { playlistsViewModel.confirmRenamePlaylist() },
+            onDismissRenameDialog = { playlistsViewModel.dismissRenameDialog() },
+            onConfirmDeletePlaylist = { playlistsViewModel.confirmDeletePlaylist() },
+            onDismissDeleteDialog = { playlistsViewModel.dismissDeleteDialog() }
         ),
         modifier = modifier,
         tracksCount = homeCounts.tracks.toString(),

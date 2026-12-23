@@ -47,6 +47,12 @@
     <string name="deselect_all">لغو انتخاب همه</string>
     <string name="save_playlist">ذخیره لیست پخش (%1$d)</string>
     <string name="error_playlist_name_empty">نام لیست پخش نمی‌تواند خالی باشد</string>
+    <string name="rename_playlist">تغییر نام لیست پخش</string>
+    <string name="delete_playlist">حذف لیست پخش</string>
+    <string name="share_playlist">اشتراک‌گذاری لیست پخش</string>
+    <string name="delete_playlist_confirm_title">حذف لیست پخش</string>
+    <string name="delete_playlist_confirm_msg">آیا از حذف \"%1$s\" اطمینان دارید؟ این لیست پخش شامل %2$d آهنگ است.</string>
+    <string name="more_options">گزینه‌های بیشتر</string>
 
     <!-- Contextual Actions & Song Menu -->
     <string name="add_to_playlist">افزودن به لیست پخش</string>

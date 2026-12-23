@@ -47,6 +47,12 @@
     <string name="deselect_all">Seçimleri Kaldır</string>
     <string name="save_playlist">Oynatma Listesini Kaydet (%1$d)</string>
     <string name="error_playlist_name_empty">Oynatma listesi adı boş olamaz</string>
+    <string name="rename_playlist">Çalma listesini yeniden adlandır</string>
+    <string name="delete_playlist">Çalma listesini sil</string>
+    <string name="share_playlist">Çalma listesini paylaş</string>
+    <string name="delete_playlist_confirm_title">Çalma listesini sil</string>
+    <string name="delete_playlist_confirm_msg">\"%1$s\" listesini silmek istediğinizden emin misiniz? Bu çalma listesi %2$d şarkı içeriyor.</string>
+    <string name="more_options">Daha fazla seçenek</string>
 
     <!-- Contextual Actions & Song Menu -->
     <string name="add_to_playlist">Oynatma Listesine Ekle</string>

@@ -1,5 +1,7 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.home.viewmodel
 
+import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistMenuAction
+
 // Encapsulate all user actions and callbacks for the Home screen
 data class HomeActions(
     val onPlaylistClick: (String) -> Unit = {},
@@ -23,5 +25,13 @@ data class HomeActions(
     val onPermissionGranted: () -> Unit = {},
     val onMenuClick: () -> Unit = {},
     val onConfigureBatteryOptimization: () -> Unit = {},
-    val onDismissBatteryOptimizationPrompt: () -> Unit = {}
+    val onDismissBatteryOptimizationPrompt: () -> Unit = {},
+    val onOpenPlaylistMenu: (Long) -> Unit = {},
+    val onDismissPlaylistMenu: () -> Unit = {},
+    val onPlaylistActionSelected: (PlaylistUiItem, PlaylistMenuAction) -> Unit = { _, _ -> },
+    val onRenameInputChanged: (String) -> Unit = {},
+    val onConfirmRenamePlaylist: () -> Unit = {},
+    val onDismissRenameDialog: () -> Unit = {},
+    val onConfirmDeletePlaylist: () -> Unit = {},
+    val onDismissDeleteDialog: () -> Unit = {}
 )

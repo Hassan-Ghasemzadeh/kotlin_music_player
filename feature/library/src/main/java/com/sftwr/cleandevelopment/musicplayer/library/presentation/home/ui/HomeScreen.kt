@@ -29,8 +29,10 @@ import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ad
 import androidx.compose.ui.platform.LocalContext
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.ui.components.BatteryOptimizationPromptDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.ui.components.CreatePlaylistNameDialog
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.ui.components.DeletePlaylistDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.ui.components.LibraryCard
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.ui.components.PlaylistCard
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.ui.components.RenamePlaylistDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.ui.components.TopBarSection
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.ui.components.TrackSelectionDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.viewmodel.HomeActions
@@ -255,7 +257,19 @@ fun HomeScreen(
                         title = playlist.title,
                         subtitle = playlist.subtitle,
                         icon = playlist.icon,
-                        modifier = Modifier.clickable {
+                        capabilities = playlist.capabilities,
+                        availableActions = playlist.availableActions,
+                        isMenuExpanded = playlistsState.activeMenuPlaylistId == playlist.id,
+                        onMenuToggle = {
+                            if (playlistsState.activeMenuPlaylistId == playlist.id) {
+                                actions.onDismissPlaylistMenu()
+                            } else {
+                                actions.onOpenPlaylistMenu(playlist.id)
+                            }
+                        },
+                        onDismissMenu = actions.onDismissPlaylistMenu,
+                        onActionSelect = { action -> actions.onPlaylistActionSelected(playlist, action) },
+                        onCardClick = {
                             actions.onPlaylistCardClick(
                                 playlist.id,
                                 playlist.title,
@@ -298,6 +312,27 @@ fun HomeScreen(
                 onToggleSelectAll = actions.onToggleSelectAll,
                 onSavePlaylistClick = actions.onConfirmCreate,
                 onDismissRequest = actions.onDismissDialog
+            )
+        }
+
+        // Step 3: Rename Playlist Dialog
+        if (playlistsState.renameTargetPlaylist != null) {
+            RenamePlaylistDialog(
+                currentName = playlistsState.renameInputName,
+                nameError = playlistsState.renameError,
+                onNameChanged = actions.onRenameInputChanged,
+                onConfirmClick = actions.onConfirmRenamePlaylist,
+                onDismissRequest = actions.onDismissRenameDialog
+            )
+        }
+
+        // Step 4: Delete Playlist Dialog
+        if (playlistsState.deleteTargetPlaylist != null) {
+            DeletePlaylistDialog(
+                playlistName = playlistsState.deleteTargetPlaylist.title,
+                trackCount = playlistsState.deleteTargetPlaylist.trackCount,
+                onConfirmClick = actions.onConfirmDeletePlaylist,
+                onDismissRequest = actions.onDismissDeleteDialog
             )
         }
 

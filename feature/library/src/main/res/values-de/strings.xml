@@ -47,6 +47,12 @@
     <string name="deselect_all">Auswahl aufheben</string>
     <string name="save_playlist">Wiedergabeliste speichern (%1$d)</string>
     <string name="error_playlist_name_empty">Wiedergabelisten-Name darf nicht leer sein</string>
+    <string name="rename_playlist">Wiedergabeliste umbenennen</string>
+    <string name="delete_playlist">Wiedergabeliste löschen</string>
+    <string name="share_playlist">Wiedergabeliste teilen</string>
+    <string name="delete_playlist_confirm_title">Wiedergabeliste löschen</string>
+    <string name="delete_playlist_confirm_msg">Möchten Sie \"%1$s\" wirklich löschen? Diese Wiedergabeliste enthält %2$d Titel.</string>
+    <string name="more_options">Weitere Optionen</string>
 
     <!-- Contextual Actions & Song Menu -->
     <string name="add_to_playlist">Zur Wiedergabeliste hinzufügen</string>
