@@ -22,6 +22,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,8 +36,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.GlassCard
@@ -55,66 +58,68 @@ fun TrimTransportControls(
     onToggleLooping: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val palette = LocalColorPalette.current
-    val accentColor = palette.accent
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        val palette = LocalColorPalette.current
+        val accentColor = palette.accent
 
-    GlassCard(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 12.dp, horizontal = 16.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
+        GlassCard(
+            modifier = modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp)
         ) {
-            // Loop Toggle Button
-            IconButton(
-                onClick = onToggleLooping,
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Repeat,
-                    contentDescription = stringResource(R.string.loop_selection),
-                    tint = if (isLooping) accentColor else Color.White.copy(alpha = 0.4f),
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
-            // Repeating 1-Second Step Back (-1s)
-            RepeatingTransportStepButton(
-                icon = Icons.Default.FastRewind,
-                label = "1s",
-                contentDescription = "-1s",
-                labelBeforeIcon = false,
-                onStep = onStepBack1s
-            )
-
-            // Play / Pause Main Preview Button
-            IconButton(
-                onClick = onTogglePlayPause,
+            Row(
                 modifier = Modifier
-                    .size(60.dp)
-                    .background(accentColor, CircleShape),
-                colors = IconButtonDefaults.iconButtonColors(containerColor = accentColor)
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp, horizontal = 16.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                    contentDescription = if (isPlaying) "Pause" else "Play",
-                    tint = Color.Black,
-                    modifier = Modifier.size(34.dp)
+                // Loop Toggle Button
+                IconButton(
+                    onClick = onToggleLooping,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Repeat,
+                        contentDescription = stringResource(R.string.loop_selection),
+                        tint = if (isLooping) accentColor else Color.White.copy(alpha = 0.4f),
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+
+                // Repeating 1-Second Step Back (-1s)
+                RepeatingTransportStepButton(
+                    icon = Icons.Default.FastRewind,
+                    label = "1s",
+                    contentDescription = "-1s",
+                    labelBeforeIcon = false,
+                    onStep = onStepBack1s
+                )
+
+                // Play / Pause Main Preview Button
+                IconButton(
+                    onClick = onTogglePlayPause,
+                    modifier = Modifier
+                        .size(60.dp)
+                        .background(accentColor, CircleShape),
+                    colors = IconButtonDefaults.iconButtonColors(containerColor = accentColor)
+                ) {
+                    Icon(
+                        imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                        contentDescription = if (isPlaying) "Pause" else "Play",
+                        tint = Color.Black,
+                        modifier = Modifier.size(34.dp)
+                    )
+                }
+
+                // Repeating 1-Second Step Forward (+1s)
+                RepeatingTransportStepButton(
+                    icon = Icons.Default.FastForward,
+                    label = "1s",
+                    contentDescription = "+1s",
+                    labelBeforeIcon = true,
+                    onStep = onStepForward1s
                 )
             }
-
-            // Repeating 1-Second Step Forward (+1s)
-            RepeatingTransportStepButton(
-                icon = Icons.Default.FastForward,
-                label = "1s",
-                contentDescription = "+1s",
-                labelBeforeIcon = true,
-                onStep = onStepForward1s
-            )
         }
     }
 }
