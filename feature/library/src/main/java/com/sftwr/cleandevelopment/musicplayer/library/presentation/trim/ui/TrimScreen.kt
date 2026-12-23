@@ -147,6 +147,8 @@ fun TrimScreen(
                             onZoomIn = onZoomIn,
                             onZoomOut = onZoomOut,
                             onScrollChanged = onScrollChanged,
+                            isPlaying = state.isPlayingPreview,
+                            autoFollowEnabled = state.autoFollowEnabled,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(0.6f)
