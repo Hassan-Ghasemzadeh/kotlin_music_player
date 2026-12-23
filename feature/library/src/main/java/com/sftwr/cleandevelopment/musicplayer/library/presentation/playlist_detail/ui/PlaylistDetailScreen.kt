@@ -195,7 +195,7 @@ fun PlaylistDetailScreen(
                     onBackClick = onBackClick,
                     onSearchClick = onSearchClick,
                     onSortByClick = { showSortBottomSheet = true },
-                    isCentered = false
+                    isCentered = true
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
