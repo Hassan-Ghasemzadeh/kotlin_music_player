@@ -176,6 +176,7 @@ fun GenreDetailScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .statusBarsPadding()
                     .padding(16.dp)
             ) {
                 // Top App Bar with title next to back icon and trailing search + overflow menu
