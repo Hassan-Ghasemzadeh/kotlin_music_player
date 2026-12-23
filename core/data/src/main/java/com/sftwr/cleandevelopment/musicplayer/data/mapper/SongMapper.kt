@@ -23,6 +23,7 @@ internal fun SongEntity.toDomain(): Song = Song(
     genre = genre,
     isFavorite = isFavorite,
     dateAdded = dateAdded,
+    playCount = playCount,
 )
 
 internal fun Song.toEntity(): SongEntity = SongEntity(
@@ -37,7 +38,7 @@ internal fun Song.toEntity(): SongEntity = SongEntity(
     year = year,
     genre = genre,
     isFavorite = isFavorite,
-    playCount = 0,
+    playCount = playCount,
     lastPlayedTimestamp = 0L,
     dateAdded = dateAdded,
 )
