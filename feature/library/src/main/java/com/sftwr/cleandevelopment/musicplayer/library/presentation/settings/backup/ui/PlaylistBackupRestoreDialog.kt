@@ -1,7 +1,5 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.backup.ui
 
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.backup.viewmodel.PlaylistBackupViewModel
-
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -35,6 +34,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -54,8 +55,14 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
-import com.sftwr.cleandevelopment.musicplayer.domain.model.*
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.accent
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.primaryBackground
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.secondaryBackground
+import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistImportConflict
+import com.sftwr.cleandevelopment.musicplayer.domain.model.RestoreConflictPolicy
 import com.sftwr.cleandevelopment.musicplayer.home.R
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.backup.viewmodel.PlaylistBackupUiState
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.settings.backup.viewmodel.PlaylistBackupViewModel
 import kotlinx.coroutines.flow.collectLatest
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -97,228 +104,466 @@ fun PlaylistBackupRestoreDialog(
         sheetState = sheetState,
         containerColor = palette.secondaryBackground
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 24.dp, end = 24.dp, bottom = 36.dp, top = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                accent.copy(alpha = 0.35f),
-                                Color(0xFF2C1454)
-                            )
-                        )
-                    )
-                    .border(1.5.dp, accent, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Backup,
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
+        val conflictAnalysis = uiState.conflictAnalysis
 
-            Text(
-                text = stringResource(R.string.playlist_backup_dialog_title),
-                color = Color.White,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
+        if (conflictAnalysis != null) {
+            ConflictResolutionContent(
+                uiState = uiState,
+                accent = accent,
+                palettePrimary = palette.primaryBackground,
+                onApplyToAllChanged = { viewModel.setApplyToAllConflicting(it) },
+                onGlobalPolicySelected = { viewModel.setGlobalConflictPolicy(it) },
+                onPerPlaylistPolicySelected = { key, policy -> viewModel.setPerPlaylistConflictPolicy(key, policy) },
+                onConfirm = { viewModel.confirmRestore() },
+                onCancel = { viewModel.dismissConflictDialog() }
             )
-
-            if (uiState.isLoading) {
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 24.dp, end = 24.dp, bottom = 36.dp, top = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(150.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = accent)
-                }
-            } else {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.export_playlists),
-                        color = accent,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-
-                    if (uiState.playlists.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.no_custom_playlists_backup),
-                            color = Color.White.copy(alpha = 0.6f),
-                            fontSize = 13.sp,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 12.dp)
-                        )
-                    } else {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { viewModel.toggleSelectAll(!uiState.isAllSelected) }
-                                .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Checkbox(
-                                checked = uiState.isAllSelected,
-                                onCheckedChange = { viewModel.toggleSelectAll(it) },
-                                colors = CheckboxDefaults.colors(
-                                    checkedColor = accent,
-                                    uncheckedColor = Color.White.copy(alpha = 0.6f),
-                                    checkmarkColor = palette.primaryBackground
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    accent.copy(alpha = 0.35f),
+                                    Color(0xFF2C1454)
                                 )
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(R.string.select_all),
-                                color = Color.White,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
+                        )
+                        .border(1.5.dp, accent, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Backup,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
 
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 200.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            items(uiState.playlists, key = { it.id }) { playlist ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .clickable { viewModel.toggleSelection(playlist.id) }
-                                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Checkbox(
-                                        checked = playlist.isSelected,
-                                        onCheckedChange = { viewModel.toggleSelection(playlist.id) },
-                                        colors = CheckboxDefaults.colors(
-                                            checkedColor = accent,
-                                            uncheckedColor = Color.White.copy(alpha = 0.6f),
-                                            checkmarkColor = palette.primaryBackground
-                                        )
+                Text(
+                    text = stringResource(R.string.playlist_backup_dialog_title),
+                    color = Color.White,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                if (uiState.isLoading) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(150.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = accent)
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.export_playlists),
+                            color = accent,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+
+                        if (uiState.playlists.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.no_custom_playlists_backup),
+                                color = Color.White.copy(alpha = 0.6f),
+                                fontSize = 13.sp,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 12.dp)
+                            )
+                        } else {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { viewModel.toggleSelectAll(!uiState.isAllSelected) }
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = uiState.isAllSelected,
+                                    onCheckedChange = { viewModel.toggleSelectAll(it) },
+                                    colors = CheckboxDefaults.colors(
+                                        checkedColor = accent,
+                                        uncheckedColor = Color.White.copy(alpha = 0.6f),
+                                        checkmarkColor = palette.primaryBackground
                                     )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = playlist.name,
-                                            color = Color.White,
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.Medium
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.select_all),
+                                    color = Color.White,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+
+                            LazyColumn(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 200.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                items(uiState.playlists, key = { it.id }) { playlist ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .clickable { viewModel.toggleSelection(playlist.id) }
+                                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Checkbox(
+                                            checked = playlist.isSelected,
+                                            onCheckedChange = { viewModel.toggleSelection(playlist.id) },
+                                            colors = CheckboxDefaults.colors(
+                                                checkedColor = accent,
+                                                uncheckedColor = Color.White.copy(alpha = 0.6f),
+                                                checkmarkColor = palette.primaryBackground
+                                            )
                                         )
-                                        Text(
-                                            text = "${playlist.trackCount} tracks",
-                                            color = Color.White.copy(alpha = 0.6f),
-                                            fontSize = 12.sp
-                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = playlist.name,
+                                                color = Color.White,
+                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.Medium
+                                            )
+                                            Text(
+                                                text = "${playlist.trackCount} tracks",
+                                                color = Color.White.copy(alpha = 0.6f),
+                                                fontSize = 12.sp
+                                            )
+                                        }
                                     }
                                 }
                             }
+
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            Button(
+                                onClick = {
+                                    val fileName = "playlists_backup_${System.currentTimeMillis()}.m3u"
+                                    createBackupLauncher.launch(fileName)
+                                },
+                                enabled = uiState.playlists.any { it.isSelected },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = accent,
+                                    contentColor = palette.primaryBackground
+                                ),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Backup,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.create_backup),
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.restore_playlists),
+                            color = accent,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+
+                        Text(
+                            text = stringResource(R.string.restore_playlists_desc),
+                            color = Color.White.copy(alpha = 0.7f),
+                            fontSize = 13.sp
+                        )
 
                         Spacer(modifier = Modifier.height(4.dp))
 
-                        Button(
+                        OutlinedButton(
                             onClick = {
-                                val fileName = "playlists_backup_${System.currentTimeMillis()}.m3u"
-                                createBackupLauncher.launch(fileName)
+                                restoreBackupLauncher.launch(
+                                    arrayOf(
+                                        "audio/x-mpegurl",
+                                        "audio/mpegurl",
+                                        "application/x-mpegurl",
+                                        "text/plain",
+                                        "application/json",
+                                        "*/*"
+                                    )
+                                )
                             },
-                            enabled = uiState.playlists.any { it.isSelected },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = accent,
-                                contentColor = palette.primaryBackground
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = Color.White
                             ),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, accent.copy(alpha = 0.5f)),
                             shape = RoundedCornerShape(12.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Backup,
+                                imageVector = Icons.Default.Restore,
                                 contentDescription = null,
+                                tint = accent,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = stringResource(R.string.create_backup),
+                                text = stringResource(R.string.restore_from_file),
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
                     }
                 }
+            }
+        }
+    }
+}
 
-                Spacer(modifier = Modifier.height(8.dp))
+@Composable
+private fun ConflictResolutionContent(
+    uiState: PlaylistBackupUiState,
+    accent: Color,
+    palettePrimary: Color,
+    onApplyToAllChanged: (Boolean) -> Unit,
+    onGlobalPolicySelected: (RestoreConflictPolicy) -> Unit,
+    onPerPlaylistPolicySelected: (String, RestoreConflictPolicy) -> Unit,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit
+) {
+    val analysis = uiState.conflictAnalysis ?: return
 
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.restore_playlists),
-                        color = accent,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, bottom = 28.dp, top = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.Warning,
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(36.dp)
+        )
+
+        Text(
+            text = stringResource(R.string.playlist_conflict_dialog_title),
+            color = Color.White,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Text(
+            text = stringResource(R.string.playlist_conflict_dialog_desc),
+            color = Color.White.copy(alpha = 0.8f),
+            fontSize = 13.sp,
+            textAlign = TextAlign.Center
+        )
+
+        if (analysis.conflicts.size > 1) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onApplyToAllChanged(!uiState.applyToAllConflicting) }
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(
+                    checked = uiState.applyToAllConflicting,
+                    onCheckedChange = onApplyToAllChanged,
+                    colors = CheckboxDefaults.colors(
+                        checkedColor = accent,
+                        uncheckedColor = Color.White.copy(alpha = 0.6f),
+                        checkmarkColor = palettePrimary
                     )
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.apply_to_all_conflicts),
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
 
-                    Text(
-                        text = stringResource(R.string.restore_playlists_desc),
-                        color = Color.White.copy(alpha = 0.7f),
-                        fontSize = 13.sp
-                    )
+        if (uiState.applyToAllConflicting || analysis.conflicts.size == 1) {
+            PolicySelectionGroup(
+                selectedPolicy = uiState.globalConflictPolicy,
+                accent = accent,
+                onPolicySelected = onGlobalPolicySelected
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 240.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(analysis.conflicts, key = { conflict: PlaylistImportConflict -> conflict.incomingPlaylist.uuid ?: conflict.incomingPlaylist.name }) { conflict ->
+                    val key = conflict.incomingPlaylist.uuid ?: conflict.incomingPlaylist.name
+                    val currentPolicy = uiState.perPlaylistConflictPolicies[key] ?: RestoreConflictPolicy.MERGE
 
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    OutlinedButton(
-                        onClick = {
-                            restoreBackupLauncher.launch(
-                                arrayOf(
-                                    "audio/x-mpegurl",
-                                    "audio/mpegurl",
-                                    "application/x-mpegurl",
-                                    "text/plain",
-                                    "application/json",
-                                    "*/*"
-                                )
-                            )
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = Color.White
-                        ),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, accent.copy(alpha = 0.5f)),
-                        shape = RoundedCornerShape(12.dp)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color.White.copy(alpha = 0.05f))
+                            .padding(8.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Restore,
-                            contentDescription = null,
-                            tint = accent,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = stringResource(R.string.restore_from_file),
-                            fontSize = 15.sp,
+                            text = conflict.incomingPlaylist.name,
+                            color = accent,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Existing: ${conflict.existingTrackCount} tracks | Backup: ${conflict.incomingPlaylist.tracks.size} tracks",
+                            color = Color.White.copy(alpha = 0.6f),
+                            fontSize = 12.sp
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        PolicySelectionGroup(
+                            selectedPolicy = currentPolicy,
+                            accent = accent,
+                            onPolicySelected = { policy -> onPerPlaylistPolicySelected(key, policy) }
                         )
                     }
                 }
             }
         }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            OutlinedButton(
+                onClick = onCancel,
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.4f)),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.cancel_restore),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            Button(
+                onClick = onConfirm,
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = accent,
+                    contentColor = palettePrimary
+                ),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.confirm_restore),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PolicySelectionGroup(
+    selectedPolicy: RestoreConflictPolicy,
+    accent: Color,
+    onPolicySelected: (RestoreConflictPolicy) -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        PolicyOptionRow(
+            label = stringResource(R.string.conflict_option_merge),
+            selected = selectedPolicy == RestoreConflictPolicy.MERGE,
+            accent = accent,
+            onClick = { onPolicySelected(RestoreConflictPolicy.MERGE) }
+        )
+        PolicyOptionRow(
+            label = stringResource(R.string.conflict_option_skip),
+            selected = selectedPolicy == RestoreConflictPolicy.SKIP,
+            accent = accent,
+            onClick = { onPolicySelected(RestoreConflictPolicy.SKIP) }
+        )
+        PolicyOptionRow(
+            label = stringResource(R.string.conflict_option_replace),
+            selected = selectedPolicy == RestoreConflictPolicy.REPLACE,
+            accent = accent,
+            onClick = { onPolicySelected(RestoreConflictPolicy.REPLACE) }
+        )
+        PolicyOptionRow(
+            label = stringResource(R.string.conflict_option_keep_both),
+            selected = selectedPolicy == RestoreConflictPolicy.KEEP_BOTH,
+            accent = accent,
+            onClick = { onPolicySelected(RestoreConflictPolicy.KEEP_BOTH) }
+        )
+    }
+}
+
+@Composable
+private fun PolicyOptionRow(
+    label: String,
+    selected: Boolean,
+    accent: Color,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(6.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = onClick,
+            colors = RadioButtonDefaults.colors(
+                selectedColor = accent,
+                unselectedColor = Color.White.copy(alpha = 0.6f)
+            )
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = label,
+            color = Color.White,
+            fontSize = 13.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+        )
     }
 }

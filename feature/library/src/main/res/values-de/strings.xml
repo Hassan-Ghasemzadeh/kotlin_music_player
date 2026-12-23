@@ -288,6 +288,16 @@
     <string name="backup_error">Fehler beim Exportieren der Playlists: %1$s</string>
     <string name="restore_error">Fehler beim Importieren der Playlists: %1$s</string>
     <string name="no_custom_playlists_backup">Keine benutzerdefinierten Playlists zum Sichern vorhanden.</string>
+    <string name="playlist_conflict_dialog_title">Playlist-Konflikte erkannt</string>
+    <string name="playlist_conflict_dialog_desc">Einige Playlists in diesem Backup stimmen mit Playlists in Ihrer Bibliothek überein. Wählen Sie, wie Konflikte behandelt werden sollen:</string>
+    <string name="apply_to_all_conflicts">Auf alle Konflikte anwenden</string>
+    <string name="conflict_option_merge">Zusammenführen (fehlende Titel anhängen)</string>
+    <string name="conflict_option_skip">Überspringen (bestehende nicht ändern)</string>
+    <string name="conflict_option_replace">Ersetzen (Titel überschreiben)</string>
+    <string name="conflict_option_keep_both">Beide behalten (Kopie erstellen)</string>
+    <string name="confirm_restore">Wiederherstellung bestätigen</string>
+    <string name="cancel_restore">Abbrechen</string>
+    <string name="toast_playlists_restore_summary">Wiederhergestellt: %1$d erstellt, %2$d zusammengeführt, %3$d übersprungen, %4$d ersetzt</string>
 
     <!-- Sound Effects Feature -->
     <string name="sound_effects">Klangeffekte</string>

@@ -288,6 +288,16 @@
     <string name="backup_error">Oynatma listeleri dışa aktarılamadı: %1$s</string>
     <string name="restore_error">Oynatma listeleri içe aktarılamadı: %1$s</string>
     <string name="no_custom_playlists_backup">Yedeklenecek özel oynatma listesi yok.</string>
+    <string name="playlist_conflict_dialog_title">Oynatma Listesi Çakışması Tespit Edildi</string>
+    <string name="playlist_conflict_dialog_desc">Yedekteki bazı oynatma listeleri kütüphanenizdeki listelerle eşleşiyor. Çakışmaların nasıl işleneceğini seçin:</string>
+    <string name="apply_to_all_conflicts">Tüm çakışmalara uygula</string>
+    <string name="conflict_option_merge">Birleştir (eksik şarkıları ekle)</string>
+    <string name="conflict_option_skip">Atla (mevcut olanı değiştirme)</string>
+    <string name="conflict_option_replace">Değiştir (şarkıların üzerine yaz)</string>
+    <string name="conflict_option_keep_both">İkisini de tut (kopya oluştur)</string>
+    <string name="confirm_restore">Geri Yüklemeyi Onayla</string>
+    <string name="cancel_restore">İptal</string>
+    <string name="toast_playlists_restore_summary">Geri yüklendi: %1$d oluşturuldu, %2$d birleştirildi, %3$d atlandı, %4$d değiştirildi</string>
 
     <!-- Sound Effects Feature -->
     <string name="sound_effects">Ses Efektleri</string>

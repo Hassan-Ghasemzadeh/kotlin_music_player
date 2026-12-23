@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sftwr.cleandevelopment.musicplayer.domain.model.RestoreConflictPolicy
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.AnalyzeCustomPlaylistsImportUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.ExportCustomPlaylistsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetCustomPlaylistsForBackupUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.ImportCustomPlaylistsUseCase
@@ -24,6 +26,7 @@ import javax.inject.Inject
 class PlaylistBackupViewModel @Inject constructor(
     private val getCustomPlaylistsForBackupUseCase: GetCustomPlaylistsForBackupUseCase,
     private val exportCustomPlaylistsUseCase: ExportCustomPlaylistsUseCase,
+    private val analyzeCustomPlaylistsImportUseCase: AnalyzeCustomPlaylistsImportUseCase,
     private val importCustomPlaylistsUseCase: ImportCustomPlaylistsUseCase,
     @param:ApplicationContext private val context: Context
 ) : ViewModel() {
@@ -85,9 +88,15 @@ class PlaylistBackupViewModel @Inject constructor(
             try {
                 val selectedIds = _uiState.value.playlists.filter { it.isSelected }.map { it.id }
                 exportCustomPlaylistsUseCase(selectedIds, uri)
-                _eventFlow.emit(UiEvent.ShowToast(context.getString(R.string.toast_playlists_backup_success)))
+                val msg = runCatching {
+                    context.getString(R.string.toast_playlists_backup_success)
+                }.getOrDefault("Playlists backed up successfully!")
+                _eventFlow.emit(UiEvent.ShowToast(msg))
             } catch (e: Exception) {
-                _eventFlow.emit(UiEvent.ShowToast(context.getString(R.string.toast_playlists_backup_failed, e.localizedMessage ?: "")))
+                val msg = runCatching {
+                    context.getString(R.string.toast_playlists_backup_failed, e.localizedMessage ?: "")
+                }.getOrDefault("Failed to backup playlists: ${e.localizedMessage ?: ""}")
+                _eventFlow.emit(UiEvent.ShowToast(msg))
             } finally {
                 _uiState.update { it.copy(isLoading = false) }
             }
@@ -98,14 +107,99 @@ class PlaylistBackupViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             try {
-                importCustomPlaylistsUseCase(uri)
-                _eventFlow.emit(UiEvent.ShowToast(context.getString(R.string.toast_playlists_restore_success)))
+                val analysis = analyzeCustomPlaylistsImportUseCase(uri)
+                if (analysis.hasConflicts) {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            conflictAnalysis = analysis,
+                            pendingRestoreUri = uri,
+                            applyToAllConflicting = true,
+                            globalConflictPolicy = RestoreConflictPolicy.MERGE,
+                            perPlaylistConflictPolicies = emptyMap()
+                        )
+                    }
+                } else {
+                    executeRestore(
+                        uri = uri,
+                        defaultPolicy = RestoreConflictPolicy.MERGE,
+                        playlistPolicies = emptyMap()
+                    )
+                }
             } catch (e: Exception) {
-                _eventFlow.emit(UiEvent.ShowToast(context.getString(R.string.toast_playlists_restore_failed, e.localizedMessage ?: "")))
-            } finally {
                 _uiState.update { it.copy(isLoading = false) }
+                val msg = runCatching {
+                    context.getString(R.string.toast_playlists_restore_failed, e.localizedMessage ?: "")
+                }.getOrDefault("Failed to restore playlists: ${e.localizedMessage ?: ""}")
+                _eventFlow.emit(UiEvent.ShowToast(msg))
             }
         }
+    }
+
+    fun setGlobalConflictPolicy(policy: RestoreConflictPolicy) {
+        _uiState.update { it.copy(globalConflictPolicy = policy) }
+    }
+
+    fun setApplyToAllConflicting(applyToAll: Boolean) {
+        _uiState.update { it.copy(applyToAllConflicting = applyToAll) }
+    }
+
+    fun setPerPlaylistConflictPolicy(playlistKey: String, policy: RestoreConflictPolicy) {
+        _uiState.update { state ->
+            val updatedMap = state.perPlaylistConflictPolicies + (playlistKey to policy)
+            state.copy(perPlaylistConflictPolicies = updatedMap)
+        }
+    }
+
+    fun dismissConflictDialog() {
+        _uiState.update {
+            it.copy(
+                conflictAnalysis = null,
+                pendingRestoreUri = null,
+                isLoading = false
+            )
+        }
+    }
+
+    fun confirmRestore() {
+        val uri = uiState.value.pendingRestoreUri ?: return
+        val applyToAll = uiState.value.applyToAllConflicting
+        val globalPolicy = uiState.value.globalConflictPolicy
+        val perPlaylist = uiState.value.perPlaylistConflictPolicies
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, conflictAnalysis = null) }
+            try {
+                val defaultPolicy = if (applyToAll) globalPolicy else RestoreConflictPolicy.MERGE
+                val policiesMap = if (applyToAll) emptyMap() else perPlaylist
+                executeRestore(uri, defaultPolicy, policiesMap)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isLoading = false, pendingRestoreUri = null) }
+                val msg = runCatching {
+                    context.getString(R.string.toast_playlists_restore_failed, e.localizedMessage ?: "")
+                }.getOrDefault("Failed to restore playlists: ${e.localizedMessage ?: ""}")
+                _eventFlow.emit(UiEvent.ShowToast(msg))
+            }
+        }
+    }
+
+    private suspend fun executeRestore(
+        uri: Uri,
+        defaultPolicy: RestoreConflictPolicy,
+        playlistPolicies: Map<String, RestoreConflictPolicy>
+    ) {
+        val result = importCustomPlaylistsUseCase(uri, defaultPolicy, playlistPolicies)
+        _uiState.update { it.copy(isLoading = false, pendingRestoreUri = null, conflictAnalysis = null) }
+        val summaryMessage = runCatching {
+            context.getString(
+                R.string.toast_playlists_restore_summary,
+                result.importedCount,
+                result.mergedCount,
+                result.skippedCount,
+                result.replacedCount
+            )
+        }.getOrDefault("Restored: ${result.importedCount} created, ${result.mergedCount} merged, ${result.skippedCount} skipped, ${result.replacedCount} replaced")
+        _eventFlow.emit(UiEvent.ShowToast(summaryMessage))
     }
 
     sealed interface UiEvent {

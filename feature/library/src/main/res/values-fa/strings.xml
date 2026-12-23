@@ -288,6 +288,16 @@
     <string name="backup_error">خطا در صادرات لیست‌های پخش: %1$s</string>
     <string name="restore_error">خطا در وارد کردن لیست‌های پخش: %1$s</string>
     <string name="no_custom_playlists_backup">هیچ لیست پخش سفارشی برای پشتیبان‌گیری موجود نیست.</string>
+    <string name="playlist_conflict_dialog_title">تداخل لیست‌های پخش شناسایی شد</string>
+    <string name="playlist_conflict_dialog_desc">برخی از لیست‌های پخش در این پشتیبان با لیست‌های پخش موجود مطابقت دارند. نحوه مدیریت تداخل‌ها را انتخاب کنید:</string>
+    <string name="apply_to_all_conflicts">اعمال برای همه تداخل‌ها</string>
+    <string name="conflict_option_merge">ترکیب (افزودن آهنگ‌های جدید)</string>
+    <string name="conflict_option_skip">صرف نظر (بدون تغییر لیست موجود)</string>
+    <string name="conflict_option_replace">جایگزینی (بازنویسی آهنگ‌ها)</string>
+    <string name="conflict_option_keep_both">نگه‌داشتن هر دو (ایجاد نسخه جدید)</string>
+    <string name="confirm_restore">تایید بازیابی</string>
+    <string name="cancel_restore">انصراف</string>
+    <string name="toast_playlists_restore_summary">بازیابی شد: %1$d ایجاد، %2$d ترکیب، %3$d صرف‌نظر، %4$d جایگزین</string>
 
     <!-- Sound Effects Feature -->
     <string name="sound_effects">جلوه‌های صوتی</string>

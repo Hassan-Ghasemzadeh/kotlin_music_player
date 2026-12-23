@@ -288,6 +288,16 @@
     <string name="backup_error">Failed to export playlists: %1$s</string>
     <string name="restore_error">Failed to import playlists: %1$s</string>
     <string name="no_custom_playlists_backup">No custom playlists available for backup.</string>
+    <string name="playlist_conflict_dialog_title">Playlist Conflicts Detected</string>
+    <string name="playlist_conflict_dialog_desc">Some playlists in this backup match playlists in your library. Choose how to handle conflicts:</string>
+    <string name="apply_to_all_conflicts">Apply to all conflicts</string>
+    <string name="conflict_option_merge">Merge (append missing tracks)</string>
+    <string name="conflict_option_skip">Skip (do not modify existing)</string>
+    <string name="conflict_option_replace">Replace (overwrite tracks)</string>
+    <string name="conflict_option_keep_both">Keep Both (create copy)</string>
+    <string name="confirm_restore">Confirm Restore</string>
+    <string name="cancel_restore">Cancel</string>
+    <string name="toast_playlists_restore_summary">Restored: %1$d created, %2$d merged, %3$d skipped, %4$d replaced</string>
 
     <!-- Sound Effects Feature -->
     <string name="sound_effects">Sound Effects</string>
