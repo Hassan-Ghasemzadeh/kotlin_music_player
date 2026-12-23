@@ -3,6 +3,7 @@ package com.sftwr.cleandevelopment.musicplayer.library.presentation.playlist_det
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
 import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistType
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.model.SongSortOption
 
 /**
  * UI state for the detailed playlist view.
@@ -17,5 +18,7 @@ data class PlaylistDetailUiState(
     val targetSongForPlaylist: SongUiModel? = null,
     val isLoading: Boolean = false,
     val isCustomPlaylist: Boolean = false,
+    val sortOption: SongSortOption = SongSortOption(),
+    val showAlphabetIndex: Boolean = true,
     val error: String? = null
 )

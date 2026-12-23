@@ -1,20 +1,14 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.navigation
 
-import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.ShareUtils
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.TracksScreen
@@ -38,10 +32,10 @@ fun TracksRoute(
 ) {
     val context = LocalContext.current
 
-    // Collect UI state safely with lifecycle awareness to prevent unnecessary resource consumption
+    // Collect UI state safely with lifecycle awareness
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    // Register activity result launcher for handling media deletion permission requests (Scoped Storage)
+    // Register activity result launcher for handling media deletion permission requests
     val deletePermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
@@ -52,7 +46,7 @@ fun TracksRoute(
         }
     }
 
-    // Handle one-time navigation UI events as side-effects
+    // Handle one-time navigation UI events
     LaunchedEffect(key1 = true) {
         viewModel.uiEvent.collectLatest { event ->
             when (event) {
@@ -61,7 +55,7 @@ fun TracksRoute(
         }
     }
 
-    // Handle playback and file deletion UI events (Toasts and Permission Dialogs)
+    // Handle playback and file deletion UI events
     LaunchedEffect(key1 = true) {
         viewModel.deleteEvent.collect { event ->
             when (event) {
@@ -86,6 +80,10 @@ fun TracksRoute(
         customPlaylists = uiState.customPlaylists,
         targetSongForPlaylist = uiState.targetSongForPlaylist,
         isLoading = uiState.isLoading,
+        sortOption = uiState.sortOption,
+        showAlphabetIndex = uiState.showAlphabetIndex,
+        onSortFieldSelected = { field -> viewModel.onSortFieldSelected(field) },
+        onToggleSortDirection = { viewModel.onToggleSortDirection() },
         onSongClick = { songId -> viewModel.onSongClicked(songId) },
         onBackClick = onBackClick,
         onSearchClick = onNavigateToSearch,

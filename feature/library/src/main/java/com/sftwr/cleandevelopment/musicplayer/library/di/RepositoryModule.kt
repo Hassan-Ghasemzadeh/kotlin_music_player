@@ -61,6 +61,15 @@ abstract class RepositoryModule {
     ): SongPreferencesRepository
 
     /**
+     * Binds the implementation of SongSortPreferencesRepository to its interface.
+     */
+    @Binds
+    @Singleton
+    abstract fun bindSongSortPreferencesRepository(
+        songSortPreferencesRepositoryImpl: com.sftwr.cleandevelopment.musicplayer.data.repository.SongSortPreferencesRepositoryImpl,
+    ): com.sftwr.cleandevelopment.musicplayer.domain.repository.SongSortPreferencesRepository
+
+    /**
      * Binds the implementation of PlaylistRepository to its interface.
      */
     @Binds

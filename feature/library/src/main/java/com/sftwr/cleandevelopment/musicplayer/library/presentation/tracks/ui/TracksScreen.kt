@@ -4,10 +4,12 @@ import android.graphics.Bitmap
 import android.util.Log
  import androidx.core.net.toUri
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -55,6 +57,10 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.AlphabetIndexerBar
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SongListTopBar
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SortByBottomSheet
+import com.sftwr.cleandevelopment.musicplayer.model.SongSortField
+import com.sftwr.cleandevelopment.musicplayer.model.SongSortOption
 import com.sftwr.cleandevelopment.musicplayer.domain.ad.AdManager
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ad.ListItemWithAd
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ad.NativeAdCard
@@ -107,6 +113,10 @@ fun TracksScreen(
     customPlaylists: List<Playlist> = emptyList(),
     targetSongForPlaylist: SongUiModel? = null,
     isLoading: Boolean = false,
+    sortOption: SongSortOption = SongSortOption(),
+    showAlphabetIndex: Boolean = true,
+    onSortFieldSelected: (SongSortField) -> Unit = {},
+    onToggleSortDirection: () -> Unit = {},
     onSongClick: (String) -> Unit,
     onBackClick: () -> Unit,
     onSearchClick: () -> Unit,
@@ -149,6 +159,7 @@ fun TracksScreen(
     val coroutineScope = rememberCoroutineScope()
     // Tracks which song's options dropdown menu is currently expanded
     var expandedSongId by remember { mutableStateOf<String?>(null) }
+    var showSortBottomSheet by remember { mutableStateOf(false) }
 
     val alphabet = remember { ('A'..'Z').map { it.toString() } }
     val accent = LocalColorPalette.current.accent
@@ -210,34 +221,12 @@ fun TracksScreen(
                     .padding(16.dp)
             ) {
                 // Top App Bar header section for Tracks screen
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = androidx.compose.ui.res.stringResource(com.sftwr.cleandevelopment.musicplayer.home.R.string.back),
-                            tint = Color.White
-                        )
-                    }
-
-                    Text(
-                        text = "${androidx.compose.ui.res.stringResource(com.sftwr.cleandevelopment.musicplayer.home.R.string.tracks)} (${songs.size})",
-                        color = Color.White,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    IconButton(onClick = onSearchClick) {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = null,
-                            tint = Color.White
-                        )
-                    }
-                }
+                SongListTopBar(
+                    title = "${androidx.compose.ui.res.stringResource(com.sftwr.cleandevelopment.musicplayer.home.R.string.tracks)} (${songs.size})",
+                    onBackClick = onBackClick,
+                    onSearchClick = onSearchClick,
+                    onSortByClick = { showSortBottomSheet = true }
+                )
 
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -300,7 +289,7 @@ fun TracksScreen(
                                     state = listState,
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .padding(end = 28.dp),
+                                        .padding(end = if (showAlphabetIndex) 28.dp else 0.dp),
                                     verticalArrangement = Arrangement.spacedBy(10.dp),
                                     contentPadding = PaddingValues(bottom = bottomPadding)
                                 ) {
@@ -375,33 +364,38 @@ fun TracksScreen(
                                     }
                                 }
 
-                                // Alphabet Fast Scroller Bar positioned on the right edge
-                                AlphabetIndexerBar(
-                                    letters = alphabet,
-                                    onLetterSelected = { targetLetter ->
-                                        val targetChar = targetLetter.uppercase().firstOrNull()
-                                        if (targetChar != null && songsWithAds.isNotEmpty()) {
-                                            var targetIndex = songsWithAds.indexOfFirst { item ->
-                                                if (item is ListItemWithAd.Item) {
-                                                    val firstChar = item.data.title.trimStart().firstOrNull()?.uppercaseChar()
-                                                    firstChar != null && firstChar >= targetChar
-                                                } else false
-                                            }
-                                            if (targetIndex == -1) {
-                                                targetIndex = songsWithAds.indexOfLast { it is ListItemWithAd.Item }
-                                            }
-                                            if (targetIndex != -1) {
-                                                coroutineScope.launch {
-                                                    listState.scrollToItem(targetIndex)
+                                // Alphabet Fast Scroller Bar positioned on the right edge (A-Z only)
+                                if (showAlphabetIndex) {
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.CenterEnd)
+                                            .padding(bottom = bottomPadding)
+                                            .padding(end = 2.dp)
+                                    ) {
+                                        AlphabetIndexerBar(
+                                            letters = alphabet,
+                                            onLetterSelected = { targetLetter ->
+                                                val targetChar = targetLetter.uppercase().firstOrNull()
+                                                if (targetChar != null && songsWithAds.isNotEmpty()) {
+                                                    var targetIndex = songsWithAds.indexOfFirst { item ->
+                                                        if (item is ListItemWithAd.Item) {
+                                                            val firstChar = item.data.title.trimStart().firstOrNull()?.uppercaseChar()
+                                                            firstChar != null && firstChar >= targetChar
+                                                        } else false
+                                                    }
+                                                    if (targetIndex == -1) {
+                                                        targetIndex = songsWithAds.indexOfLast { it is ListItemWithAd.Item }
+                                                    }
+                                                    if (targetIndex != -1) {
+                                                        coroutineScope.launch {
+                                                            listState.scrollToItem(targetIndex)
+                                                        }
+                                                    }
                                                 }
                                             }
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .align(Alignment.CenterEnd)
-                                        .padding(bottom = bottomPadding)
-                                        .padding(end = 2.dp)
-                                )
+                                        )
+                                    }
+                                }
                                 // Scroll-to-Top button positioned above the mini player and centered horizontally
                                 ScrollToTopButton(
                                     isScrolling = listState.isScrollInProgress,
@@ -439,6 +433,17 @@ fun TracksScreen(
                         }
                     },
                     onDismissRequest = onDismissAddToPlaylistDialog
+                )
+            }
+
+            if (showSortBottomSheet) {
+                SortByBottomSheet(
+                    currentOption = sortOption,
+                    onSortFieldSelected = { field ->
+                        onSortFieldSelected(field)
+                    },
+                    onToggleSortDirection = onToggleSortDirection,
+                    onDismissRequest = { showSortBottomSheet = false }
                 )
             }
         }

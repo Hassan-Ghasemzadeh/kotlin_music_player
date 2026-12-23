@@ -10,9 +10,15 @@ import com.sftwr.cleandevelopment.musicplayer.domain.repository.MusicRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.PlaylistRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.AddSongToPlaylistUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetPlaylistsUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetSongSortOptionUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SaveSongSortOptionUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SortSongsUseCase
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerController
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.formatTime
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.model.SongSortField
+import com.sftwr.cleandevelopment.musicplayer.model.SongSortOption
+import com.sftwr.cleandevelopment.musicplayer.model.SortDirection
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.Channel
@@ -36,6 +42,9 @@ class TracksViewModel @Inject constructor(
     private val playlistRepository: PlaylistRepository,
     private val getPlaylistsUseCase: GetPlaylistsUseCase,
     private val addSongToPlaylistUseCase: AddSongToPlaylistUseCase,
+    private val getSongSortOptionUseCase: GetSongSortOptionUseCase,
+    private val saveSongSortOptionUseCase: SaveSongSortOptionUseCase,
+    private val sortSongsUseCase: SortSongsUseCase,
     private val playerManager: PlayerController,
     private val savedStateHandle: SavedStateHandle,
     val adManager: AdManager,
@@ -57,25 +66,43 @@ class TracksViewModel @Inject constructor(
     private val _isRefreshing = MutableStateFlow(false)
     private val _targetSongForPlaylist = MutableStateFlow<SongUiModel?>(null)
 
-    private val allSongUiModels: StateFlow<List<SongUiModel>> = musicRepository.getDeviceSongs()
-        .map { domainSongs ->
-            domainSongs.map { song ->
-                SongUiModel(
-                    id = song.id.toString(),
-                    title = song.title,
-                    artist = song.artist,
-                    duration = song.duration.formatTime(),
-                    uri = song.path,
-                    year = song.year,
-                    album = song.album,
-                    genre = song.genre,
-                    albumId = song.albumId,
-                    albumArtUri = song.albumArtUri,
-                    isFavorite = song.isFavorite,
-                    durationInMs = song.duration,
-                )
-            }
+    val sortOption: StateFlow<SongSortOption> = getSongSortOptionUseCase("tracks")
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = SongSortOption()
+        )
+
+    val showAlphabetIndex: StateFlow<Boolean> = sortOption
+        .map { it.field == SongSortField.ALPHABETICAL }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = true
+        )
+
+    private val allSongUiModels: StateFlow<List<SongUiModel>> = combine(
+        musicRepository.getDeviceSongs(),
+        sortOption
+    ) { domainSongs, option ->
+        val sortedSongs = sortSongsUseCase(domainSongs, option)
+        sortedSongs.map { song ->
+            SongUiModel(
+                id = song.id.toString(),
+                title = song.title,
+                artist = song.artist,
+                duration = song.duration.formatTime(),
+                uri = song.path,
+                year = song.year,
+                album = song.album,
+                genre = song.genre,
+                albumId = song.albumId,
+                albumArtUri = song.albumArtUri,
+                isFavorite = song.isFavorite,
+                durationInMs = song.duration,
+            )
         }
+    }
         .onEach { songUiModels ->
             playerManager.setSongs(songUiModels)
         }
@@ -90,15 +117,16 @@ class TracksViewModel @Inject constructor(
         getPlaylistsUseCase(),
         _targetSongForPlaylist,
         _isLoading,
-        _isRefreshing
-    ) { songUiModels, playlists, targetSong, isLoading, isRefreshing ->
+        sortOption
+    ) { songUiModels, playlists, targetSong, isLoading, option ->
         TracksUiState(
             songs = songUiModels,
             playlists = playlists,
-            customPlaylists = playlists.filter { it is Playlist.Custom },
+            customPlaylists = playlists.filterIsInstance<Playlist.Custom>(),
             targetSongForPlaylist = targetSong,
             isLoading = isLoading,
-            isRefreshing = isRefreshing
+            sortOption = option,
+            showAlphabetIndex = option.field == SongSortField.ALPHABETICAL
         )
     }.stateIn(
         scope = viewModelScope,
@@ -120,6 +148,26 @@ class TracksViewModel @Inject constructor(
     }
 
     private var pendingDeleteSongId: Long? = null
+
+    fun onSortFieldSelected(field: SongSortField) {
+        viewModelScope.launch {
+            val current = sortOption.value
+            val newDirection = if (field == current.field) {
+                if (current.direction == SortDirection.ASCENDING) SortDirection.DESCENDING else SortDirection.ASCENDING
+            } else {
+                SortDirection.ASCENDING
+            }
+            saveSongSortOptionUseCase("tracks", SongSortOption(field, newDirection))
+        }
+    }
+
+    fun onToggleSortDirection() {
+        viewModelScope.launch {
+            val current = sortOption.value
+            val newDirection = if (current.direction == SortDirection.ASCENDING) SortDirection.DESCENDING else SortDirection.ASCENDING
+            saveSongSortOptionUseCase("tracks", SongSortOption(current.field, newDirection))
+        }
+    }
 
     fun openAddToPlaylistDialog(song: SongUiModel) {
         _targetSongForPlaylist.value = song

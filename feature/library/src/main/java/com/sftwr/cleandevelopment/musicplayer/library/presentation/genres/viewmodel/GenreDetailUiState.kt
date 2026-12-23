@@ -2,6 +2,7 @@ package com.sftwr.cleandevelopment.musicplayer.library.presentation.genres.viewm
 
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.model.SongSortOption
 
 data class GenreDetailUiState(
     val genreName: String = "Genre",
@@ -9,5 +10,7 @@ data class GenreDetailUiState(
     val playlists: List<Playlist> = emptyList(),
     val targetSongForPlaylist: SongUiModel? = null,
     val isLoading: Boolean = false,
-    val isFavorite: Boolean = false
+    val isFavorite: Boolean = false,
+    val sortOption: SongSortOption = SongSortOption(),
+    val showAlphabetIndex: Boolean = true
 )

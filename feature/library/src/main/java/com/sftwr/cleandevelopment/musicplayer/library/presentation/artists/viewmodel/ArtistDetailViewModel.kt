@@ -9,11 +9,17 @@ import com.sftwr.cleandevelopment.musicplayer.domain.usecase.AddSongToPlaylistUs
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetArtistAlbumsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetArtistSongsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetPlaylistsUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetSongSortOptionUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SaveSongSortOptionUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SortSongsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.ToggleArtistFavoriteUseCase
 import com.sftwr.cleandevelopment.musicplayer.home.R
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerController
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.formatTime
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.model.SongSortField
+import com.sftwr.cleandevelopment.musicplayer.model.SongSortOption
+import com.sftwr.cleandevelopment.musicplayer.model.SortDirection
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.Channel
@@ -21,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -33,6 +40,9 @@ class ArtistDetailViewModel @Inject constructor(
     getPlaylistsUseCase: GetPlaylistsUseCase,
     private val addSongToPlaylistUseCase: AddSongToPlaylistUseCase,
     private val toggleArtistFavoriteUseCase: ToggleArtistFavoriteUseCase,
+    private val getSongSortOptionUseCase: GetSongSortOptionUseCase,
+    private val saveSongSortOptionUseCase: SaveSongSortOptionUseCase,
+    private val sortSongsUseCase: SortSongsUseCase,
     private val playlistRepository: PlaylistRepository,
     private val playerManager: PlayerController,
     savedStateHandle: SavedStateHandle,
@@ -51,14 +61,30 @@ class ArtistDetailViewModel @Inject constructor(
     private val _toastChannel = Channel<String>()
     val toastEvent = _toastChannel.receiveAsFlow()
 
+    val sortOption: StateFlow<SongSortOption> = getSongSortOptionUseCase("artist_detail")
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = SongSortOption()
+        )
+
+    val showAlphabetIndex: StateFlow<Boolean> = sortOption
+        .map { it.field == SongSortField.ALPHABETICAL }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = true
+        )
+
     val uiState: StateFlow<ArtistDetailUiState> = combine(
         getArtistSongsUseCase(savedArtistName),
         getArtistAlbumsUseCase(savedArtistName),
         getPlaylistsUseCase(),
         _targetSongForPlaylist,
-        _isLoading
-    ) { songs, albums, playlists, targetSong, isLoading ->
-        val songUiModels = songs.map { song ->
+        sortOption
+    ) { rawSongs, albums, playlists, targetSong, option ->
+        val sortedSongs = sortSongsUseCase(rawSongs, option)
+        val songUiModels = sortedSongs.map { song ->
             SongUiModel(
                 id = song.id.toString(),
                 title = song.title,
@@ -82,14 +108,36 @@ class ArtistDetailViewModel @Inject constructor(
             songs = songUiModels,
             playlists = playlists,
             targetSongForPlaylist = targetSong,
-            isLoading = isLoading,
-            isFavorite = isArtistFavorite
+            isLoading = false,
+            isFavorite = isArtistFavorite,
+            sortOption = option,
+            showAlphabetIndex = option.field == SongSortField.ALPHABETICAL
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = ArtistDetailUiState(artistName = savedArtistName, isLoading = true)
     )
+
+    fun onSortFieldSelected(field: SongSortField) {
+        viewModelScope.launch {
+            val current = sortOption.value
+            val newDirection = if (field == current.field) {
+                if (current.direction == SortDirection.ASCENDING) SortDirection.DESCENDING else SortDirection.ASCENDING
+            } else {
+                SortDirection.ASCENDING
+            }
+            saveSongSortOptionUseCase("artist_detail", SongSortOption(field, newDirection))
+        }
+    }
+
+    fun onToggleSortDirection() {
+        viewModelScope.launch {
+            val current = sortOption.value
+            val newDirection = if (current.direction == SortDirection.ASCENDING) SortDirection.DESCENDING else SortDirection.ASCENDING
+            saveSongSortOptionUseCase("artist_detail", SongSortOption(current.field, newDirection))
+        }
+    }
 
     fun onSongClicked(songId: String) {
         viewModelScope.launch {

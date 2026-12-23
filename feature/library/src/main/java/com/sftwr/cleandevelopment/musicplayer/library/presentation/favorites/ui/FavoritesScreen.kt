@@ -65,6 +65,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.AlphabetIndexerBar
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SongListTopBar
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SortByBottomSheet
+import com.sftwr.cleandevelopment.musicplayer.model.SongSortField
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.GlassCard
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
 import com.sftwr.cleandevelopment.musicplayer.domain.model.*
@@ -105,10 +108,13 @@ fun FavoritesScreen(
     onInfoClick: (Long) -> Unit,
     onTagEditClick: (Long) -> Unit,
     onShareClick: (SongUiModel) -> Unit,
-    onDeleteSongClick: (Long) -> Unit
+    onDeleteSongClick: (Long) -> Unit,
+    onSortFieldSelected: (SongSortField) -> Unit = {},
+    onToggleSortDirection: () -> Unit = {}
 ) {
     val bottomPadding = rememberPlayerAwareBottomPadding()
     var expandedSongId by remember { mutableStateOf<String?>(null) }
+    var showSortBottomSheet by remember { mutableStateOf(false) }
     val pagerState = rememberPagerState(pageCount = { 4 }, initialPage = uiState.selectedTabIndex)
     val coroutineScope = rememberCoroutineScope()
 
@@ -182,34 +188,12 @@ fun FavoritesScreen(
                     .padding(16.dp)
             ) {
                 // Top App Bar
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = androidx.compose.ui.res.stringResource(com.sftwr.cleandevelopment.musicplayer.home.R.string.back),
-                            tint = Color.White
-                        )
-                    }
-
-                    Text(
-                        text = androidx.compose.ui.res.stringResource(com.sftwr.cleandevelopment.musicplayer.home.R.string.favorites),
-                        color = Color.White,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    IconButton(onClick = onSearchClick) {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = null,
-                            tint = Color.White
-                        )
-                    }
-                }
+                SongListTopBar(
+                    title = androidx.compose.ui.res.stringResource(com.sftwr.cleandevelopment.musicplayer.home.R.string.favorites),
+                    onBackClick = onBackClick,
+                    onSearchClick = onSearchClick,
+                    onSortByClick = { showSortBottomSheet = true }
+                )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -345,7 +329,7 @@ fun FavoritesScreen(
                                                 state = listStateTracks,
                                                 modifier = Modifier
                                                     .fillMaxSize()
-                                                    .padding(end = 28.dp),
+                                                    .padding(end = if (uiState.showAlphabetIndex) 28.dp else 0.dp),
                                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                                 contentPadding = PaddingValues(bottom = bottomPadding)
                                             ) {
@@ -372,32 +356,37 @@ fun FavoritesScreen(
                                                 }
                                             }
 
-                                            // Alphabet Fast Scroller Bar
-                                            AlphabetIndexerBar(
-                                                letters = alphabet,
-                                                onLetterSelected = { targetLetter ->
-                                                    val targetChar = targetLetter.uppercase().firstOrNull()
-                                                    val songs = uiState.favoriteSongs
-                                                    if (targetChar != null && songs.isNotEmpty()) {
-                                                        var targetIndex = songs.indexOfFirst { song ->
-                                                            val firstChar = song.title.trimStart().firstOrNull()?.uppercaseChar()
-                                                            firstChar != null && firstChar >= targetChar
-                                                        }
-                                                        if (targetIndex == -1) {
-                                                            targetIndex = songs.lastIndex
-                                                        }
-                                                        if (targetIndex != -1) {
-                                                            coroutineScope.launch {
-                                                                listStateTracks.scrollToItem(targetIndex)
+                                            // Alphabet Fast Scroller Bar (A-Z only)
+                                            if (uiState.showAlphabetIndex) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .align(Alignment.CenterEnd)
+                                                        .padding(bottom = bottomPadding)
+                                                        .padding(end = 8.dp)
+                                                ) {
+                                                    AlphabetIndexerBar(
+                                                        letters = alphabet,
+                                                        onLetterSelected = { targetLetter ->
+                                                            val targetChar = targetLetter.uppercase().firstOrNull()
+                                                            val songs = uiState.favoriteSongs
+                                                            if (targetChar != null && songs.isNotEmpty()) {
+                                                                var targetIndex = songs.indexOfFirst { song ->
+                                                                    val firstChar = song.title.trimStart().firstOrNull()?.uppercaseChar()
+                                                                    firstChar != null && firstChar >= targetChar
+                                                                }
+                                                                if (targetIndex == -1) {
+                                                                    targetIndex = songs.lastIndex
+                                                                }
+                                                                if (targetIndex != -1) {
+                                                                    coroutineScope.launch {
+                                                                        listStateTracks.scrollToItem(targetIndex)
+                                                                    }
+                                                                }
                                                             }
                                                         }
-                                                    }
-                                                },
-                                                modifier = Modifier
-                                                    .align(Alignment.CenterEnd)
-                                                    .padding(bottom = bottomPadding)
-                                                    .padding(end = 8.dp)
-                                            )
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
 
@@ -558,6 +547,17 @@ fun FavoritesScreen(
                         }
                     },
                     onDismissRequest = onDismissAddToPlaylistDialog
+                )
+            }
+
+            if (showSortBottomSheet) {
+                SortByBottomSheet(
+                    currentOption = uiState.sortOption,
+                    onSortFieldSelected = { field ->
+                        onSortFieldSelected(field)
+                    },
+                    onToggleSortDirection = onToggleSortDirection,
+                    onDismissRequest = { showSortBottomSheet = false }
                 )
             }
         }

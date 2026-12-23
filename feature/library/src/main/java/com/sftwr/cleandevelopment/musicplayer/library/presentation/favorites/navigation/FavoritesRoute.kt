@@ -70,6 +70,8 @@ fun FavoritesRoute(
         onShareClick = { song -> ShareUtils.shareSong(context, song) },
         onDeleteSongClick = { songId ->
             viewModel.deleteSong(songId)
-        }
+        },
+        onSortFieldSelected = { field -> viewModel.onSortFieldSelected(field) },
+        onToggleSortDirection = { viewModel.onToggleSortDirection() }
     )
 }
