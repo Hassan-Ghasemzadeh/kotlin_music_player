@@ -28,6 +28,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,9 +41,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.GlassCard
@@ -65,139 +68,141 @@ fun TrimStepperRow(
     onSnapEndToCurrent: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val palette = LocalColorPalette.current
-    val accentColor = palette.accent
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        val palette = LocalColorPalette.current
+        val accentColor = palette.accent
 
-    val formattedStart = TimeFormatter.formatMsToTimestamp(trimRange.startMs)
-    val formattedEnd = TimeFormatter.formatMsToTimestamp(trimRange.endMs)
-    val formattedLength = TimeFormatter.formatMsToTimestamp(trimRange.durationMs)
+        val formattedStart = TimeFormatter.formatMsToTimestamp(trimRange.startMs)
+        val formattedEnd = TimeFormatter.formatMsToTimestamp(trimRange.endMs)
+        val formattedLength = TimeFormatter.formatMsToTimestamp(trimRange.durationMs)
 
-    GlassCard(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+        GlassCard(
+            modifier = modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp)
         ) {
-            // Centered Live Clip Length Display
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-                modifier = Modifier.padding(bottom = 12.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    text = "${stringResource(R.string.clip_length)}: ",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.75f)
-                )
-                Surface(
-                    color = accentColor.copy(alpha = 0.15f),
-                    shape = RoundedCornerShape(8.dp),
-                    border = androidx.compose.foundation.BorderStroke(
-                        1.dp,
-                        accentColor.copy(alpha = 0.4f)
-                    )
+                // Centered Live Clip Length Display
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.padding(bottom = 12.dp)
                 ) {
                     Text(
-                        text = formattedLength,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp
+                        text = "${stringResource(R.string.clip_length)}: ",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.75f)
+                    )
+                    Surface(
+                        color = accentColor.copy(alpha = 0.15f),
+                        shape = RoundedCornerShape(8.dp),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            accentColor.copy(alpha = 0.4f)
+                        )
+                    ) {
+                        Text(
+                            text = formattedLength,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.sp
+                            ),
+                            color = accentColor,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+
+                // Non-Blocking Subtle Inline Feedback Hint
+                AnimatedVisibility(
+                    visible = !inlineHintMessage.isNullOrBlank(),
+                    enter = fadeIn(),
+                    exit = fadeOut()
+                ) {
+                    if (!inlineHintMessage.isNullOrBlank()) {
+                        Text(
+                            text = inlineHintMessage,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = accentColor,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(bottom = 12.dp)
+                        )
+                    }
+                }
+
+                // Start & End Steppers Side-by-Side
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    StepperColumn(
+                        label = stringResource(R.string.start_time),
+                        formattedTime = formattedStart,
+                        onDecrement = { onAdjustStartMs(-100L) },
+                        onIncrement = { onAdjustStartMs(100L) },
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    Spacer(modifier = Modifier.width(16.dp))
+
+                    StepperColumn(
+                        label = stringResource(R.string.end_time),
+                        formattedTime = formattedEnd,
+                        onDecrement = { onAdjustEndMs(-100L) },
+                        onIncrement = { onAdjustEndMs(100L) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Action Buttons: Start Time & End Time Snap Buttons
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onSnapStartToCurrent,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = accentColor),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            accentColor.copy(alpha = 0.6f)
                         ),
-                        color = accentColor,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                    )
-                }
-            }
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.snap_start_to_current),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                            maxLines = 1
+                        )
+                    }
 
-            // Non-Blocking Subtle Inline Feedback Hint
-            AnimatedVisibility(
-                visible = !inlineHintMessage.isNullOrBlank(),
-                enter = fadeIn(),
-                exit = fadeOut()
-            ) {
-                if (!inlineHintMessage.isNullOrBlank()) {
-                    Text(
-                        text = inlineHintMessage,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = accentColor,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(bottom = 12.dp)
-                    )
-                }
-            }
-
-            // Start & End Steppers Side-by-Side
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                StepperColumn(
-                    label = stringResource(R.string.start_time),
-                    formattedTime = formattedStart,
-                    onDecrement = { onAdjustStartMs(-100L) },
-                    onIncrement = { onAdjustStartMs(100L) },
-                    modifier = Modifier.weight(1f)
-                )
-
-                Spacer(modifier = Modifier.width(16.dp))
-
-                StepperColumn(
-                    label = stringResource(R.string.end_time),
-                    formattedTime = formattedEnd,
-                    onDecrement = { onAdjustEndMs(-100L) },
-                    onIncrement = { onAdjustEndMs(100L) },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Action Buttons: Start Time & End Time Snap Buttons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onSnapStartToCurrent,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = accentColor),
-                    border = androidx.compose.foundation.BorderStroke(
-                        1.dp,
-                        accentColor.copy(alpha = 0.6f)
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(44.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.snap_start_to_current),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                        maxLines = 1
-                    )
-                }
-
-                OutlinedButton(
-                    onClick = onSnapEndToCurrent,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = accentColor),
-                    border = androidx.compose.foundation.BorderStroke(
-                        1.dp,
-                        accentColor.copy(alpha = 0.6f)
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(44.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.snap_end_to_current),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                        maxLines = 1
-                    )
+                    OutlinedButton(
+                        onClick = onSnapEndToCurrent,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = accentColor),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            accentColor.copy(alpha = 0.6f)
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.snap_end_to_current),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }
