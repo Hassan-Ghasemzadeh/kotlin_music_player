@@ -16,7 +16,7 @@ import com.sftwr.cleandevelopment.musicplayer.data.model.SongEntity
         PlaylistSongCrossRef::class,
         LyricEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class MusicDatabase : RoomDatabase() {
@@ -42,6 +42,12 @@ abstract class MusicDatabase : RoomDatabase() {
                 db.execSQL("DROP TABLE `lyrics`")
                 db.execSQL("ALTER TABLE `lyrics_new` RENAME TO `lyrics`")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_lyrics_songId` ON `lyrics` (`songId`)")
+            }
+        }
+
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `playlists` ADD COLUMN `uuid` TEXT DEFAULT NULL")
             }
         }
     }

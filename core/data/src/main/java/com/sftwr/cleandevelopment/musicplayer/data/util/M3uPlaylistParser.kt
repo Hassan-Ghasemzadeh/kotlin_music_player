@@ -3,6 +3,7 @@ package com.sftwr.cleandevelopment.musicplayer.data.util
 import com.sftwr.cleandevelopment.musicplayer.domain.model.ExportedPlaylist
 
 data class M3uPlaylist(
+    val uuid: String? = null,
     val name: String,
     val tracks: List<M3uTrack>
 )
@@ -26,6 +27,9 @@ object M3uPlaylistParser {
         for (playlist in playlists) {
             sb.appendLine()
             sb.appendLine("#EXTPLAYLIST:${playlist.name}")
+            if (!playlist.uuid.isNullOrBlank()) {
+                sb.appendLine("#EXTPLAYLIST-UUID:${playlist.uuid}")
+            }
             for (track in playlist.tracks) {
                 val durationSec = if (track.duration > 0) track.duration / 1000 else -1L
                 val extInfText = buildString {
@@ -48,14 +52,15 @@ object M3uPlaylistParser {
 
     /**
      * Parses M3U/M3U8 text content into a list of [M3uPlaylist] objects.
-     * Supports #EXTM3U, #EXTPLAYLIST / #PLAYLIST, and #EXTINF directives,
-     * as well as simple unannotated path lists.
+     * Supports #EXTM3U, #EXTPLAYLIST / #PLAYLIST, #EXTPLAYLIST-UUID / #EXTPLAYLIST-ID,
+     * and #EXTINF directives, as well as simple unannotated path lists.
      */
     fun parseM3u(content: String, fallbackPlaylistName: String = "Imported Playlist"): List<M3uPlaylist> {
         val lines = content.lines()
         val playlists = mutableListOf<M3uPlaylist>()
 
         var currentPlaylistName: String? = null
+        var currentPlaylistUuid: String? = null
         val currentTracks = mutableListOf<M3uTrack>()
 
         var pendingDurationSec: Long? = null
@@ -65,7 +70,13 @@ object M3uPlaylistParser {
         fun flushCurrentPlaylist() {
             if (currentTracks.isNotEmpty() || currentPlaylistName != null) {
                 val nameToUse = currentPlaylistName?.ifBlank { null } ?: fallbackPlaylistName
-                playlists.add(M3uPlaylist(name = nameToUse, tracks = currentTracks.toList()))
+                playlists.add(
+                    M3uPlaylist(
+                        uuid = currentPlaylistUuid,
+                        name = nameToUse,
+                        tracks = currentTracks.toList()
+                    )
+                )
                 currentTracks.clear()
             }
         }
@@ -77,10 +88,14 @@ object M3uPlaylistParser {
             if (line.startsWith("#")) {
                 val upperLine = line.uppercase()
                 when {
+                    upperLine.startsWith("#EXTPLAYLIST-UUID:") || upperLine.startsWith("#EXTPLAYLIST-ID:") || upperLine.startsWith("#PLAYLIST-UUID:") -> {
+                        currentPlaylistUuid = line.substringAfter(":").trim().ifBlank { null }
+                    }
                     upperLine.startsWith("#EXTPLAYLIST:") || upperLine.startsWith("#PLAYLIST:") -> {
                         flushCurrentPlaylist()
                         val headerName = line.substringAfter(":").trim()
                         currentPlaylistName = headerName.ifBlank { fallbackPlaylistName }
+                        currentPlaylistUuid = null
                         pendingDurationSec = null
                         pendingArtist = null
                         pendingTitle = null
@@ -106,10 +121,8 @@ object M3uPlaylistParser {
                             pendingTitle = null
                         }
                     }
-                    // Other comments or #EXTM3U header line -> skip
                 }
             } else {
-                // Track location line
                 val track = M3uTrack(
                     path = line,
                     title = pendingTitle,

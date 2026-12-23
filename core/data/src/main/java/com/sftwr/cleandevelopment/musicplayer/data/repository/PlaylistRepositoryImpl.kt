@@ -14,7 +14,10 @@ import com.sftwr.cleandevelopment.musicplayer.domain.model.CustomPlaylistBackupI
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Genre
 import com.sftwr.cleandevelopment.musicplayer.domain.model.GenreItem
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
+import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistImportAnalysis
+import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistRestoreResult
 import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistType
+import com.sftwr.cleandevelopment.musicplayer.domain.model.RestoreConflictPolicy
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Song
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.PlaylistRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -220,8 +223,16 @@ class PlaylistRepositoryImpl @Inject constructor(
         playlistBackupManager.exportCustomPlaylists(playlistIds, uri)
     }
 
-    override suspend fun importCustomPlaylists(uri: Any) {
-        playlistBackupManager.importCustomPlaylists(uri)
+    override suspend fun analyzeCustomPlaylistsImport(uri: Any): PlaylistImportAnalysis {
+        return playlistBackupManager.analyzeCustomPlaylistsImport(uri)
+    }
+
+    override suspend fun importCustomPlaylists(
+        uri: Any,
+        defaultPolicy: RestoreConflictPolicy,
+        playlistPolicies: Map<String, RestoreConflictPolicy>
+    ): PlaylistRestoreResult {
+        return playlistBackupManager.importCustomPlaylists(uri, defaultPolicy, playlistPolicies)
     }
 }
 
