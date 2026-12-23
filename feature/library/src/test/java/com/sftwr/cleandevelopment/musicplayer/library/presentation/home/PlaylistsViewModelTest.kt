@@ -7,6 +7,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.model.CustomPlaylistBackupI
 import com.sftwr.cleandevelopment.musicplayer.domain.model.FolderItem
 import com.sftwr.cleandevelopment.musicplayer.domain.model.GenreItem
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
+import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistMenuAction
 import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistType
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Song
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.DeleteResult
@@ -59,6 +60,7 @@ class PlaylistsViewModelTest {
             createdSongIds = songIds
             return 10L
         }
+        override suspend fun renameCustomPlaylist(playlistId: Long, name: String) {}
         override suspend fun deleteCustomPlaylist(playlistId: Long) {}
         override suspend fun addSongToPlaylist(playlistId: Long, songId: Long) {}
         override suspend fun removeSongFromPlaylist(playlistId: Long, songId: Long) {}
@@ -223,5 +225,68 @@ class PlaylistsViewModelTest {
         assertEquals(listOf(101L), createdSongIds)
         assertFalse(viewModel.uiState.value.isNameDialogVisible)
         assertFalse(viewModel.uiState.value.isTrackSelectionVisible)
+    }
+
+    @Test
+    fun playlistMenu_opensAndClosesCorrectly() = runTest {
+        val viewModel = PlaylistsViewModel(
+            getPlaylistsUseCase = getPlaylistsUseCase,
+            getDeviceSongsUseCase = getDeviceSongsUseCase,
+            createCustomPlaylistUseCase = createCustomPlaylistUseCase
+        )
+
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onOpenPlaylistMenu(100L)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(100L, viewModel.uiState.value.activeMenuPlaylistId)
+
+        viewModel.onDismissPlaylistMenu()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertNull(viewModel.uiState.value.activeMenuPlaylistId)
+    }
+
+    @Test
+    fun renameAction_setsRenameTargetPlaylist() = runTest {
+        val customPlaylist = Playlist.Custom(id = 100L, name = "My List", trackCount = 2)
+        playlistsFlow.value = listOf(customPlaylist)
+
+        val viewModel = PlaylistsViewModel(
+            getPlaylistsUseCase = getPlaylistsUseCase,
+            getDeviceSongsUseCase = getDeviceSongsUseCase,
+            createCustomPlaylistUseCase = createCustomPlaylistUseCase
+        )
+
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val item = viewModel.uiState.value.playlists.first()
+        viewModel.onPlaylistActionSelected(item, PlaylistMenuAction.RENAME)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("My List", viewModel.uiState.value.renameInputName)
+        assertEquals(item, viewModel.uiState.value.renameTargetPlaylist)
+    }
+
+    @Test
+    fun deleteAction_setsDeleteTargetPlaylist() = runTest {
+        val customPlaylist = Playlist.Custom(id = 100L, name = "My List", trackCount = 2)
+        playlistsFlow.value = listOf(customPlaylist)
+
+        val viewModel = PlaylistsViewModel(
+            getPlaylistsUseCase = getPlaylistsUseCase,
+            getDeviceSongsUseCase = getDeviceSongsUseCase,
+            createCustomPlaylistUseCase = createCustomPlaylistUseCase
+        )
+
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val item = viewModel.uiState.value.playlists.first()
+        viewModel.onPlaylistActionSelected(item, PlaylistMenuAction.DELETE)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(item, viewModel.uiState.value.deleteTargetPlaylist)
     }
 }

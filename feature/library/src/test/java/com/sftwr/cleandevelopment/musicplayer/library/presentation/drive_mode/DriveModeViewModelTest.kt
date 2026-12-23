@@ -69,6 +69,7 @@ class DriveModeViewModelTest {
             playlistPolicies: Map<String, com.sftwr.cleandevelopment.musicplayer.domain.model.RestoreConflictPolicy>
         ): com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistRestoreResult = com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistRestoreResult(0, 0, 0, 0, 0)
         override suspend fun createCustomPlaylist(name: String, songIds: List<Long>): Long = 0
+        override suspend fun renameCustomPlaylist(playlistId: Long, name: String) {}
         override suspend fun deleteCustomPlaylist(playlistId: Long) {}
         override suspend fun addSongToPlaylist(playlistId: Long, songId: Long) {}
         override suspend fun removeSongFromPlaylist(playlistId: Long, songId: Long) {}

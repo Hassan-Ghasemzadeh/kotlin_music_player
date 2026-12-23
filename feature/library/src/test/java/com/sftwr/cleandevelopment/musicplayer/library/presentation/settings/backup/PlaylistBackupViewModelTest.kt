@@ -159,6 +159,7 @@ class PlaylistBackupViewModelTest {
         override fun getPlaylists(): Flow<List<Playlist>> = emptyFlow()
         override fun getPlaylistSongs(playlistId: Long, playlistType: PlaylistType): Flow<List<Song>> = emptyFlow()
         override suspend fun createCustomPlaylist(name: String, songIds: List<Long>): Long = 0L
+        override suspend fun renameCustomPlaylist(playlistId: Long, name: String) {}
         override suspend fun deleteCustomPlaylist(playlistId: Long) {}
         override suspend fun addSongToPlaylist(playlistId: Long, songId: Long) {}
         override suspend fun removeSongFromPlaylist(playlistId: Long, songId: Long) {}
