@@ -18,4 +18,5 @@ data class Song(
     val contentUri: String = "",
     val albumArtUri: String? = null,
     val isFavorite: Boolean = false,
+    val playCount: Int = 0,
 )
