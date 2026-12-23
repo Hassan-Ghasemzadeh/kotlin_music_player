@@ -13,4 +13,18 @@
     <string name="rate_us">امتیاز به برنامه</string>
     <string name="version">نسخه %1$s</string>
     <string name="ok">تأیید</string>
+    <string name="sort_by">مرتب‌سازی بر اساس</string>
+    <string name="back">بازگشت</string>
+    <string name="search">جستجو</string>
+    <string name="more_options">گزینه‌های بیشتر</string>
+    <string name="sort_option_alphabetical">الف-ی</string>
+    <string name="sort_option_year">سال</string>
+    <string name="sort_option_artist">هنرمند</string>
+    <string name="sort_option_album">آلبوم</string>
+    <string name="sort_option_folder">پوشه</string>
+    <string name="sort_option_date_added">تاریخ افزودن</string>
+    <string name="sort_option_size">حجم</string>
+    <string name="sort_option_duration">مدت زمان</string>
+    <string name="sort_option_random">تصادفی</string>
+    <string name="sort_option_play_count">تعداد پخش</string>
 </resources>

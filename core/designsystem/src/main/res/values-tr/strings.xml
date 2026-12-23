@@ -13,4 +13,18 @@
     <string name="rate_us">Bizi Değerlendirin</string>
     <string name="version">Sürüm %1$s</string>
     <string name="ok">Tamam</string>
+    <string name="sort_by">Sıralama ölçütü</string>
+    <string name="back">Geri</string>
+    <string name="search">Ara</string>
+    <string name="more_options">Diğer seçenekler</string>
+    <string name="sort_option_alphabetical">A-Z</string>
+    <string name="sort_option_year">Yıl</string>
+    <string name="sort_option_artist">Sanatçı</string>
+    <string name="sort_option_album">Albüm</string>
+    <string name="sort_option_folder">Klasör</string>
+    <string name="sort_option_date_added">Ekleme tarihi</string>
+    <string name="sort_option_size">Boyut</string>
+    <string name="sort_option_duration">Süre</string>
+    <string name="sort_option_random">Rastgele</string>
+    <string name="sort_option_play_count">Oynatma sayısı</string>
 </resources>
