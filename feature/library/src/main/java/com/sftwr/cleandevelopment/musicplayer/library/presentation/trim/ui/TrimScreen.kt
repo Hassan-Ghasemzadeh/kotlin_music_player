@@ -6,12 +6,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -27,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.max
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.accent
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.gradientBrush
@@ -104,64 +101,64 @@ fun TrimScreen(
                         )
                     }
                 } else {
-                    BoxWithConstraints(
+                    Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .navigationBarsPadding()
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .navigationBarsPadding(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        val waveformHeight = max(240.dp, this.maxHeight * 0.68f)
+                        AnimatedVisibility(
+                            visible = state.isExtractingWaveform,
+                            enter = fadeIn(),
+                            exit = fadeOut()
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = "Analyzing audio waveform...",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = palette.accent,
+                                    modifier = Modifier.padding(bottom = 4.dp)
+                                )
+                                LinearProgressIndicator(
+                                    color = palette.accent,
+                                    trackColor = Color.White.copy(alpha = 0.2f),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+
+                        TrackMetadataChip(info = state.trackInfo)
+
+                        WaveformTimeline(
+                            waveformData = state.waveformData,
+                            totalDurationMs = state.trackInfo?.durationMs ?: 0L,
+                            trimRange = state.trimRange,
+                            playbackPositionMs = state.playbackPositionMs,
+                            zoomLevel = state.zoomLevel,
+                            scrollOffsetFraction = state.scrollOffsetFraction,
+                            onStartMsChanged = onStartMsChanged,
+                            onEndMsChanged = onEndMsChanged,
+                            onSeekToPosition = onSeekPreviewTo,
+                            onZoomIn = onZoomIn,
+                            onZoomOut = onZoomOut,
+                            onScrollChanged = onScrollChanged,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(0.6f)
+                        )
 
                         Column(
                             modifier = Modifier
-                                .fillMaxSize()
-                                .verticalScroll(rememberScrollState())
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                                .fillMaxWidth()
+                                .weight(0.4f)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            AnimatedVisibility(
-                                visible = state.isExtractingWaveform,
-                                enter = fadeIn(),
-                                exit = fadeOut()
-                            ) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text(
-                                        text = "Analyzing audio waveform...",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = palette.accent,
-                                        modifier = Modifier.padding(bottom = 4.dp)
-                                    )
-                                    LinearProgressIndicator(
-                                        color = palette.accent,
-                                        trackColor = Color.White.copy(alpha = 0.2f),
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
-                            }
-
-                            TrackMetadataChip(info = state.trackInfo)
-
-                            WaveformTimeline(
-                                waveformData = state.waveformData,
-                                totalDurationMs = state.trackInfo?.durationMs ?: 0L,
-                                trimRange = state.trimRange,
-                                playbackPositionMs = state.playbackPositionMs,
-                                zoomLevel = state.zoomLevel,
-                                scrollOffsetFraction = state.scrollOffsetFraction,
-                                onStartMsChanged = onStartMsChanged,
-                                onEndMsChanged = onEndMsChanged,
-                                onSeekToPosition = onSeekPreviewTo,
-                                onZoomIn = onZoomIn,
-                                onZoomOut = onZoomOut,
-                                onScrollChanged = onScrollChanged,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(waveformHeight)
-                            )
-
                             TrimStepperRow(
                                 trimRange = state.trimRange,
                                 totalDurationMs = state.trackInfo?.durationMs ?: 0L,
@@ -178,8 +175,7 @@ fun TrimScreen(
                                 onTogglePlayPause = onTogglePlayPausePreview,
                                 onStepBack1s = onStepBack1s,
                                 onStepForward1s = onStepForward1s,
-                                onToggleLooping = onToggleLooping,
-                                modifier = Modifier.padding(bottom = 12.dp)
+                                onToggleLooping = onToggleLooping
                             )
                         }
                     }
