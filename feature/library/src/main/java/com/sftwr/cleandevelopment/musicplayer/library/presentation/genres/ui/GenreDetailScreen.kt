@@ -175,7 +175,7 @@ fun GenreDetailScreen(
                     .fillMaxSize()
                     .padding(16.dp)
             ) {
-                // Top App Bar with guaranteed centered title slot
+                // Top App Bar with title next to back icon and trailing search + overflow menu
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -183,21 +183,10 @@ fun GenreDetailScreen(
                         .padding(horizontal = 4.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = genreName,
-                        color = Color.White,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .fillMaxWidth(0.52f)
-                            .align(Alignment.Center)
-                    )
-
                     Row(
-                        modifier = Modifier.align(Alignment.CenterStart),
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .padding(end = 130.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         IconButton(onClick = onBackClick) {
@@ -207,6 +196,15 @@ fun GenreDetailScreen(
                                 tint = Color.White
                             )
                         }
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = genreName,
+                            color = Color.White,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
 
                     Row(
