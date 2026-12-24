@@ -8,6 +8,7 @@ sealed class Playlist {
     abstract val name: String
     abstract val trackCount: Int
     abstract val type: PlaylistType
+    abstract val createdAt: Long
 
     val kind: PlaylistKind get() = type.kind
     val isSmart: Boolean get() = type.isSmart
@@ -20,7 +21,8 @@ sealed class Playlist {
         override val id: Long,
         override val name: String,
         override val trackCount: Int,
-        override val type: PlaylistType
+        override val type: PlaylistType,
+        override val createdAt: Long = 0L
     ) : Playlist()
 
     /**
@@ -30,7 +32,7 @@ sealed class Playlist {
         override val id: Long,
         override val name: String,
         override val trackCount: Int,
-        val createdAt: Long = System.currentTimeMillis()
+        override val createdAt: Long = System.currentTimeMillis()
     ) : Playlist() {
         override val type: PlaylistType = PlaylistType.CUSTOM
     }
