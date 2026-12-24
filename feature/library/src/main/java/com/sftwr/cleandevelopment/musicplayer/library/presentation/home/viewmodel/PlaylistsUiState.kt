@@ -6,6 +6,8 @@ import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistCapabilities
 import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistMenuAction
 import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistType
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.model.PlaylistSortOption
+import com.sftwr.cleandevelopment.musicplayer.model.SortDirection
 
 /**
  * UI representation of a playlist item for display in the Home screen list.
@@ -50,5 +52,8 @@ data class PlaylistsUiState(
     val renameTargetPlaylist: PlaylistUiItem? = null,
     val renameInputName: String = "",
     val renameError: String? = null,
-    val deleteTargetPlaylist: PlaylistUiItem? = null
+    val deleteTargetPlaylist: PlaylistUiItem? = null,
+    val sortOption: PlaylistSortOption = PlaylistSortOption(field = PlaylistSortOption.Field.ALPHABETICAL, direction = SortDirection.ASCENDING),
+    val showAlphabetIndex: Boolean = true,
+    val showBackupRestoreDialog: Boolean = false
 )

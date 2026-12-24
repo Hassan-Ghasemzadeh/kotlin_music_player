@@ -8,11 +8,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -222,11 +225,15 @@ fun HomeScreen(
                     }
                 }
 
-                // Playlist Section Header with Add New Playlist Button
+                // Playlist Section Header with Add New Playlist Button & Forward Navigation Button
                 item {
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                            .clickable(onClick = actions.onNavigateToPlaylists)
+                            .padding(vertical = 4.dp, horizontal = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -239,14 +246,25 @@ fun HomeScreen(
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold
                         )
-                        // Button to trigger the playlist creation dialog in ViewModel
-                        IconButton(onClick = actions.onAddPlaylistClick) {
-                            Icon(
-                                imageVector = Icons.Default.AddCircle,
-                                contentDescription = "Add Playlist",
-                                tint = Color(0xFFFFFFFF),
-                                modifier = Modifier.size(25.dp)
-                            )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            // Isolated button to trigger the playlist creation dialog in ViewModel
+                            IconButton(onClick = actions.onAddPlaylistClick) {
+                                Icon(
+                                    imageVector = Icons.Default.AddCircle,
+                                    contentDescription = "Add Playlist",
+                                    tint = Color(0xFFFFFFFF),
+                                    modifier = Modifier.size(25.dp)
+                                )
+                            }
+                            // Forward/Chevron Icon Button to navigate to Playlists screen
+                            IconButton(onClick = actions.onNavigateToPlaylists) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = "Go to Playlists Screen",
+                                    tint = Color(0xFFFFFFFF),
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
                         }
                     }
                 }

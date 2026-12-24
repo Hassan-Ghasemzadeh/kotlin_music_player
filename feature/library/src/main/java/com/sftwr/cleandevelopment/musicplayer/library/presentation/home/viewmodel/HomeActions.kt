@@ -13,6 +13,7 @@ data class HomeActions(
     val onNavigateToFavorites: () -> Unit = {},
     val onNavigateToFolders: () -> Unit = {},
     val onNavigateToGenres: () -> Unit = {},
+    val onNavigateToPlaylists: () -> Unit = {},
     val onSongClick: (String) -> Unit = {},
     val onAddPlaylistClick: () -> Unit = {},
     val onDismissDialog: () -> Unit = {},

@@ -15,19 +15,25 @@ import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistType
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.CreateCustomPlaylistUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.DeletePlaylistUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetDeviceSongsUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetPlaylistSortOptionUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetPlaylistsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.PlayPlaylistUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.RenamePlaylistUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SavePlaylistSortOptionUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SharePlaylistUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SortPlaylistsUseCase
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerController
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.formatTime
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.model.PlaylistSortOption
+import com.sftwr.cleandevelopment.musicplayer.model.SortDirection
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -49,9 +55,21 @@ class PlaylistsViewModel @Inject constructor(
     private val playPlaylistUseCase: PlayPlaylistUseCase? = null,
     private val sharePlaylistUseCase: SharePlaylistUseCase? = null,
     private val playerController: PlayerController? = null,
+    private val sortPlaylistsUseCase: SortPlaylistsUseCase = SortPlaylistsUseCase(),
+    private val getPlaylistSortOptionUseCase: GetPlaylistSortOptionUseCase? = null,
+    private val savePlaylistSortOptionUseCase: SavePlaylistSortOptionUseCase? = null
 ) : ViewModel() {
 
     private val _dialogState = MutableStateFlow(DialogState())
+    private val _localSortOption = MutableStateFlow(PlaylistSortOption(field = PlaylistSortOption.Field.ALPHABETICAL, direction = SortDirection.ASCENDING))
+
+    val sortOption: StateFlow<PlaylistSortOption> = getPlaylistSortOptionUseCase?.invoke()
+        ?.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = PlaylistSortOption(field = PlaylistSortOption.Field.ALPHABETICAL, direction = SortDirection.ASCENDING)
+        ) ?: _localSortOption.asStateFlow()
+
     private val _effectChannel = Channel<PlaylistsUiEffect>(Channel.BUFFERED)
     val effect: Flow<PlaylistsUiEffect> = _effectChannel.receiveAsFlow()
 
@@ -66,15 +84,18 @@ class PlaylistsViewModel @Inject constructor(
         val renameTargetPlaylist: PlaylistUiItem? = null,
         val renameInputName: String = "",
         val renameError: String? = null,
-        val deleteTargetPlaylist: PlaylistUiItem? = null
+        val deleteTargetPlaylist: PlaylistUiItem? = null,
+        val showBackupRestoreDialog: Boolean = false
     )
 
     val uiState: StateFlow<PlaylistsUiState> = combine(
         getPlaylistsUseCase(),
         getDeviceSongsUseCase(),
-        _dialogState
-    ) { playlists, domainSongs, dialog ->
-        val items = playlists.map { it.toUiItem() }
+        _dialogState,
+        sortOption
+    ) { playlists, domainSongs, dialog, option ->
+        val sortedDomainPlaylists = sortPlaylistsUseCase(playlists, option)
+        val items = sortedDomainPlaylists.map { it.toUiItem() }
         val songModels = domainSongs.map { song ->
             SongUiModel(
                 id = song.id.toString(),
@@ -114,13 +135,56 @@ class PlaylistsViewModel @Inject constructor(
             renameTargetPlaylist = dialog.renameTargetPlaylist,
             renameInputName = dialog.renameInputName,
             renameError = dialog.renameError,
-            deleteTargetPlaylist = dialog.deleteTargetPlaylist
+            deleteTargetPlaylist = dialog.deleteTargetPlaylist,
+            sortOption = option,
+            showAlphabetIndex = option.field == PlaylistSortOption.Field.ALPHABETICAL,
+            showBackupRestoreDialog = dialog.showBackupRestoreDialog
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = PlaylistsUiState(isLoading = true)
     )
+
+    fun onSortOptionSelected(field: PlaylistSortOption.Field) {
+        val current = sortOption.value
+        val newDirection = if (field == current.field) {
+            if (current.direction == SortDirection.ASCENDING) SortDirection.DESCENDING else SortDirection.ASCENDING
+        } else {
+            SortDirection.ASCENDING
+        }
+        val newOption = PlaylistSortOption(field, newDirection)
+        _localSortOption.value = newOption
+        if (savePlaylistSortOptionUseCase != null) {
+            viewModelScope.launch {
+                savePlaylistSortOptionUseCase.invoke(newOption)
+            }
+        }
+    }
+
+    fun onToggleSortDirection() {
+        val current = sortOption.value
+        val newDirection = if (current.direction == SortDirection.ASCENDING) SortDirection.DESCENDING else SortDirection.ASCENDING
+        val newOption = PlaylistSortOption(current.field, newDirection)
+        _localSortOption.value = newOption
+        if (savePlaylistSortOptionUseCase != null) {
+            viewModelScope.launch {
+                savePlaylistSortOptionUseCase.invoke(newOption)
+            }
+        }
+    }
+
+    fun onBackupClick() {
+        _dialogState.update { it.copy(showBackupRestoreDialog = true) }
+    }
+
+    fun onRestoreClick() {
+        _dialogState.update { it.copy(showBackupRestoreDialog = true) }
+    }
+
+    fun onDismissBackupRestoreDialog() {
+        _dialogState.update { it.copy(showBackupRestoreDialog = false) }
+    }
 
     fun onOpenPlaylistMenu(playlistId: Long) {
         _dialogState.update { it.copy(activeMenuPlaylistId = playlistId) }

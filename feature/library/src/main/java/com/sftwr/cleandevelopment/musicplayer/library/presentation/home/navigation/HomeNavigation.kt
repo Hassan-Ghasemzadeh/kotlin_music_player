@@ -20,6 +20,7 @@ fun NavGraphBuilder.homeGraph(
     onNavigateToFavorites: () -> Unit = {},
     onNavigateToFolders: () -> Unit = {},
     onNavigateToGenres: () -> Unit = {},
+    onNavigateToPlaylists: () -> Unit = {},
     onOpenPlaylistDetail: (id: Long, title: String, typeName: String) -> Unit = { _, _, _ -> },
     onOpenDrawer: () -> Unit = {},
 ) {
@@ -35,6 +36,7 @@ fun NavGraphBuilder.homeGraph(
             onNavigateToFavorites = onNavigateToFavorites,
             onNavigateToFolders = onNavigateToFolders,
             onNavigateToGenres = onNavigateToGenres,
+            onNavigateToPlaylists = onNavigateToPlaylists,
             onOpenPlaylistDetail = onOpenPlaylistDetail,
             onOpenDrawer = onOpenDrawer
         )
