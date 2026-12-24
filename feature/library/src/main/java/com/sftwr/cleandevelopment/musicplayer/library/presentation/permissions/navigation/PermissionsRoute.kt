@@ -2,6 +2,7 @@ package com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions.
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -10,11 +11,12 @@ import com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions.u
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.permissions.viewmodel.PermissionsViewModel
 
 /**
- * Stateful route component hosting the PermissionsScreen.
+ * Stateful route component hosting the NotificationsScreen / PermissionsScreen.
  */
 @Composable
 fun PermissionsRoute(
     onBackClick: () -> Unit,
+    modifier: Modifier = Modifier,
     viewModel: PermissionsViewModel = hiltViewModel()
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -32,6 +34,7 @@ fun PermissionsRoute(
 
     PermissionsScreen(
         viewModel = viewModel,
-        onBackClick = onBackClick
+        onBackClick = onBackClick,
+        modifier = modifier
     )
 }
