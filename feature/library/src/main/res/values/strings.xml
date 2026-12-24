@@ -252,10 +252,10 @@
     <string name="eq_preset_custom">Custom</string>
 
     <!-- Search & Empty States -->
-    <string name="search_placeholder">Search songs, artists, albums...</string>
+    <string name="search_placeholder">Search songs, albums, artists, genres, playlists...</string>
     <string name="no_results_found">No Results Found</string>
     <string name="start_search_prompt">Search by word to start</string>
-    <string name="start_search_desc">Songs, artists, and albums will be listed here.</string>
+    <string name="start_search_desc">Songs, albums, artists, genres, and playlists will be listed here.</string>
     <string name="no_songs_found">No Songs Found</string>
     <string name="no_albums_found">No Albums Found</string>
     <string name="no_artists_found">No Artists Found</string>
@@ -428,4 +428,12 @@
     <string name="snap_end_to_current">Set End</string>
     <string name="saving_audio">Saving trimmed audio...</string>
     <string name="file_name_label">File Name</string>
+
+    <!-- Search Categories -->
+    <string name="search_category_all">All</string>
+    <string name="search_category_songs">Songs</string>
+    <string name="search_category_albums">Albums</string>
+    <string name="search_category_artists">Artists</string>
+    <string name="search_category_genres">Genres</string>
+    <string name="search_category_playlists">Playlists</string>
 </resources>

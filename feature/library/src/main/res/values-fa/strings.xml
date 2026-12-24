@@ -252,10 +252,10 @@
     <string name="eq_preset_custom">سفارشی</string>
 
     <!-- Search & Empty States -->
-    <string name="search_placeholder">جستجوی آهنگ، خواننده، آلبوم...</string>
+    <string name="search_placeholder">جستجوی آهنگ، آلبوم، خواننده، سبک، لیست پخش...</string>
     <string name="no_results_found">نتیجه‌ای یافت نشد</string>
     <string name="start_search_prompt">برای شروع، کلمه‌ای را جستجو کنید.</string>
-    <string name="start_search_desc">لیست آهنگ‌ها، خواننده‌ها و آلبوم‌ها اینجا نشان داده خواهد شد.</string>
+    <string name="start_search_desc">لیست آهنگ‌ها، آلبوم‌ها، خواننده‌ها، سبک‌ها و لیست‌های پخش اینجا نشان داده خواهد شد.</string>
     <string name="no_songs_found">هیچ آهنگی یافت نشد</string>
     <string name="no_albums_found">هیچ آلبومی یافت نشد</string>
     <string name="no_artists_found">هیچ خواننده‌ای یافت نشد</string>
@@ -428,4 +428,12 @@
     <string name="snap_end_to_current">تنظیم پایان</string>
     <string name="saving_audio">در حال ذخیره‌سازی...</string>
     <string name="file_name_label">نام فایل</string>
+
+    <!-- Search Categories -->
+    <string name="search_category_all">همه</string>
+    <string name="search_category_songs">آهنگ‌ها</string>
+    <string name="search_category_albums">آلبوم‌ها</string>
+    <string name="search_category_artists">خوانندگان</string>
+    <string name="search_category_genres">سبک‌ها</string>
+    <string name="search_category_playlists">لیست‌های پخش</string>
 </resources>

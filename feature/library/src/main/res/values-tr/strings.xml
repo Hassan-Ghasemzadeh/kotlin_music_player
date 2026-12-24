@@ -252,10 +252,10 @@
     <string name="eq_preset_custom">Özel</string>
 
     <!-- Search & Empty States -->
-    <string name="search_placeholder">Şarkı, sanatçı, albüm ara...</string>
+    <string name="search_placeholder">Şarkı, albüm, sanatçı, tür, çalma listesi ara...</string>
     <string name="no_results_found">Sonuç Bulunamadı</string>
     <string name="start_search_prompt">Aramak için bir sözcük girin.</string>
-    <string name="start_search_desc">Şarkı, sanatçı ve albüm listeleri burada görüntülenecektir.</string>
+    <string name="start_search_desc">Şarkı, albüm, sanatçı, tür ve çalma listeleri burada görüntülenecektir.</string>
     <string name="no_songs_found">Şarkı Bulunamadı</string>
     <string name="no_albums_found">Albüm Bulunamadı</string>
     <string name="no_artists_found">Sanatçı Bulunamadı</string>
@@ -428,4 +428,12 @@
     <string name="snap_end_to_current">Bitişi Ayarla</string>
     <string name="saving_audio">Kaydediliyor...</string>
     <string name="file_name_label">Dosya Adı</string>
+
+    <!-- Search Categories -->
+    <string name="search_category_all">Tümü</string>
+    <string name="search_category_songs">Şarkılar</string>
+    <string name="search_category_albums">Albümler</string>
+    <string name="search_category_artists">Sanatçılar</string>
+    <string name="search_category_genres">Türler</string>
+    <string name="search_category_playlists">Çalma Listeleri</string>
 </resources>
