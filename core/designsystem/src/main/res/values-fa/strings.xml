@@ -18,6 +18,8 @@
     <string name="search">جستجو</string>
     <string name="more_options">گزینه‌های بیشتر</string>
     <string name="sort_option_alphabetical">الف-ی</string>
+    <string name="playlist_backup_menu_backup">پشتیبان‌گیری</string>
+    <string name="playlist_backup_menu_restore">بازیابی</string>
     <string name="sort_option_year">سال</string>
     <string name="sort_option_artist">هنرمند</string>
     <string name="sort_option_album">آلبوم</string>
