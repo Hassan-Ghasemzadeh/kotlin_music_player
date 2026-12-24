@@ -294,6 +294,18 @@ fun AppNavGraph(
                 },
                 onTagEditClick = { songId ->
                     navController.navigate(Screen.EditTagScreen(songId))
+                },
+                onAlbumClick = { albumId, albumTitle ->
+                    navController.navigate(Screen.AlbumDetail(albumId, albumTitle))
+                },
+                onArtistClick = { artistName ->
+                    navController.navigate(Screen.ArtistDetail(artistName))
+                },
+                onGenreClick = { genreName ->
+                    navController.navigate(Screen.GenreDetail(genreName))
+                },
+                onPlaylistClick = { id, title, typeName ->
+                    navController.navigate(Screen.PlaylistDetail(id, title, typeName))
                 }
             )
         }
