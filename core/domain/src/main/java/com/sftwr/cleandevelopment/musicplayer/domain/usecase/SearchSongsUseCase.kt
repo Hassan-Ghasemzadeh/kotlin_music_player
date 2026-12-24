@@ -2,6 +2,7 @@ package com.sftwr.cleandevelopment.musicplayer.domain.usecase
 
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Song
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.MusicRepository
+import com.sftwr.cleandevelopment.musicplayer.domain.util.normalizeForSearch
 import javax.inject.Inject
 
 /**
@@ -16,7 +17,8 @@ class SearchSongsUseCase @Inject constructor(
      * Returns an empty list if the query is blank, otherwise queries the repository.
      */
     suspend operator fun invoke(query: String): List<Song> {
-        if (query.isBlank()) return emptyList()
+        val normalized = query.normalizeForSearch()
+        if (normalized.isBlank()) return emptyList()
         return musicRepository.searchSongs(query.trim())
     }
 }
