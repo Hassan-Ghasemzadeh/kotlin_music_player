@@ -1,10 +1,5 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.playlists.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -12,11 +7,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -62,7 +57,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Dedicated Playlists screen rendering all user and default playlists,
- * top bar with Search + Overflow options (Sort, Backup, Restore),
+ * top bar with Search + Overflow options (Sort, Backup & Restore),
  * floating action button for playlist creation, and filtered Sort sheet.
  */
 @Composable
@@ -76,8 +71,7 @@ fun PlaylistsScreen(
     onAddPlaylistClick: () -> Unit = {},
     onSortOptionSelected: (PlaylistSortOption.Field) -> Unit = {},
     onToggleSortDirection: () -> Unit = {},
-    onBackupClick: () -> Unit = {},
-    onRestoreClick: () -> Unit = {},
+    onBackupRestoreClick: () -> Unit = {},
     onDismissBackupRestoreDialog: () -> Unit = {},
     onOpenPlaylistMenu: (Long) -> Unit = {},
     onDismissPlaylistMenu: () -> Unit = {},
@@ -144,8 +138,7 @@ fun PlaylistsScreen(
                     onBackClick = onBackClick,
                     onSearchClick = onSearchClick,
                     onSortClick = { showSortBottomSheet = true },
-                    onBackupClick = onBackupClick,
-                    onRestoreClick = onRestoreClick
+                    onBackupRestoreClick = onBackupRestoreClick
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))

@@ -43,8 +43,7 @@ fun PlaylistsTopBar(
     onBackClick: (() -> Unit)? = null,
     onSearchClick: () -> Unit = {},
     onSortClick: () -> Unit = {},
-    onBackupClick: () -> Unit = {},
-    onRestoreClick: () -> Unit = {},
+    onBackupRestoreClick: () -> Unit = {},
     isCentered: Boolean = true
 ) {
     var showOverflowMenu by remember { mutableStateOf(false) }
@@ -124,8 +123,7 @@ fun PlaylistsTopBar(
                     expanded = showOverflowMenu,
                     onDismissRequest = { showOverflowMenu = false },
                     onSortClick = onSortClick,
-                    onBackupClick = onBackupClick,
-                    onRestoreClick = onRestoreClick
+                    onBackupRestoreClick = onBackupRestoreClick
                 )
             }
         }

@@ -10,7 +10,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -28,20 +27,18 @@ import com.sftwr.cleandevelopment.musicplayer.designsystem.component.accent
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.surfaceCard
 
 /**
- * Reusable, stateless dropdown menu for the Playlists screen containing ONLY:
+ * Reusable, stateless dropdown menu for the Playlists screen containing STRICTLY 2 items:
  * 1. Sort by (with a trailing chevron indicator)
- * 2. Backup
- * 3. Restore
+ * 2. Backup & Restore
  *
- * Explicitly excludes "Select" and "Delete empty".
+ * Explicitly excludes separate Backup/Restore, Select, and Delete empty.
  */
 @Composable
 fun PlaylistsOverflowMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     onSortClick: () -> Unit,
-    onBackupClick: () -> Unit,
-    onRestoreClick: () -> Unit,
+    onBackupRestoreClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = LocalColorPalette.current
@@ -68,7 +65,7 @@ fun PlaylistsOverflowMenu(
             text = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = stringResource(com.sftwr.cleandevelopment.musicplayer.designsystem.R.string.sort_by),
+                        text = stringResource(R.string.sort_by),
                         color = Color.White,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.weight(1f)
@@ -94,11 +91,11 @@ fun PlaylistsOverflowMenu(
             }
         )
 
-        // 2. Backup action
+        // 2. Backup & Restore action
         DropdownMenuItem(
             text = {
                 Text(
-                    text = stringResource(R.string.playlist_backup_menu_backup),
+                    text = stringResource(com.sftwr.cleandevelopment.musicplayer.home.R.string.playlist_backup_restore),
                     color = Color.White,
                     fontWeight = FontWeight.Medium
                 )
@@ -112,29 +109,7 @@ fun PlaylistsOverflowMenu(
             },
             onClick = {
                 onDismissRequest()
-                onBackupClick()
-            }
-        )
-
-        // 3. Restore action
-        DropdownMenuItem(
-            text = {
-                Text(
-                    text = stringResource(R.string.playlist_backup_menu_restore),
-                    color = Color.White,
-                    fontWeight = FontWeight.Medium
-                )
-            },
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.Restore,
-                    contentDescription = null,
-                    tint = accent
-                )
-            },
-            onClick = {
-                onDismissRequest()
-                onRestoreClick()
+                onBackupRestoreClick()
             }
         )
     }
