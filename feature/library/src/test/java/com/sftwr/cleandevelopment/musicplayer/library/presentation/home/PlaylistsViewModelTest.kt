@@ -133,8 +133,11 @@ class PlaylistsViewModelTest {
 
         val state = viewModel.uiState.value
         assertEquals(3, state.playlists.size)
+        // System playlists stay pinned at top ("Recently Added", "Favorites"), custom playlists sorted below ("My Workout")
         assertEquals("Recently Added", state.playlists[0].title)
         assertTrue(state.playlists[0].isDefault)
+        assertEquals("Favorites", state.playlists[1].title)
+        assertTrue(state.playlists[1].isDefault)
         assertEquals("My Workout", state.playlists[2].title)
         assertFalse(state.playlists[2].isDefault)
     }
@@ -288,5 +291,69 @@ class PlaylistsViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(item, viewModel.uiState.value.deleteTargetPlaylist)
+    }
+
+    @Test
+    fun sortOption_defaultsToAlphabeticalAscending() = runTest {
+        val viewModel = PlaylistsViewModel(
+            getPlaylistsUseCase = getPlaylistsUseCase,
+            getDeviceSongsUseCase = getDeviceSongsUseCase,
+            createCustomPlaylistUseCase = createCustomPlaylistUseCase
+        )
+
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(com.sftwr.cleandevelopment.musicplayer.model.PlaylistSortOption.Field.ALPHABETICAL, state.sortOption.field)
+        assertEquals(com.sftwr.cleandevelopment.musicplayer.model.SortDirection.ASCENDING, state.sortOption.direction)
+        assertTrue(state.showAlphabetIndex)
+    }
+
+    @Test
+    fun onSortOptionSelected_updatesSortOptionAndDirection() = runTest {
+        val viewModel = PlaylistsViewModel(
+            getPlaylistsUseCase = getPlaylistsUseCase,
+            getDeviceSongsUseCase = getDeviceSongsUseCase,
+            createCustomPlaylistUseCase = createCustomPlaylistUseCase
+        )
+
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        // Change to DATE_ADDED -> Alphabet index hides
+        viewModel.onSortOptionSelected(com.sftwr.cleandevelopment.musicplayer.model.PlaylistSortOption.Field.DATE_ADDED)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(com.sftwr.cleandevelopment.musicplayer.model.PlaylistSortOption.Field.DATE_ADDED, viewModel.uiState.value.sortOption.field)
+        assertFalse(viewModel.uiState.value.showAlphabetIndex)
+
+        // Select DATE_ADDED again -> toggles direction to DESCENDING
+        viewModel.onSortOptionSelected(com.sftwr.cleandevelopment.musicplayer.model.PlaylistSortOption.Field.DATE_ADDED)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(com.sftwr.cleandevelopment.musicplayer.model.SortDirection.DESCENDING, viewModel.uiState.value.sortOption.direction)
+    }
+
+    @Test
+    fun backupAndRestore_togglesBackupRestoreDialog() = runTest {
+        val viewModel = PlaylistsViewModel(
+            getPlaylistsUseCase = getPlaylistsUseCase,
+            getDeviceSongsUseCase = getDeviceSongsUseCase,
+            createCustomPlaylistUseCase = createCustomPlaylistUseCase
+        )
+
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.showBackupRestoreDialog)
+
+        viewModel.onBackupClick()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.showBackupRestoreDialog)
+
+        viewModel.onDismissBackupRestoreDialog()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.showBackupRestoreDialog)
     }
 }

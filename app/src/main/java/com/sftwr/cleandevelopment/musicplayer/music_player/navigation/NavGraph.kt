@@ -27,6 +27,7 @@ import com.sftwr.cleandevelopment.musicplayer.library.presentation.home.navigati
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.lyrics.ui.LyricManagementScreen
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.player.ui.PlayerScreen
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.playlist_detail.navigation.playlistDetailGraph
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.playlists.navigation.playlistsGraph
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.search.navigation.SearchRoute
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.song_detail.navigation.SongDetailRoute
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.navigation.TracksRouteKey
@@ -77,6 +78,9 @@ fun AppNavGraph(
             },
             onNavigateToGenres = {
                 navController.navigate(Screen.Genres)
+            },
+            onNavigateToPlaylists = {
+                navController.navigate(Screen.Playlists)
             },
             onOpenPlaylistDetail = { id, title, typeName ->
                 navController.navigate(Screen.PlaylistDetail(id, title, typeName))
@@ -225,6 +229,19 @@ fun AppNavGraph(
             },
             onTagEditClick = { songId ->
                 navController.navigate(Screen.EditTagScreen(songId))
+            }
+        )
+
+        // Playlists feature navigation graph
+        playlistsGraph(
+            onBackClick = {
+                navController.popBackStack()
+            },
+            onNavigateToSearch = {
+                navController.navigate(Screen.Search)
+            },
+            onOpenPlaylistDetail = { id, title, typeName ->
+                navController.navigate(Screen.PlaylistDetail(id, title, typeName))
             }
         )
 
