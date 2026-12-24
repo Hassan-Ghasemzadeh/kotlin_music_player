@@ -1,15 +1,23 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.search.viewmodel
 
 import android.content.Context
-import androidx.annotation.RequiresApi
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sftwr.cleandevelopment.musicplayer.domain.model.Album
+import com.sftwr.cleandevelopment.musicplayer.domain.model.Artist
+import com.sftwr.cleandevelopment.musicplayer.domain.model.GenreItem
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
+import com.sftwr.cleandevelopment.musicplayer.domain.model.SearchCategory
+import com.sftwr.cleandevelopment.musicplayer.domain.model.Song
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.DeleteResult
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.PlaylistRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.AddSongToPlaylistUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetAlbumsUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetArtistsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetDeviceSongsUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetGenresUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetPlaylistsUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SearchMediaUseCase
 import com.sftwr.cleandevelopment.musicplayer.home.R
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerController
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.formatTime
@@ -17,18 +25,28 @@ import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.Son
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * ViewModel responsible for managing search query inputs reactively, executing song search,
- * handling audio track deletions, playlists, favorites, and mapping query result sets to UI models.
+ * ViewModel responsible for managing search query inputs reactively across all 5 media entity types
+ * (Songs, Albums, Artists, Genres, Playlists), category filtering, track deletion, playlists,
+ * favorites, and mapping search result sets to UI models.
  */
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     private val getDeviceSongsUseCase: GetDeviceSongsUseCase,
+    private val getAlbumsUseCase: GetAlbumsUseCase,
+    private val getArtistsUseCase: GetArtistsUseCase,
+    private val getGenresUseCase: GetGenresUseCase,
     private val getPlaylistsUseCase: GetPlaylistsUseCase,
+    private val searchMediaUseCase: SearchMediaUseCase,
     private val addSongToPlaylistUseCase: AddSongToPlaylistUseCase,
     private val playlistRepository: PlaylistRepository,
     private val playerManager: PlayerController,
@@ -36,6 +54,7 @@ class SearchViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _query = MutableStateFlow("")
+    private val _selectedCategory = MutableStateFlow(SearchCategory.ALL)
     private val _targetSongForPlaylist = MutableStateFlow<SongUiModel?>(null)
 
     private val _deleteEvent = Channel<SearchPlayerUiEvent>()
@@ -44,53 +63,65 @@ class SearchViewModel @Inject constructor(
     val currentPlayingSong = playerManager.currentSong
     val isPlayerPlaying = playerManager.isPlaying
 
-    private val allSongUiModels: StateFlow<List<SongUiModel>> = getDeviceSongsUseCase()
-        .map { domainSongs ->
-            domainSongs.map { song ->
-                SongUiModel(
-                    id = song.id.toString(),
-                    title = song.title,
-                    artist = song.artist,
-                    duration = song.duration.formatTime(),
-                    uri = song.path,
-                    year = song.year,
-                    album = song.album,
-                    genre = song.genre,
-                    albumId = song.albumId,
-                    albumArtUri = song.albumArtUri,
-                    isFavorite = song.isFavorite,
-                    durationInMs = song.duration
-                )
-            }
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
+    private val mediaDataFlow = combine(
+        getDeviceSongsUseCase(),
+        getAlbumsUseCase(),
+        getArtistsUseCase(),
+        getGenresUseCase(),
+        getPlaylistsUseCase()
+    ) { songs, albums, artists, genres, playlists ->
+        MediaDataHolder(songs, albums, artists, genres, playlists)
+    }
 
     val uiState: StateFlow<SearchUiState> = combine(
         _query,
-        allSongUiModels,
-        getPlaylistsUseCase(),
+        _selectedCategory,
+        mediaDataFlow,
         _targetSongForPlaylist,
         combine(playerManager.currentSong, playerManager.isPlaying, ::Pair)
-    ) { query, songUiModels, playlists, targetSong, (currentSong, isPlaying) ->
-        val searchResults = if (query.isBlank()) {
-            emptyList()
-        } else {
-            val trimmed = query.trim().lowercase()
-            songUiModels.filter { song ->
-                song.title.lowercase().contains(trimmed) ||
-                        song.artist.lowercase().contains(trimmed) ||
-                        song.album.lowercase().contains(trimmed)
-            }
+    ) { query, category, mediaData, targetSong, (currentSong, isPlaying) ->
+        val (domainSongs, albums, artists, genres, playlists) = mediaData
+
+        val searchResult = searchMediaUseCase(
+            query = query,
+            songs = domainSongs,
+            albums = albums,
+            artists = artists,
+            genres = genres,
+            playlists = playlists,
+            category = category
+        )
+
+        val songUiModelMap = domainSongs.associate { song ->
+            song.id to SongUiModel(
+                id = song.id.toString(),
+                title = song.title,
+                artist = song.artist,
+                duration = song.duration.formatTime(),
+                uri = song.path,
+                year = song.year,
+                album = song.album,
+                genre = song.genre,
+                albumId = song.albumId,
+                albumArtUri = song.albumArtUri,
+                isFavorite = song.isFavorite,
+                durationInMs = song.duration
+            )
         }
 
+        val allSongUiModels = domainSongs.mapNotNull { songUiModelMap[it.id] }
+        val matchingSongUiModels = searchResult.songs.mapNotNull { songUiModelMap[it.id] }
+
         SearchUiState(
-            songs = songUiModels,
+            songs = allSongUiModels,
             query = query,
-            searchResults = searchResults,
+            selectedCategory = category,
+            searchResults = matchingSongUiModels,
+            matchingSongs = matchingSongUiModels,
+            matchingAlbums = searchResult.albums,
+            matchingArtists = searchResult.artists,
+            matchingGenres = searchResult.genres,
+            matchingPlaylists = searchResult.playlists,
             playlists = playlists,
             targetSongForPlaylist = targetSong,
             isLoading = false,
@@ -164,7 +195,7 @@ class SearchViewModel @Inject constructor(
      * Refreshes search cache and re-fetches device tracks list asynchronously.
      */
     fun refreshSearch() {
-        // Handled reactively by getDeviceSongsUseCase flow collection
+        // Handled reactively by mediaDataFlow collection
     }
 
     /**
@@ -205,6 +236,22 @@ class SearchViewModel @Inject constructor(
     }
 
     /**
+     * Updates selected category filter chip.
+     */
+    fun onCategorySelected(category: SearchCategory) {
+        _selectedCategory.value = category
+    }
+
+    /**
+     * Handles Action Button clicks on the search header.
+     */
+    fun onActionButtonClicked() {
+        viewModelScope.launch {
+            _deleteEvent.send(SearchPlayerUiEvent.ActionButtonClicked)
+        }
+    }
+
+    /**
      * Handles search result item selection, sets active queue, and prepares playback.
      */
     fun onSongClicked(songId: String) {
@@ -214,12 +261,22 @@ class SearchViewModel @Inject constructor(
     }
 }
 
+private data class MediaDataHolder(
+    val songs: List<Song>,
+    val albums: List<Album>,
+    val artists: List<Artist>,
+    val genres: List<GenreItem>,
+    val playlists: List<Playlist>
+)
+
 /**
- * UI events related to search and file management actions.
+ * UI events related to search, action button, and file management actions.
  */
 sealed interface SearchPlayerUiEvent {
     data class ShowDeletePermissionDialog(val intentSender: android.content.IntentSender) :
         SearchPlayerUiEvent
 
     data class ShowToast(val message: String) : SearchPlayerUiEvent
+
+    data object ActionButtonClicked : SearchPlayerUiEvent
 }
