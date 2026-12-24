@@ -33,6 +33,9 @@ sealed interface Screen {
     data class TrimScreen(val songId: Long = -1L) : Screen
 
     @Serializable
+    data object Playlists : Screen
+
+    @Serializable
     data class PlaylistDetail(
         val playlistId: Long,
         val playlistName: String,
