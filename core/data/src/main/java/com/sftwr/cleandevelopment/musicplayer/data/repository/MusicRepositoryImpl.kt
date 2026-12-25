@@ -254,7 +254,11 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     override suspend fun deleteSong(songId: Long): DeleteResult {
-        return songDeleter.deleteSong(songId) { syncWithDevice() }
+        return deleteSongs(listOf(songId))
+    }
+
+    override suspend fun deleteSongs(songIds: List<Long>): DeleteResult {
+        return songDeleter.deleteSongs(songIds) { syncWithDevice() }
     }
 
     override suspend fun updateSongTags(
