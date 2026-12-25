@@ -2,6 +2,7 @@ package com.sftwr.cleandevelopment.musicplayer.library.presentation.genres.viewm
 
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.model.MultiSelectState
 import com.sftwr.cleandevelopment.musicplayer.model.SongSortOption
 
 data class GenreDetailUiState(
@@ -12,5 +13,7 @@ data class GenreDetailUiState(
     val isLoading: Boolean = false,
     val isFavorite: Boolean = false,
     val sortOption: SongSortOption = SongSortOption(),
-    val showAlphabetIndex: Boolean = true
+    val showAlphabetIndex: Boolean = true,
+    val multiSelectState: MultiSelectState<String> = MultiSelectState(),
+    val showBatchDeleteDialog: Boolean = false,
 )

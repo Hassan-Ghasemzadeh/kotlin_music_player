@@ -1,27 +1,16 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.genres.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -34,32 +23,19 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.MusicOff
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.MusicVideo
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
-import kotlinx.coroutines.Job
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.Sort
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,24 +45,29 @@ import com.sftwr.cleandevelopment.musicplayer.designsystem.component.AlphabetInd
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.AlphabetIndexerBar
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.GlassCard
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Sort
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SelectionBottomActionBar
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SelectionTopBar
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SortByBottomSheet
-import com.sftwr.cleandevelopment.musicplayer.designsystem.component.surfaceCard
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.accent
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.gradientBrush
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.primaryBackground
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.surfaceCard
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
+import com.sftwr.cleandevelopment.musicplayer.home.R
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.rememberPlayerAwareBottomPadding
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.AddToPlaylistDialog
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.BatchDeleteConfirmationDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.ScrollToTopButton
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.TrackItem
+import com.sftwr.cleandevelopment.musicplayer.model.MultiSelectState
 import com.sftwr.cleandevelopment.musicplayer.model.SongSortField
 import com.sftwr.cleandevelopment.musicplayer.model.SongSortOption
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
- * GenreDetailScreen displaying header card with genre icon, title, track list, AlphabetIndexerBar, and FAB to jump to playing song.
+ * GenreDetailScreen displaying header card with genre icon, title, track list, multi-selection mode, AlphabetIndexerBar, and FAB to jump to playing song.
  */
 @Composable
 fun GenreDetailScreen(
@@ -100,9 +81,20 @@ fun GenreDetailScreen(
     isPlayingGlobal: Boolean = false,
     sortOption: SongSortOption = SongSortOption(),
     showAlphabetIndex: Boolean = true,
+    multiSelectState: MultiSelectState<String> = MultiSelectState(),
+    showBatchDeleteDialog: Boolean = false,
     onSortFieldSelected: (SongSortField) -> Unit = {},
     onToggleSortDirection: () -> Unit = {},
     onSongClick: (String) -> Unit,
+    onSongLongClick: (String) -> Unit = {},
+    onToggleSelectAll: (List<String>) -> Unit = {},
+    onClearSelection: () -> Unit = {},
+    onBatchPlaySelected: () -> Unit = {},
+    onBatchAddSelectedToPlaylist: () -> Unit = {},
+    onBatchShareSelected: () -> Unit = {},
+    onBatchDeleteClick: () -> Unit = {},
+    onConfirmBatchDeleteDevice: () -> Unit = {},
+    onDismissBatchDeleteDialog: () -> Unit = {},
     onPlayAllClick: () -> Unit,
     onBackClick: () -> Unit,
     onSearchClick: () -> Unit,
@@ -128,6 +120,15 @@ fun GenreDetailScreen(
     val alphabet = remember { ('A'..'Z').map { it.toString() } }
     val accent = LocalColorPalette.current.accent
 
+    BackHandler(enabled = multiSelectState.isSelectionMode) {
+        onClearSelection()
+    }
+
+    val visibleSongIds = remember(songs) { songs.map { it.id } }
+    val isAllSelected = remember(multiSelectState.selectedIds, visibleSongIds) {
+        visibleSongIds.isNotEmpty() && visibleSongIds.all { multiSelectState.isSelected(it) }
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = Color.Transparent,
@@ -135,7 +136,7 @@ fun GenreDetailScreen(
         floatingActionButton = {
             val adjustedBottomPadding = (bottomPadding - 50.dp).coerceAtLeast(8.dp)
             AnimatedVisibility(
-                visible = currentPlayingSongId != null,
+                visible = currentPlayingSongId != null && !multiSelectState.isSelectionMode,
                 enter = fadeIn() + scaleIn(),
                 exit = fadeOut() + scaleOut()
             ) {
@@ -168,9 +169,7 @@ fun GenreDetailScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    LocalColorPalette.current.gradientBrush
-                )
+                .background(LocalColorPalette.current.gradientBrush)
                 .padding(innerPadding)
         ) {
             Column(
@@ -179,111 +178,117 @@ fun GenreDetailScreen(
                     .statusBarsPadding()
                     .padding(16.dp)
             ) {
-                // Top App Bar with title next to back icon and trailing search + overflow menu
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp)
-                        .padding(horizontal = 4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(
+                if (multiSelectState.isSelectionMode) {
+                    SelectionTopBar(
+                        selectedCount = multiSelectState.selectedCount,
+                        isAllSelected = isAllSelected,
+                        onToggleSelectAll = { onToggleSelectAll(visibleSongIds) },
+                        onClearSelection = onClearSelection
+                    )
+                } else {
+                    Box(
                         modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .padding(end = 130.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .fillMaxWidth()
+                            .height(56.dp)
+                            .padding(horizontal = 4.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        IconButton(onClick = onBackClick) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                                tint = Color.White
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = genreName,
-                            color = Color.White,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.align(Alignment.CenterEnd),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(onClick = { onToggleGenreFavorite(!isFavorite) }) {
-                            Icon(
-                                imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = if (isFavorite) "Remove from Favorites" else "Add to Favorites",
-                                tint = if (isFavorite) accent else Color.White
-                            )
-                        }
-                        IconButton(onClick = onSearchClick) {
-                            Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = "Search",
-                                tint = Color.White
-                            )
-                        }
-                        Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
-                            IconButton(onClick = { showOverflowMenu = true }) {
+                        Row(
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .padding(end = 130.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(onClick = onBackClick) {
                                 Icon(
-                                    imageVector = Icons.Default.MoreVert,
-                                    contentDescription = "More options",
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = "Back",
                                     tint = Color.White
                                 )
                             }
-                            val palette = LocalColorPalette.current
-                            val accent = palette.accent
-                            val surfaceCard = palette.surfaceCard
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = genreName,
+                                color = Color.White,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
 
-                            DropdownMenu(
-                                expanded = showOverflowMenu,
-                                onDismissRequest = { showOverflowMenu = false },
-                                containerColor = Color.Transparent,
-                                modifier = Modifier
-                                    .background(
-                                        color = surfaceCard,
-                                        shape = RoundedCornerShape(16.dp)
-                                    )
-                                    .border(
-                                        width = 1.dp,
-                                        color = accent.copy(alpha = 0.3f),
-                                        shape = RoundedCornerShape(16.dp)
-                                    )
-                            ) {
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = androidx.compose.ui.res.stringResource(com.sftwr.cleandevelopment.musicplayer.designsystem.R.string.sort_by),
-                                            color = Color.White,
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Default.Sort,
-                                            contentDescription = null,
-                                            tint = accent
-                                        )
-                                    },
-                                    onClick = {
-                                        showOverflowMenu = false
-                                        showSortBottomSheet = true
-                                    }
+                        Row(
+                            modifier = Modifier.align(Alignment.CenterEnd),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(onClick = { onToggleGenreFavorite(!isFavorite) }) {
+                                Icon(
+                                    imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                    contentDescription = "Favorite Genre",
+                                    tint = if (isFavorite) accent else Color.White
                                 )
+                            }
+
+                            IconButton(onClick = onSearchClick) {
+                                Icon(
+                                    imageVector = Icons.Default.Search,
+                                    contentDescription = "Search",
+                                    tint = Color.White
+                                )
+                            }
+
+                            Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
+                                IconButton(onClick = { showOverflowMenu = true }) {
+                                    Icon(
+                                        imageVector = Icons.Default.MoreVert,
+                                        contentDescription = "More Options",
+                                        tint = Color.White
+                                    )
+                                }
+
+                                DropdownMenu(
+                                    expanded = showOverflowMenu,
+                                    onDismissRequest = { showOverflowMenu = false },
+                                    containerColor = Color.Transparent,
+                                    modifier = Modifier
+                                        .background(
+                                            color = LocalColorPalette.current.surfaceCard,
+                                            shape = RoundedCornerShape(16.dp)
+                                        )
+                                        .border(
+                                            width = 1.dp,
+                                            color = accent.copy(alpha = 0.3f),
+                                            shape = RoundedCornerShape(16.dp)
+                                        )
+                                ) {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = stringResource(com.sftwr.cleandevelopment.musicplayer.designsystem.R.string.sort_by),
+                                                color = Color.White,
+                                                fontWeight = FontWeight.Medium
+                                            )
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Default.Sort,
+                                                contentDescription = null,
+                                                tint = accent
+                                            )
+                                        },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            showSortBottomSheet = true
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                // Genre Header Card
                 GlassCard(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp)
@@ -301,21 +306,19 @@ fun GenreDetailScreen(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(56.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(Color.White.copy(alpha = 0.15f)),
+                                    .size(60.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(LocalColorPalette.current.surfaceCard),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.MusicVideo,
                                     contentDescription = null,
                                     tint = accent,
-                                    modifier = Modifier.size(30.dp)
+                                    modifier = Modifier.size(32.dp)
                                 )
                             }
-
                             Spacer(modifier = Modifier.width(14.dp))
-
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = genreName,
@@ -327,10 +330,9 @@ fun GenreDetailScreen(
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "${songs.size} Songs",
-                                    color = accent,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold
+                                    text = "${songs.size} tracks",
+                                    color = Color.White.copy(alpha = 0.6f),
+                                    fontSize = 13.sp
                                 )
                             }
                         }
@@ -339,127 +341,155 @@ fun GenreDetailScreen(
                             onClick = onPlayAllClick,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = accent,
-                                contentColor = Color.Black
+                                contentColor = LocalColorPalette.current.primaryBackground
                             ),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(12.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.PlayArrow,
                                 contentDescription = "Play All",
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(24.dp)
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(text = "Play", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         }
                     }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                if (songs.isEmpty()) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState()),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = "No songs found for this genre.",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = Color.White.copy(alpha = 0.6f)
-                        )
-                    }
-                } else {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        LazyColumn(
-                            state = listState,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(end = if (showAlphabetIndex) 28.dp else 0.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                            contentPadding = PaddingValues(bottom = bottomPadding)
-                        ) {
-                            items(songs, key = { it.id }) { song ->
-                                val isMenuExpanded = expandedSongId == song.id
-                                val isThisSongPlaying =
-                                    (currentPlayingSongId == song.id) && isPlayingGlobal
-                                val songIdLong = song.id.toLongOrNull() ?: -1L
+                Box(modifier = Modifier.fillMaxSize()) {
+                    when {
+                        isLoading && songs.isEmpty() -> {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(color = accent)
+                            }
+                        }
 
-                                TrackItem(
-                                    song = song,
-                                    onClick = { onSongClick(song.id) },
-                                    isMenuExpanded = isMenuExpanded,
-                                    onMenuClick = { expandedSongId = song.id },
-                                    onDismissMenu = { expandedSongId = null },
-                                    onDeleteClick = { onDeleteSongClick(songIdLong) },
-                                    onInfoClick = { onInfoClick(songIdLong) },
-                                    onTagEditClick = { onTagEditClick(songIdLong) },
-                                    onShareClick = { onShareClick(song) },
-                                    onAddToPlaylistClick = { onAddToPlaylistClick(song) },
-                                    onFavoriteClick = { onFavoriteClick(song) },
-                                    onRemoveFromPlaylist = null,
-                                    isPlaying = isThisSongPlaying
+                        songs.isEmpty() -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.MusicOff,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(64.dp),
+                                    tint = Color.White.copy(alpha = 0.4f)
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Text(
+                                    text = "No songs in this genre",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = Color.White,
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }
 
-                        // Alphabet Fast Scroller Bar (A-Z only)
-                        if (showAlphabetIndex) {
-                            Box(
+                        else -> {
+                            LazyColumn(
+                                state = listState,
                                 modifier = Modifier
-                                    .align(Alignment.CenterEnd)
-                                    .padding(bottom = bottomPadding)
-                                    .padding(end = 2.dp)
+                                    .fillMaxSize()
+                                    .padding(end = if (showAlphabetIndex) 28.dp else 0.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                contentPadding = PaddingValues(bottom = bottomPadding + if (multiSelectState.isSelectionMode) 70.dp else 0.dp)
                             ) {
-                                val currentSongs by rememberUpdatedState(songs)
-                                var scrollJob by remember { mutableStateOf<Job?>(null) }
+                                items(songs, key = { it.id }) { song ->
+                                    val isMenuExpanded = expandedSongId == song.id
+                                    val isThisSongPlaying =
+                                        (currentPlayingSongId == song.id) && isPlayingGlobal
+                                    val songIdLong = song.id.toLongOrNull() ?: -1L
+                                    val isItemSelected = multiSelectState.isSelected(song.id)
 
-                                AlphabetIndexerBar(
-                                    letters = alphabet,
-                                    onLetterSelected = { targetLetter ->
-                                        scrollJob?.cancel()
-                                        scrollJob = coroutineScope.launch {
-                                            val songIndex = AlphabetIndexMapper.findSongIndexForLetter(currentSongs, targetLetter) { it.title }
-                                            val listIndex = AlphabetIndexMapper.mapSongIndexToListIndex(
-                                                songIndex = songIndex,
-                                                leadingHeaderCount = 0,
-                                                totalListItems = currentSongs.size,
-                                                adOffsets = emptyList()
-                                            )
-                                            if (listIndex != null) {
-                                                listState.scrollToItem(listIndex)
+                                    TrackItem(
+                                        song = song,
+                                        onClick = { onSongClick(song.id) },
+                                        isMenuExpanded = isMenuExpanded,
+                                        onMenuClick = { expandedSongId = song.id },
+                                        onDismissMenu = { expandedSongId = null },
+                                        onDeleteClick = { onDeleteSongClick(songIdLong) },
+                                        onInfoClick = { onInfoClick(songIdLong) },
+                                        onTagEditClick = { onTagEditClick(songIdLong) },
+                                        onShareClick = { onShareClick(song) },
+                                        onAddToPlaylistClick = { onAddToPlaylistClick(song) },
+                                        onFavoriteClick = { onFavoriteClick(song) },
+                                        isPlaying = isThisSongPlaying,
+                                        isSelectionMode = multiSelectState.isSelectionMode,
+                                        isSelected = isItemSelected,
+                                        onLongClick = { onSongLongClick(song.id) }
+                                    )
+                                }
+                            }
+
+                            if (showAlphabetIndex) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.CenterEnd)
+                                        .padding(bottom = bottomPadding)
+                                        .padding(end = 2.dp)
+                                ) {
+                                    val currentSongs by rememberUpdatedState(songs)
+                                    var scrollJob by remember { mutableStateOf<Job?>(null) }
+
+                                    AlphabetIndexerBar(
+                                        letters = alphabet,
+                                        onLetterSelected = { targetLetter ->
+                                            scrollJob?.cancel()
+                                            scrollJob = coroutineScope.launch {
+                                                val songIndex = AlphabetIndexMapper.findSongIndexForLetter(currentSongs, targetLetter) { it.title }
+                                                if (songIndex != null) {
+                                                    listState.scrollToItem(songIndex)
+                                                }
                                             }
                                         }
-                                    }
-                                )
-                            }
-                        }
-
-                        // Scroll-to-Top button positioned above the mini player
-                        ScrollToTopButton(
-                            isScrolling = listState.isScrollInProgress,
-                            onClick = {
-                                coroutineScope.launch {
-                                    listState.animateScrollToItem(0)
+                                    )
                                 }
-                            },
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(bottom = bottomPadding + 15.dp)
-                        )
+                            }
+
+                            ScrollToTopButton(
+                                isScrolling = listState.isScrollInProgress,
+                                onClick = {
+                                    coroutineScope.launch {
+                                        listState.animateScrollToItem(0)
+                                    }
+                                },
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = bottomPadding + 15.dp)
+                            )
+                        }
                     }
                 }
             }
 
-            // Add to Playlist Dialog prompt
+            AnimatedVisibility(
+                visible = multiSelectState.isSelectionMode,
+                enter = fadeIn() + slideInVertically { it },
+                exit = fadeOut() + slideOutVertically { it },
+                modifier = Modifier.align(Alignment.BottomCenter)
+            ) {
+                SelectionBottomActionBar(
+                    selectedCount = multiSelectState.selectedCount,
+                    onPlay = onBatchPlaySelected,
+                    onAdd = onBatchAddSelectedToPlaylist,
+                    onShare = onBatchShareSelected,
+                    onDelete = onBatchDeleteClick
+                )
+            }
+
             if (targetSongForPlaylist != null) {
                 val songIdLong = targetSongForPlaylist.id.toLongOrNull() ?: -1L
-                val customPlaylists = playlists.filterIsInstance<Playlist.Custom>()
                 AddToPlaylistDialog(
                     songTitle = targetSongForPlaylist.title,
-                    playlists = customPlaylists,
+                    playlists = playlists,
                     isFavorite = false,
                     onSelectPlaylist = { playlist ->
                         if (songIdLong != -1L) {
@@ -472,6 +502,14 @@ fun GenreDetailScreen(
                         }
                     },
                     onDismissRequest = onDismissAddToPlaylistDialog
+                )
+            }
+
+            if (showBatchDeleteDialog) {
+                BatchDeleteConfirmationDialog(
+                    selectedCount = multiSelectState.selectedCount,
+                    onConfirmDeleteDevice = onConfirmBatchDeleteDevice,
+                    onDismiss = onDismissBatchDeleteDialog
                 )
             }
 

@@ -15,8 +15,10 @@ import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SortSongsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.ToggleGenreFavoriteUseCase
 import com.sftwr.cleandevelopment.musicplayer.home.R
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerController
+import com.sftwr.cleandevelopment.musicplayer.library.core.util.ShareUtils
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.formatTime
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.model.MultiSelectState
 import com.sftwr.cleandevelopment.musicplayer.model.SongSortField
 import com.sftwr.cleandevelopment.musicplayer.model.SongSortOption
 import com.sftwr.cleandevelopment.musicplayer.model.SortDirection
@@ -28,13 +30,15 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * ViewModel managing tracks belonging to a specific genre and sorting state.
+ * ViewModel managing tracks belonging to a specific genre, multi-selection mode, and sorting state.
  */
 @HiltViewModel
 class GenreDetailViewModel @Inject constructor(
@@ -56,6 +60,16 @@ class GenreDetailViewModel @Inject constructor(
 
     private val _isLoading = MutableStateFlow(false)
     private val _targetSongForPlaylist = MutableStateFlow<SongUiModel?>(null)
+    private val _multiSelectState = MutableStateFlow(MultiSelectState<String>())
+    private val _showBatchDeleteDialog = MutableStateFlow(false)
+
+    init {
+        viewModelScope.launch {
+            _multiSelectState.collect {
+                playerManager.setSelectionModeActive(it.isSelectionMode)
+            }
+        }
+    }
 
     val currentSong: StateFlow<SongUiModel?> = playerManager.currentSong
     val isPlayingGlobal: StateFlow<Boolean> = playerManager.isPlaying
@@ -78,15 +92,12 @@ class GenreDetailViewModel @Inject constructor(
             initialValue = true
         )
 
-    val uiState: StateFlow<GenreDetailUiState> = combine(
+    private val genreSongUiModels: StateFlow<List<SongUiModel>> = combine(
         getGenreSongsUseCase(savedGenreName),
-        getPlaylistsUseCase(),
-        _targetSongForPlaylist,
-        _isLoading,
         sortOption
-    ) { rawSongs, playlists, targetSong, isLoading, option ->
+    ) { rawSongs, option ->
         val sortedSongs = sortSongsUseCase(rawSongs, option)
-        val songUiModels = sortedSongs.map { song ->
+        sortedSongs.map { song ->
             SongUiModel(
                 id = song.id.toString(),
                 title = song.title,
@@ -102,17 +113,37 @@ class GenreDetailViewModel @Inject constructor(
                 durationInMs = song.duration
             )
         }
-        val dynamicGenreName = songUiModels.firstOrNull()?.genre?.ifBlank { savedGenreName } ?: savedGenreName
-        val isGenreFavorite = songUiModels.isNotEmpty() && songUiModels.all { it.isFavorite }
+    }
+        .onEach { songUiModels ->
+            _multiSelectState.update { it.pruneStale(songUiModels.map { song -> song.id }) }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    val uiState: StateFlow<GenreDetailUiState> = combine(
+        combine(genreSongUiModels, getPlaylistsUseCase(), _targetSongForPlaylist) { songs, playlists, target ->
+            Triple(songs, playlists, target)
+        },
+        combine(_isLoading, sortOption, _multiSelectState, _showBatchDeleteDialog) { loading, option, selectState, showDelete ->
+            Quad(loading, option, selectState, showDelete)
+        }
+    ) { (songs, playlists, target), (loading, option, selectState, showDelete) ->
+        val dynamicGenreName = songs.firstOrNull()?.genre?.ifBlank { savedGenreName } ?: savedGenreName
+        val isGenreFavorite = songs.isNotEmpty() && songs.all { it.isFavorite }
         GenreDetailUiState(
             genreName = dynamicGenreName,
-            songs = songUiModels,
+            songs = songs,
             playlists = playlists,
-            targetSongForPlaylist = targetSong,
-            isLoading = isLoading,
+            targetSongForPlaylist = target,
+            isLoading = loading,
             isFavorite = isGenreFavorite,
             sortOption = option,
-            showAlphabetIndex = option.field == SongSortField.ALPHABETICAL
+            showAlphabetIndex = option.field == SongSortField.ALPHABETICAL,
+            multiSelectState = selectState,
+            showBatchDeleteDialog = showDelete
         )
     }.stateIn(
         scope = viewModelScope,
@@ -142,7 +173,74 @@ class GenreDetailViewModel @Inject constructor(
 
     fun onSongClicked(songId: String) {
         viewModelScope.launch {
-            playerManager.playSongById(songId, uiState.value.songs)
+            if (_multiSelectState.value.isSelectionMode) {
+                onSongSelectToggle(songId)
+            } else {
+                playerManager.playSongById(songId, uiState.value.songs)
+            }
+        }
+    }
+
+    fun onSongLongClick(songId: String) {
+        _multiSelectState.update { it.enterSelectionMode(songId) }
+    }
+
+    fun onSongSelectToggle(songId: String) {
+        _multiSelectState.update { it.toggle(songId) }
+    }
+
+    fun onToggleSelectAll(visibleSongIds: List<String>) {
+        _multiSelectState.update { it.toggleSelectAll(visibleSongIds) }
+    }
+
+    fun onClearSelection() {
+        _multiSelectState.update { it.clear() }
+    }
+
+    fun onBatchPlaySelected() {
+        val selectedIds = _multiSelectState.value.selectedIds
+        val songsToPlay = uiState.value.songs.filter { it.id in selectedIds }
+        if (songsToPlay.isNotEmpty()) {
+            viewModelScope.launch {
+                playerManager.setQueue(songsToPlay, startIndex = 0)
+            }
+        }
+        onClearSelection()
+    }
+
+    fun onBatchAddSelectedToPlaylist() {
+        val selectedIds = _multiSelectState.value.selectedIds
+        val firstSong = uiState.value.songs.firstOrNull { it.id in selectedIds }
+        if (firstSong != null) {
+            _targetSongForPlaylist.value = firstSong.copy(
+                title = "${selectedIds.size} ${context.getString(R.string.tracks)}"
+            )
+        }
+    }
+
+    fun onBatchShareSelected(context: Context) {
+        val selectedIds = _multiSelectState.value.selectedIds
+        val songsToShare = uiState.value.songs.filter { it.id in selectedIds }
+        ShareUtils.shareSongs(context, songsToShare)
+        onClearSelection()
+    }
+
+    fun onBatchDeleteClick() {
+        _showBatchDeleteDialog.value = true
+    }
+
+    fun onDismissBatchDeleteDialog() {
+        _showBatchDeleteDialog.value = false
+    }
+
+    fun onConfirmBatchDeleteDevice() {
+        val selectedIds = _multiSelectState.value.selectedIds.mapNotNull { it.toLongOrNull() }
+        _showBatchDeleteDialog.value = false
+        onClearSelection()
+        viewModelScope.launch {
+            selectedIds.forEach { id ->
+                playerManager.deleteSong(id)
+            }
         }
     }
 
@@ -165,12 +263,23 @@ class GenreDetailViewModel @Inject constructor(
 
     fun addSongToPlaylist(songId: Long, playlist: Playlist) {
         viewModelScope.launch {
-            val result = addSongToPlaylistUseCase(playlist.id, songId)
-            if (result.isSuccess) {
+            val selectedIds = _multiSelectState.value.selectedIds.mapNotNull { it.toLongOrNull() }
+            val idsToAdd = if (_multiSelectState.value.isSelectionMode && selectedIds.isNotEmpty()) {
+                selectedIds
+            } else {
+                listOf(songId)
+            }
+            var successCount = 0
+            idsToAdd.forEach { id ->
+                val result = addSongToPlaylistUseCase(playlist.id, id)
+                if (result.isSuccess) successCount++
+            }
+            if (successCount > 0) {
                 _toastChannel.send(context.getString(R.string.toast_added_to_playlist, playlist.name))
             } else {
                 _toastChannel.send(context.getString(R.string.toast_add_to_playlist_failed))
             }
+            onClearSelection()
             closeAddToPlaylistDialog()
         }
     }
@@ -202,3 +311,10 @@ class GenreDetailViewModel @Inject constructor(
         }
     }
 }
+
+private data class Quad<A, B, C, D>(
+    val first: A,
+    val second: B,
+    val third: C,
+    val fourth: D
+)
