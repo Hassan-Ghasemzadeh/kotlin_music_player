@@ -3,10 +3,11 @@ package com.sftwr.cleandevelopment.musicplayer.library.presentation.playlist_det
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
 import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistType
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.model.MultiSelectState
 import com.sftwr.cleandevelopment.musicplayer.model.SongSortOption
 
 /**
- * UI state for the detailed playlist view.
+ * UI state for the detailed playlist view including multi-selection tracking and batch operations.
  */
 data class PlaylistDetailUiState(
     val playlistId: Long = -1L,
@@ -20,5 +21,7 @@ data class PlaylistDetailUiState(
     val isCustomPlaylist: Boolean = false,
     val sortOption: SongSortOption = SongSortOption(),
     val showAlphabetIndex: Boolean = true,
-    val error: String? = null
+    val error: String? = null,
+    val multiSelectState: MultiSelectState<String> = MultiSelectState(),
+    val showBatchDeleteDialog: Boolean = false,
 )

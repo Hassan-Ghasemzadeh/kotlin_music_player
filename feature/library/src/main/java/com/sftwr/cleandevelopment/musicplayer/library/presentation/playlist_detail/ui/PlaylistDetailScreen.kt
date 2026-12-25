@@ -1,31 +1,23 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.playlist_detail.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
@@ -33,59 +25,65 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LibraryAdd
+import androidx.compose.material.icons.filled.MusicOff
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
-import kotlinx.coroutines.Job
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.AlphabetIndexMapper
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.AlphabetIndexerBar
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.GlassCard
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SelectionBottomActionBar
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SelectionTopBar
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SongListTopBar
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SortByBottomSheet
-import com.sftwr.cleandevelopment.musicplayer.domain.model.*
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.accent
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.gradientBrush
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.primaryBackground
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.surfaceCard
+import com.sftwr.cleandevelopment.musicplayer.domain.ad.AdManager
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
 import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistType
-import com.sftwr.cleandevelopment.musicplayer.domain.ad.AdManager
+import com.sftwr.cleandevelopment.musicplayer.home.R
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.rememberPlayerAwareBottomPadding
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.ScrollToTopButton
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ad.ListItemWithAd
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ad.NativeAdCard
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ad.insertAdsEvery
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.AddToPlaylistDialog
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.BatchDeleteConfirmationDialog
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.ScrollToTopButton
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.TrackItem
+import com.sftwr.cleandevelopment.musicplayer.model.MultiSelectState
 import com.sftwr.cleandevelopment.musicplayer.model.SongSortField
 import com.sftwr.cleandevelopment.musicplayer.model.SongSortOption
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
+/**
+ * PlaylistDetailScreen displaying header banner, track list, multi-selection mode, AlphabetIndexerBar, and FAB to jump to playing song.
+ */
 @Composable
 fun PlaylistDetailScreen(
     modifier: Modifier = Modifier,
     adManager: AdManager? = null,
     playlistTitle: String,
-    playlistType: PlaylistType,
-    songs: List<SongUiModel>,
+    playlistType: PlaylistType = PlaylistType.CUSTOM,
+    songs: List<SongUiModel> = emptyList(),
     playlists: List<Playlist> = emptyList(),
     customPlaylists: List<Playlist> = emptyList(),
     targetSongForPlaylist: SongUiModel? = null,
@@ -95,9 +93,21 @@ fun PlaylistDetailScreen(
     isCustomPlaylist: Boolean = false,
     sortOption: SongSortOption = SongSortOption(),
     showAlphabetIndex: Boolean = true,
+    multiSelectState: MultiSelectState<String> = MultiSelectState(),
+    showBatchDeleteDialog: Boolean = false,
     onSortFieldSelected: (SongSortField) -> Unit = {},
     onToggleSortDirection: () -> Unit = {},
     onSongClick: (String) -> Unit,
+    onSongLongClick: (String) -> Unit = {},
+    onToggleSelectAll: (List<String>) -> Unit = {},
+    onClearSelection: () -> Unit = {},
+    onBatchPlaySelected: () -> Unit = {},
+    onBatchAddSelectedToPlaylist: () -> Unit = {},
+    onBatchShareSelected: () -> Unit = {},
+    onBatchDeleteClick: () -> Unit = {},
+    onConfirmBatchDeleteDevice: () -> Unit = {},
+    onConfirmBatchRemoveFromPlaylist: () -> Unit = {},
+    onDismissBatchDeleteDialog: () -> Unit = {},
     onPlayAllClick: () -> Unit,
     onBackClick: () -> Unit,
     onSearchClick: () -> Unit,
@@ -137,6 +147,15 @@ fun PlaylistDetailScreen(
         songs.insertAdsEvery(interval = 10, isAdFree = isAdFreeState)
     }
 
+    BackHandler(enabled = multiSelectState.isSelectionMode) {
+        onClearSelection()
+    }
+
+    val visibleSongIds = remember(songs) { songs.map { it.id } }
+    val isAllSelected = remember(multiSelectState.selectedIds, visibleSongIds) {
+        visibleSongIds.isNotEmpty() && visibleSongIds.all { multiSelectState.isSelected(it) }
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = Color.Transparent,
@@ -145,7 +164,7 @@ fun PlaylistDetailScreen(
             val adjustedBottomPadding = (bottomPadding - 50.dp).coerceAtLeast(8.dp)
 
             AnimatedVisibility(
-                visible = currentPlayingSongId != null,
+                visible = currentPlayingSongId != null && !multiSelectState.isSelectionMode,
                 enter = fadeIn() + scaleIn(),
                 exit = fadeOut() + scaleOut()
             ) {
@@ -189,18 +208,25 @@ fun PlaylistDetailScreen(
                     .statusBarsPadding()
                     .padding(16.dp)
             ) {
-                // Top App Bar using SongListTopBar (centered title invariant + search + sort overflow)
-                SongListTopBar(
-                    title = playlistTitle,
-                    onBackClick = onBackClick,
-                    onSearchClick = onSearchClick,
-                    onSortByClick = { showSortBottomSheet = true },
-                    isCentered = true
-                )
+                if (multiSelectState.isSelectionMode) {
+                    SelectionTopBar(
+                        selectedCount = multiSelectState.selectedCount,
+                        isAllSelected = isAllSelected,
+                        onToggleSelectAll = { onToggleSelectAll(visibleSongIds) },
+                        onClearSelection = onClearSelection
+                    )
+                } else {
+                    SongListTopBar(
+                        title = playlistTitle,
+                        onBackClick = onBackClick,
+                        onSearchClick = onSearchClick,
+                        onSortByClick = { showSortBottomSheet = true },
+                        isCentered = true
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Playlist Header Card
                 GlassCard(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp)
@@ -218,65 +244,66 @@ fun PlaylistDetailScreen(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(56.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(Color.White.copy(alpha = 0.15f)),
+                                    .size(60.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(LocalColorPalette.current.surfaceCard),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = playlistIcon,
                                     contentDescription = null,
                                     tint = accent,
-                                    modifier = Modifier.size(28.dp)
+                                    modifier = Modifier.size(32.dp)
                                 )
                             }
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Column {
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = playlistTitle,
                                     color = Color.White,
                                     fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "${songs.size} songs",
-                                    color = Color.White.copy(alpha = 0.7f),
-                                    fontSize = 14.sp
+                                    text = "${songs.size} tracks",
+                                    color = Color.White.copy(alpha = 0.6f),
+                                    fontSize = 13.sp
                                 )
                             }
                         }
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (songs.isNotEmpty()) {
-                                Button(
-                                    onClick = onPlayAllClick,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = accent,
-                                        contentColor = Color.Black
-                                    ),
-                                    shape = RoundedCornerShape(12.dp),
-                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                            if (onDeletePlaylistClick != null) {
+                                IconButton(
+                                    onClick = { showDeleteConfirmDialog = true },
+                                    modifier = Modifier.size(40.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Default.MusicNote,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(text = "Play", fontWeight = FontWeight.Bold)
-                                }
-                            }
-
-                            if (isCustomPlaylist && onDeletePlaylistClick != null) {
-                                Spacer(modifier = Modifier.width(8.dp))
-                                IconButton(onClick = { showDeleteConfirmDialog = true }) {
                                     Icon(
                                         imageVector = Icons.Default.Delete,
                                         contentDescription = "Delete Playlist",
-                                        tint = Color(0xFFFF5252)
+                                        tint = Color.Red.copy(alpha = 0.8f)
                                     )
                                 }
+                                Spacer(modifier = Modifier.width(4.dp))
+                            }
+
+                            Button(
+                                onClick = onPlayAllClick,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = accent,
+                                    contentColor = LocalColorPalette.current.primaryBackground
+                                ),
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.PlayArrow,
+                                    contentDescription = "Play All",
+                                    modifier = Modifier.size(24.dp)
+                                )
                             }
                         }
                     }
@@ -284,132 +311,236 @@ fun PlaylistDetailScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                ) {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(end = if (showAlphabetIndex) 28.dp else 0.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(bottom = bottomPadding)
-                    ) {
-                        items(
-                            items = songsWithAds,
-                            key = { item ->
-                                when (item) {
-                                    is ListItemWithAd.Item -> "song_${item.data.id}"
-                                    is ListItemWithAd.Ad -> item.adKey
-                                }
-                            },
-                            contentType = { item ->
-                                when (item) {
-                                    is ListItemWithAd.Item -> "song"
-                                    is ListItemWithAd.Ad -> "ad"
-                                }
-                            }
-                        ) { item ->
-                            when (item) {
-                                is ListItemWithAd.Item -> {
-                                    val song = item.data
-                                    val isMenuExpanded = expandedSongId == song.id
-                                    val isThisSongPlaying = (currentPlayingSongId == song.id) && isPlayingGlobal
-                                    val songIdLong = song.id.toLongOrNull() ?: -1L
-
-                                    TrackItem(
-                                        song = song,
-                                        onClick = { onSongClick(song.id) },
-                                        isMenuExpanded = isMenuExpanded,
-                                        onMenuClick = { expandedSongId = song.id },
-                                        onDismissMenu = { expandedSongId = null },
-                                        onDeleteClick = {
-                                            if (onRemoveFromPlaylistClick != null) {
-                                                onRemoveFromPlaylistClick(songIdLong)
-                                            } else {
-                                                onDeleteSongClick(songIdLong)
-                                            }
-                                        },
-                                        onInfoClick = { onInfoClick(songIdLong) },
-                                        onTagEditClick = { onTagEditClick(songIdLong) },
-                                        onShareClick = { onShareClick(song) },
-                                        onAddToPlaylistClick = { onAddToPlaylistClick(song) },
-                                        onFavoriteClick = { onFavoriteClick(song) },
-                                        isPlaying = isThisSongPlaying
-                                    )
-                                }
-                                is ListItemWithAd.Ad -> {
-                                    if (adManager != null) {
-                                        NativeAdCard(adManager = adManager)
-                                    }
-                                }
+                Box(modifier = Modifier.fillMaxSize()) {
+                    when {
+                        isLoading && songs.isEmpty() -> {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(color = accent)
                             }
                         }
-                    }
 
-                    // Alphabet Fast Scroller Bar (shown ONLY when sorted by A-Z)
-                    if (showAlphabetIndex) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .padding(bottom = bottomPadding)
-                                .padding(end = 2.dp)
-                        ) {
-                            val currentSongs by rememberUpdatedState(songs)
-                            val currentSongsWithAds by rememberUpdatedState(songsWithAds)
-                            var scrollJob by remember { mutableStateOf<Job?>(null) }
+                        songs.isEmpty() -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.MusicOff,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(64.dp),
+                                    tint = Color.White.copy(alpha = 0.4f)
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Text(
+                                    text = "Playlist is Empty",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = Color.White,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
 
-                            AlphabetIndexerBar(
-                                letters = alphabet,
-                                onLetterSelected = { targetLetter ->
-                                    scrollJob?.cancel()
-                                    scrollJob = coroutineScope.launch {
-                                        val songIndex = AlphabetIndexMapper.findSongIndexForLetter(currentSongs, targetLetter) { it.title }
-                                        val adOffsets = currentSongsWithAds.indices.filter { currentSongsWithAds[it] is ListItemWithAd.Ad }
-                                        val listIndex = AlphabetIndexMapper.mapSongIndexToListIndex(
-                                            songIndex = songIndex,
-                                            leadingHeaderCount = 0,
-                                            totalListItems = currentSongsWithAds.size,
-                                            adOffsets = adOffsets
-                                        )
-                                        if (listIndex != null) {
-                                            listState.scrollToItem(listIndex)
+                        else -> {
+                            LazyColumn(
+                                state = listState,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(end = if (showAlphabetIndex) 28.dp else 0.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                contentPadding = PaddingValues(bottom = bottomPadding + if (multiSelectState.isSelectionMode) 70.dp else 0.dp)
+                            ) {
+                                items(
+                                    items = songsWithAds,
+                                    key = { item ->
+                                        when (item) {
+                                            is ListItemWithAd.Item -> "song_${item.data.id}"
+                                            is ListItemWithAd.Ad -> item.adKey
+                                        }
+                                    },
+                                    contentType = { item ->
+                                        when (item) {
+                                            is ListItemWithAd.Item -> "song"
+                                            is ListItemWithAd.Ad -> "ad"
+                                        }
+                                    }
+                                ) { item ->
+                                    when (item) {
+                                        is ListItemWithAd.Item -> {
+                                            val song = item.data
+                                            val isMenuExpanded = expandedSongId == song.id
+                                            val isThisSongPlaying = (currentPlayingSongId == song.id) && isPlayingGlobal
+                                            val songIdLong = song.id.toLongOrNull() ?: -1L
+                                            val isItemSelected = multiSelectState.isSelected(song.id)
+
+                                            TrackItem(
+                                                song = song,
+                                                onClick = { onSongClick(song.id) },
+                                                isMenuExpanded = isMenuExpanded,
+                                                onMenuClick = { expandedSongId = song.id },
+                                                onDismissMenu = { expandedSongId = null },
+                                                onDeleteClick = {
+                                                    if (onRemoveFromPlaylistClick != null) {
+                                                        onRemoveFromPlaylistClick(songIdLong)
+                                                    } else {
+                                                        onDeleteSongClick(songIdLong)
+                                                    }
+                                                },
+                                                onInfoClick = { onInfoClick(songIdLong) },
+                                                onTagEditClick = { onTagEditClick(songIdLong) },
+                                                onShareClick = { onShareClick(song) },
+                                                onAddToPlaylistClick = { onAddToPlaylistClick(song) },
+                                                onFavoriteClick = { onFavoriteClick(song) },
+                                                onRemoveFromPlaylist = if (isCustomPlaylist && onRemoveFromPlaylistClick != null) {
+                                                    { onRemoveFromPlaylistClick(songIdLong) }
+                                                } else null,
+                                                isPlaying = isThisSongPlaying,
+                                                isSelectionMode = multiSelectState.isSelectionMode,
+                                                isSelected = isItemSelected,
+                                                onLongClick = { onSongLongClick(song.id) }
+                                            )
+                                        }
+                                        is ListItemWithAd.Ad -> {
+                                            if (adManager != null) {
+                                                NativeAdCard(adManager = adManager)
+                                            }
                                         }
                                     }
                                 }
+                            }
+
+                            if (showAlphabetIndex) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.CenterEnd)
+                                        .padding(bottom = bottomPadding)
+                                        .padding(end = 2.dp)
+                                ) {
+                                    val currentSongs by rememberUpdatedState(songs)
+                                    val currentSongsWithAds by rememberUpdatedState(songsWithAds)
+                                    var scrollJob by remember { mutableStateOf<Job?>(null) }
+
+                                    AlphabetIndexerBar(
+                                        letters = alphabet,
+                                        onLetterSelected = { targetLetter ->
+                                            scrollJob?.cancel()
+                                            scrollJob = coroutineScope.launch {
+                                                val songIndex = AlphabetIndexMapper.findSongIndexForLetter(currentSongs, targetLetter) { it.title }
+                                                val adOffsets = currentSongsWithAds.indices.filter { currentSongsWithAds[it] is ListItemWithAd.Ad }
+                                                val listIndex = AlphabetIndexMapper.mapSongIndexToListIndex(
+                                                    songIndex = songIndex,
+                                                    leadingHeaderCount = 0,
+                                                    totalListItems = currentSongsWithAds.size,
+                                                    adOffsets = adOffsets
+                                                )
+                                                if (listIndex != null) {
+                                                    listState.scrollToItem(listIndex)
+                                                }
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+
+                            ScrollToTopButton(
+                                isScrolling = listState.isScrollInProgress,
+                                onClick = {
+                                    coroutineScope.launch {
+                                        listState.animateScrollToItem(0)
+                                    }
+                                },
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = bottomPadding + 15.dp)
                             )
                         }
                     }
-
-                    // Scroll-to-Top button positioned above the mini player and centered horizontally
-                    ScrollToTopButton(
-                        isScrolling = listState.isScrollInProgress,
-                        onClick = {
-                            coroutineScope.launch {
-                                listState.animateScrollToItem(0)
-                            }
-                        },
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = bottomPadding + 15.dp)
-                    )
                 }
             }
-        }
-    }
 
-    if (showSortBottomSheet) {
-        SortByBottomSheet(
-            currentOption = sortOption,
-            onSortFieldSelected = { field ->
-                onSortFieldSelected(field)
-            },
-            onToggleSortDirection = {
-                onToggleSortDirection()
-            },
-            onDismissRequest = { showSortBottomSheet = false }
-        )
+            AnimatedVisibility(
+                visible = multiSelectState.isSelectionMode,
+                enter = fadeIn() + slideInVertically { it },
+                exit = fadeOut() + slideOutVertically { it },
+                modifier = Modifier.align(Alignment.BottomCenter)
+            ) {
+                SelectionBottomActionBar(
+                    selectedCount = multiSelectState.selectedCount,
+                    onPlay = onBatchPlaySelected,
+                    onAdd = onBatchAddSelectedToPlaylist,
+                    onShare = onBatchShareSelected,
+                    onDelete = onBatchDeleteClick
+                )
+            }
+
+            if (showDeleteConfirmDialog && onDeletePlaylistClick != null) {
+                AlertDialog(
+                    onDismissRequest = { showDeleteConfirmDialog = false },
+                    title = { Text(text = "Delete Playlist", color = Color.White) },
+                    text = { Text(text = "Are you sure you want to delete '$playlistTitle'?", color = Color.White.copy(alpha = 0.8f)) },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                showDeleteConfirmDialog = false
+                                onDeletePlaylistClick()
+                            }
+                        ) {
+                            Text(text = "Delete", color = Color.Red)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showDeleteConfirmDialog = false }) {
+                            Text(text = "Cancel", color = Color.White)
+                        }
+                    },
+                    containerColor = LocalColorPalette.current.surfaceCard
+                )
+            }
+
+            if (targetSongForPlaylist != null) {
+                val songIdLong = targetSongForPlaylist.id.toLongOrNull() ?: -1L
+                AddToPlaylistDialog(
+                    songTitle = targetSongForPlaylist.title,
+                    playlists = customPlaylists,
+                    isFavorite = false,
+                    onSelectPlaylist = { playlist ->
+                        if (songIdLong != -1L) {
+                            onSelectPlaylistForAdd(songIdLong, playlist)
+                        }
+                    },
+                    onToggleFavorite = {
+                        if (songIdLong != -1L) {
+                            onToggleFavoriteForAdd(songIdLong, true)
+                        }
+                    },
+                    onDismissRequest = onDismissAddToPlaylistDialog
+                )
+            }
+
+            if (showBatchDeleteDialog) {
+                BatchDeleteConfirmationDialog(
+                    selectedCount = multiSelectState.selectedCount,
+                    onConfirmDeleteDevice = onConfirmBatchDeleteDevice,
+                    onDismiss = onDismissBatchDeleteDialog,
+                    isCustomPlaylist = isCustomPlaylist,
+                    onConfirmRemoveFromPlaylist = onConfirmBatchRemoveFromPlaylist
+                )
+            }
+
+            if (showSortBottomSheet) {
+                SortByBottomSheet(
+                    currentOption = sortOption,
+                    onSortFieldSelected = onSortFieldSelected,
+                    onToggleSortDirection = onToggleSortDirection,
+                    onDismissRequest = { showSortBottomSheet = false }
+                )
+            }
+        }
     }
 }
