@@ -361,6 +361,16 @@ fun WaveformTrimmerSection(
                         .fillMaxSize()
                         .zIndex(0f)
                         .pointerInput(Unit) {
+                            detectTapGestures(
+                                onTap = { offset ->
+                                    lastInteractionTimeMs = System.currentTimeMillis()
+                                    autoScrollJob?.cancel()
+                                    val targetMs = xToTime(offset.x)
+                                    currentOnSeekToPosition(targetMs)
+                                }
+                            )
+                        }
+                        .pointerInput(Unit) {
                             awaitPointerEventScope {
                                 while (true) {
                                     val event = awaitPointerEvent()
@@ -381,7 +391,7 @@ fun WaveformTrimmerSection(
                             detectTransformGestures(panZoomLock = true) { centroid, pan, zoom, _ ->
                                 lastInteractionTimeMs = System.currentTimeMillis()
                                 autoScrollJob?.cancel()
-                                val focalFraction = (centroid.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                val focalFraction = (centroid.x / size.width.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
 
                                 if (abs(zoom - 1f) > 0.08f) {
                                     zoomCooldown += (zoom - 1f)
@@ -406,16 +416,6 @@ fun WaveformTrimmerSection(
                                     currentOnScrollChanged(nextFraction)
                                 }
                             }
-                        }
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onTap = { offset ->
-                                    lastInteractionTimeMs = System.currentTimeMillis()
-                                    autoScrollJob?.cancel()
-                                    val targetMs = xToTime(offset.x)
-                                    currentOnSeekToPosition(targetMs)
-                                }
-                            )
                         }
                 ) {
                     val canvasWidth = size.width
