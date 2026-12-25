@@ -93,6 +93,8 @@ fun NavGraphBuilder.trimScreenGraph(
             onAdjustEndMs = viewModel::adjustEndMs,
             onSnapStartToCurrent = viewModel::setStartToCurrentPosition,
             onSnapEndToCurrent = viewModel::setEndToCurrentPosition,
+            onPlaySelection = viewModel::playSelection,
+            onResetRange = viewModel::resetTrimRange,
             onTogglePlayPausePreview = viewModel::togglePlayPausePreview,
             onStepBack1s = viewModel::stepBack1s,
             onStepForward1s = viewModel::stepForward1s,

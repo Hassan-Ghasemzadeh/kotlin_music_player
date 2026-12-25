@@ -467,3 +467,148 @@ fun TrimScreenSaveDialogPreview() {
         }
     }
 }
+@Preview(
+    name = "Galaxy A51",
+    widthDp = 412,
+    heightDp = 915,
+    showSystemUi = true,
+    showBackground = true
+)
+@Composable
+fun TrimScreenGalaxyA51Preview() {
+    val sampleInfo = TrackAudioInfo(
+        songId = 1L,
+        title = "Golaye Kaghazi",
+        artist = "Masoud Bakhtiari",
+        album = "Bakhtiari Songs",
+        format = "MP3",
+        sampleRate = 44100,
+        bitrate = 320000,
+        durationMs = 194000L,
+        uri = "",
+        path = ""
+    )
+    val sampleWaveform = AudioWaveformData(
+        amplitudes = List(150) {
+            (0.2f + 0.6f * kotlin.math.sin(it.toDouble() * 0.2).toFloat()).coerceIn(0.1f, 1.0f)
+        }
+    )
+    val state = TrimUiState(
+        isLoading = false,
+        isExtractingWaveform = false,
+        trackInfo = sampleInfo,
+        waveformData = sampleWaveform,
+        trimRange = TrimRange(startMs = 15000L, endMs = 75000L),
+        playbackPositionMs = 30000L,
+        zoomLevel = 1.0f,
+        isSaveDialogOpen = true,
+        saveOption = SaveOption.NEW_FILE,
+        customFileName = "Golaye_Kaghazi_trimmed"
+    )
+
+    CompositionLocalProvider(
+        LocalColorPalette provides ColorPalette.NEON_DARK
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ColorPalette.NEON_DARK.gradientBrush)
+        ) {
+            TrimScreen(
+                state = state,
+                onBackClick = {},
+                onSaveClick = {},
+                onStartMsChanged = {},
+                onEndMsChanged = {},
+                onAdjustStartMs = {},
+                onAdjustEndMs = {},
+                onSnapStartToCurrent = {},
+                onSnapEndToCurrent = {},
+                onTogglePlayPausePreview = {},
+                onStepBack1s = {},
+                onStepForward1s = {},
+                onSeekPreviewTo = {},
+                onToggleLooping = {},
+                onZoomIn = {},
+                onZoomOut = {},
+                onScrollChanged = {},
+                onSaveOptionSelected = {},
+                onCustomFileNameChanged = {},
+                onConfirmSave = {},
+                onCloseSaveDialog = {}
+            )
+        }
+    }
+}
+@Preview(
+    name = "Zoomed Waveform (2.5x LTR - Galaxy A51)",
+    widthDp = 412,
+    heightDp = 915,
+    showSystemUi = true,
+    showBackground = true
+)
+@Composable
+fun TrimScreenA51Zoomed25LtrPreview() {
+    val sampleInfo = TrackAudioInfo(
+        songId = 1L,
+        title = "Golaye Kaghazi",
+        artist = "Masoud Bakhtiari",
+        album = "Bakhtiari Songs",
+        format = "MP3",
+        sampleRate = 44100,
+        bitrate = 320000,
+        durationMs = 194000L,
+        uri = "",
+        path = ""
+    )
+    val sampleWaveform = AudioWaveformData(
+        amplitudes = List(150) { index ->
+            (0.2f + 0.6f * kotlin.math.sin(index.toDouble() * 0.2).toFloat()).coerceIn(0.1f, 1.0f)
+        }
+    )
+    val state = TrimUiState(
+        isLoading = false,
+        isExtractingWaveform = false,
+        trackInfo = sampleInfo,
+        waveformData = sampleWaveform,
+        trimRange = TrimRange(startMs = 45000L, endMs = 95000L),
+        playbackPositionMs = 50000L,
+        zoomLevel = 2.5f,
+        scrollOffsetFraction = 0.3f
+    )
+
+    CompositionLocalProvider(
+        LocalColorPalette provides ColorPalette.NEON_DARK,
+        LocalLayoutDirection provides LayoutDirection.Rtl
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ColorPalette.NEON_DARK.gradientBrush)
+        ) {
+            TrimScreen(
+                state = state,
+                onBackClick = {},
+                onSaveClick = {},
+                onStartMsChanged = {},
+                onEndMsChanged = {},
+                onAdjustStartMs = {},
+                onAdjustEndMs = {},
+                onSnapStartToCurrent = {},
+                onSnapEndToCurrent = {},
+                onTogglePlayPausePreview = {},
+                onStepBack1s = {},
+                onStepForward1s = {},
+                onSeekPreviewTo = {},
+                onToggleLooping = {},
+                onZoomIn = {},
+                onZoomOut = {},
+                onScrollChanged = {},
+                onSaveOptionSelected = {},
+                onCustomFileNameChanged = {},
+                onConfirmSave = {},
+                onCloseSaveDialog = {}
+            )
+        }
+    }
+}
