@@ -152,6 +152,8 @@ class PlayerViewModel @Inject constructor(
     // States are directly driven by PlayerManager or connected StateFlows
     val isPlaying: StateFlow<Boolean> = playerManager.isPlaying
     val currentSong: StateFlow<SongUiModel?> = playerManager.currentSong
+    val canSkipPrevious: StateFlow<Boolean> = playerManager.canSkipPrevious
+    val canSkipNext: StateFlow<Boolean> = playerManager.canSkipNext
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val currentLyric: StateFlow<Lyric?> = playerManager.currentSong
