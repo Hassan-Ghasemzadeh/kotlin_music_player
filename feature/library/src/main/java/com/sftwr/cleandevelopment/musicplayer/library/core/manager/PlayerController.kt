@@ -17,6 +17,7 @@ interface PlayerController : PlayerStateProvider, QueueManager {
     override val isShuffleEnabled: StateFlow<Boolean> get() = MutableStateFlow(false)
     override val audioSessionId: StateFlow<Int> get() = MutableStateFlow(0)
     override val volume: StateFlow<Float> get() = MutableStateFlow(1.0f)
+    val isSelectionModeActive: StateFlow<Boolean> get() = MutableStateFlow(false)
     val hasNext: Boolean get() = false
     val hasPrevious: Boolean get() = false
     override fun getCurrentPosition(): Long = 0L
@@ -43,4 +44,5 @@ interface PlayerController : PlayerStateProvider, QueueManager {
     fun setSpeedAndPitch(speed: Float, pitch: Float) {}
     fun setSkipSilenceEnabled(enabled: Boolean) {}
     fun setRepeatMode(repeatMode: Int) {}
+    fun setSelectionModeActive(active: Boolean) {}
 }

@@ -131,6 +131,13 @@ class PlayerManager @Inject internal constructor(
     private val _allSongs = MutableStateFlow<List<SongUiModel>>(emptyList())
     override val allSongs: StateFlow<List<SongUiModel>> = _allSongs.asStateFlow()
 
+    private val _isSelectionModeActive = MutableStateFlow(false)
+    override val isSelectionModeActive: StateFlow<Boolean> = _isSelectionModeActive.asStateFlow()
+
+    override fun setSelectionModeActive(active: Boolean) {
+        _isSelectionModeActive.value = active
+    }
+
     private var activeQueue: List<SongUiModel> = emptyList()
 
     override val volume: StateFlow<Float> = crossfadeCoordinator.volume
