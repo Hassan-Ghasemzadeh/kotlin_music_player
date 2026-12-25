@@ -14,8 +14,10 @@ import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetSongSortOptionUs
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SaveSongSortOptionUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SortSongsUseCase
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerController
+import com.sftwr.cleandevelopment.musicplayer.library.core.util.ShareUtils
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.formatTime
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
+import com.sftwr.cleandevelopment.musicplayer.model.MultiSelectState
 import com.sftwr.cleandevelopment.musicplayer.model.SongSortField
 import com.sftwr.cleandevelopment.musicplayer.model.SongSortOption
 import com.sftwr.cleandevelopment.musicplayer.model.SortDirection
@@ -30,6 +32,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -65,6 +68,8 @@ class TracksViewModel @Inject constructor(
     private val _isLoading = MutableStateFlow(true)
     private val _isRefreshing = MutableStateFlow(false)
     private val _targetSongForPlaylist = MutableStateFlow<SongUiModel?>(null)
+    private val _multiSelectState = MutableStateFlow(MultiSelectState<String>())
+    private val _showBatchDeleteDialog = MutableStateFlow(false)
 
     val sortOption: StateFlow<SongSortOption> = getSongSortOptionUseCase("tracks")
         .stateIn(
@@ -105,6 +110,7 @@ class TracksViewModel @Inject constructor(
     }
         .onEach { songUiModels ->
             playerManager.setSongs(songUiModels)
+            _multiSelectState.update { it.pruneStale(songUiModels.map { song -> song.id }) }
         }
         .stateIn(
             scope = viewModelScope,
@@ -113,20 +119,23 @@ class TracksViewModel @Inject constructor(
         )
 
     val uiState: StateFlow<TracksUiState> = combine(
-        allSongUiModels,
-        getPlaylistsUseCase(),
-        _targetSongForPlaylist,
-        _isLoading,
-        sortOption
-    ) { songUiModels, playlists, targetSong, isLoading, option ->
+        combine(allSongUiModels, getPlaylistsUseCase(), _targetSongForPlaylist) { songs, playlists, target ->
+            Triple(songs, playlists, target)
+        },
+        combine(_isLoading, sortOption, _multiSelectState, _showBatchDeleteDialog) { loading, option, selectState, showDelete ->
+            Quad(loading, option, selectState, showDelete)
+        }
+    ) { (songs, playlists, target), (loading, option, selectState, showDelete) ->
         TracksUiState(
-            songs = songUiModels,
+            songs = songs,
             playlists = playlists,
             customPlaylists = playlists.filterIsInstance<Playlist.Custom>(),
-            targetSongForPlaylist = targetSong,
-            isLoading = isLoading,
+            targetSongForPlaylist = target,
+            isLoading = loading,
             sortOption = option,
-            showAlphabetIndex = option.field == SongSortField.ALPHABETICAL
+            showAlphabetIndex = option.field == SongSortField.ALPHABETICAL,
+            multiSelectState = selectState,
+            showBatchDeleteDialog = showDelete
         )
     }.stateIn(
         scope = viewModelScope,
@@ -145,6 +154,11 @@ class TracksViewModel @Inject constructor(
 
     init {
         syncTracks()
+        viewModelScope.launch {
+            _multiSelectState.collect {
+                playerManager.setSelectionModeActive(it.isSelectionMode)
+            }
+        }
     }
 
     private var pendingDeleteSongId: Long? = null
@@ -179,12 +193,23 @@ class TracksViewModel @Inject constructor(
 
     fun addSongToPlaylist(songId: Long, playlist: Playlist) {
         viewModelScope.launch {
-            val result = addSongToPlaylistUseCase(playlist.id, songId)
-            if (result.isSuccess) {
+            val selectedIds = _multiSelectState.value.selectedIds.mapNotNull { it.toLongOrNull() }
+            val idsToAdd = if (_multiSelectState.value.isSelectionMode && selectedIds.isNotEmpty()) {
+                selectedIds
+            } else {
+                listOf(songId)
+            }
+            var successCount = 0
+            idsToAdd.forEach { id ->
+                val result = addSongToPlaylistUseCase(playlist.id, id)
+                if (result.isSuccess) successCount++
+            }
+            if (successCount > 0) {
                 _deleteEvent.send(PlayerUiEvent.ShowToast(context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_added_to_playlist, playlist.name)))
             } else {
                 _deleteEvent.send(PlayerUiEvent.ShowToast(context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_add_to_playlist_failed)))
             }
+            onClearSelection()
             closeAddToPlaylistDialog()
         }
     }
@@ -229,7 +254,74 @@ class TracksViewModel @Inject constructor(
 
     fun onSongClicked(songId: String) {
         viewModelScope.launch {
-            playerManager.playSongById(songId, uiState.value.songs)
+            if (_multiSelectState.value.isSelectionMode) {
+                onSongSelectToggle(songId)
+            } else {
+                playerManager.playSongById(songId, uiState.value.songs)
+            }
+        }
+    }
+
+    fun onSongLongClick(songId: String) {
+        _multiSelectState.update { it.enterSelectionMode(songId) }
+    }
+
+    fun onSongSelectToggle(songId: String) {
+        _multiSelectState.update { it.toggle(songId) }
+    }
+
+    fun onToggleSelectAll(visibleSongIds: List<String>) {
+        _multiSelectState.update { it.toggleSelectAll(visibleSongIds) }
+    }
+
+    fun onClearSelection() {
+        _multiSelectState.update { it.clear() }
+    }
+
+    fun onBatchPlaySelected() {
+        val selectedIds = _multiSelectState.value.selectedIds
+        val songsToPlay = uiState.value.songs.filter { it.id in selectedIds }
+        if (songsToPlay.isNotEmpty()) {
+            viewModelScope.launch {
+                playerManager.setQueue(songsToPlay, startIndex = 0)
+            }
+        }
+        onClearSelection()
+    }
+
+    fun onBatchAddSelectedToPlaylist() {
+        val selectedIds = _multiSelectState.value.selectedIds
+        val firstSong = uiState.value.songs.firstOrNull { it.id in selectedIds }
+        if (firstSong != null) {
+            _targetSongForPlaylist.value = firstSong.copy(
+                title = "${selectedIds.size} ${context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.tracks)}"
+            )
+        }
+    }
+
+    fun onBatchShareSelected(context: Context) {
+        val selectedIds = _multiSelectState.value.selectedIds
+        val songsToShare = uiState.value.songs.filter { it.id in selectedIds }
+        ShareUtils.shareSongs(context, songsToShare)
+        onClearSelection()
+    }
+
+    fun onBatchDeleteClick() {
+        _showBatchDeleteDialog.value = true
+    }
+
+    fun onDismissBatchDeleteDialog() {
+        _showBatchDeleteDialog.value = false
+    }
+
+    fun onConfirmBatchDeleteDevice() {
+        val selectedIds = _multiSelectState.value.selectedIds.mapNotNull { it.toLongOrNull() }
+        _showBatchDeleteDialog.value = false
+        onClearSelection()
+        viewModelScope.launch {
+            selectedIds.forEach { id ->
+                playerManager.deleteSong(id)
+            }
         }
     }
 
@@ -251,6 +343,13 @@ class TracksViewModel @Inject constructor(
         }
     }
 }
+
+private data class Quad<A, B, C, D>(
+    val first: A,
+    val second: B,
+    val third: C,
+    val fourth: D
+)
 
 sealed interface TracksUiEvent {
     object NavigateToSearch : TracksUiEvent

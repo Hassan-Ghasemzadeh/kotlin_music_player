@@ -2,7 +2,8 @@ package com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui
 
 import android.graphics.Bitmap
 import android.util.Log
- import androidx.core.net.toUri
+import androidx.activity.compose.BackHandler
+import androidx.core.net.toUri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -10,10 +11,14 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -24,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicOff
 import androidx.compose.material.icons.filled.MusicNote
@@ -46,9 +52,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,6 +68,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.AlphabetIndexMapper
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.AlphabetIndexerBar
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SelectionBottomActionBar
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SelectionTopBar
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SongListTopBar
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SortByBottomSheet
 import com.sftwr.cleandevelopment.musicplayer.model.SongSortField
@@ -76,6 +87,7 @@ import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalAlbumA
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.extractAlbumArt
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.rememberPlayerAwareBottomPadding
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.AddToPlaylistDialog
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.BatchDeleteConfirmationDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.ScrollToTopButton
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.SongDropdownMenu
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.viewmodel.TracksViewModel
@@ -105,7 +117,7 @@ data class SongUiModel(
 
 /**
  * TracksScreen displays the list of all available audio tracks with a glassmorphic design,
- * floating action button for quick jump to active track, and A-Z fast scroller integration.
+ * floating action button for quick jump to active track, multi-selection mode, and A-Z fast scroller integration.
  */
 @Composable
 fun TracksScreen(
@@ -134,6 +146,7 @@ fun TracksScreen(
     onDismissAddToPlaylistDialog: () -> Unit = {},
     viewModel: TracksViewModel = hiltViewModel(),
 ) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentSong by viewModel.currentPlayingSong.collectAsStateWithLifecycle()
     val isPlayingGlobal by viewModel.isPlayerPlaying.collectAsStateWithLifecycle()
 
@@ -160,7 +173,6 @@ fun TracksScreen(
     }
 
     val coroutineScope = rememberCoroutineScope()
-    // Tracks which song's options dropdown menu is currently expanded
     var expandedSongId by remember { mutableStateOf<String?>(null) }
     var showSortBottomSheet by remember { mutableStateOf(false) }
 
@@ -168,18 +180,26 @@ fun TracksScreen(
     val accent = LocalColorPalette.current.accent
     val gradientBrush = LocalColorPalette.current.gradientBrush
 
-    // Scaffold container with custom dark vertical gradient background matching theme guidelines
+    // Clean BackHandler for multi-selection mode exit
+    BackHandler(enabled = uiState.multiSelectState.isSelectionMode) {
+        viewModel.onClearSelection()
+    }
+
+    val visibleSongIds = remember(songs) { songs.map { it.id } }
+    val isAllSelected = remember(uiState.multiSelectState.selectedIds, visibleSongIds) {
+        visibleSongIds.isNotEmpty() && visibleSongIds.all { uiState.multiSelectState.isSelected(it) }
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
-            val bottomPadding = rememberPlayerAwareBottomPadding()
+            val bottomPadding = rememberPlayerAwareBottomPadding(isSelectionMode = uiState.multiSelectState.isSelectionMode)
             val adjustedBottomPadding = (bottomPadding - 50.dp).coerceAtLeast(8.dp)
 
-            // Show floating action button only when a song is currently loaded
             AnimatedVisibility(
-                visible = currentSong != null,
+                visible = currentSong != null && !uiState.multiSelectState.isSelectionMode,
                 enter = fadeIn() + scaleIn(),
                 exit = fadeOut() + scaleOut()
             ) {
@@ -223,13 +243,22 @@ fun TracksScreen(
                     .statusBarsPadding()
                     .padding(16.dp)
             ) {
-                // Top App Bar header section for Tracks screen
-                SongListTopBar(
-                    title = "${androidx.compose.ui.res.stringResource(com.sftwr.cleandevelopment.musicplayer.home.R.string.tracks)} (${songs.size})",
-                    onBackClick = onBackClick,
-                    onSearchClick = onSearchClick,
-                    onSortByClick = { showSortBottomSheet = true }
-                )
+                // Toggle between Top Selection Bar and standard Top Bar
+                if (uiState.multiSelectState.isSelectionMode) {
+                    SelectionTopBar(
+                        selectedCount = uiState.multiSelectState.selectedCount,
+                        isAllSelected = isAllSelected,
+                        onToggleSelectAll = { viewModel.onToggleSelectAll(visibleSongIds) },
+                        onClearSelection = { viewModel.onClearSelection() }
+                    )
+                } else {
+                    SongListTopBar(
+                        title = "${stringResource(com.sftwr.cleandevelopment.musicplayer.home.R.string.tracks)} (${songs.size})",
+                        onBackClick = onBackClick,
+                        onSearchClick = onSearchClick,
+                        onSortByClick = { showSortBottomSheet = true }
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -238,19 +267,15 @@ fun TracksScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     when {
-                        // 1. Loading state (only show full screen loader if list is currently empty)
                         isLoading && songs.isEmpty() -> {
                             Box(
                                 modifier = Modifier.fillMaxSize(),
                                 contentAlignment = Alignment.Center
                             ) {
-                                CircularProgressIndicator(
-                                    color = accent
-                                )
+                                CircularProgressIndicator(color = accent)
                             }
                         }
 
-                        // 2. Empty list state handling
                         songs.isEmpty() -> {
                             Column(
                                 modifier = Modifier
@@ -283,9 +308,8 @@ fun TracksScreen(
                             }
                         }
 
-                        // 3. Populated list state with LazyColumn and A-Z Fast Indexer Bar
                         else -> {
-                            val bottomPadding = rememberPlayerAwareBottomPadding()
+                            val bottomPadding = rememberPlayerAwareBottomPadding(isSelectionMode = uiState.multiSelectState.isSelectionMode)
 
                             Box(modifier = Modifier.fillMaxSize()) {
                                 LazyColumn(
@@ -317,15 +341,12 @@ fun TracksScreen(
                                                 val isMenuExpanded = expandedSongId == song.id
                                                 val isThisSongPlaying =
                                                     (currentSong?.id == song.id) && isPlayingGlobal
+                                                val isItemSelected = uiState.multiSelectState.isSelected(song.id)
 
                                                 TrackItem(
                                                     song = song,
                                                     onClick = {
-                                                        onSongClick(song.id)
-                                                        Log.d(
-                                                            "TracksScreen",
-                                                            "clicked songId: ${song.id}, currentPlayingId: ${currentSong?.id}, isPlaying: $isThisSongPlaying"
-                                                        )
+                                                        viewModel.onSongClicked(song.id)
                                                     },
                                                     isMenuExpanded = isMenuExpanded,
                                                     onMenuClick = {
@@ -343,15 +364,11 @@ fun TracksScreen(
                                                     },
                                                     onTagEditClick = {
                                                         song.id.toLongOrNull()
-                                                            ?.let { id ->
-                                                                onTagEditClick(id)
-                                                            }
+                                                            ?.let { id -> onTagEditClick(id) }
                                                     },
                                                     onTrimClick = {
                                                         song.id.toLongOrNull()
-                                                            ?.let { id ->
-                                                                onTrimClick(id)
-                                                            }
+                                                            ?.let { id -> onTrimClick(id) }
                                                     },
                                                     onAddToPlaylistClick = {
                                                         onAddToPlaylistClick(song)
@@ -360,14 +377,16 @@ fun TracksScreen(
                                                         onFavoriteClick(song)
                                                     },
                                                     isPlaying = isThisSongPlaying,
-                                                    onShareClick = { onShareClick(song) }
+                                                    onShareClick = { onShareClick(song) },
+                                                    isSelectionMode = uiState.multiSelectState.isSelectionMode,
+                                                    isSelected = isItemSelected,
+                                                    onLongClick = { viewModel.onSongLongClick(song.id) }
                                                 )
                                             }
                                         }
                                     }
                                 }
 
-                                // Alphabet Fast Scroller Bar positioned on the right edge (A-Z only)
                                 if (showAlphabetIndex) {
                                     Box(
                                         modifier = Modifier
@@ -400,18 +419,17 @@ fun TracksScreen(
                                         )
                                     }
                                 }
-                                // Scroll-to-Top button positioned above the mini player and centered horizontally
+
                                 ScrollToTopButton(
                                     isScrolling = listState.isScrollInProgress,
                                     onClick = {
                                         coroutineScope.launch {
-                                            // Smoothly scroll back to the top item
                                             listState.animateScrollToItem(0)
                                         }
                                     },
                                     modifier = Modifier
                                         .align(Alignment.BottomCenter)
-                                        .padding(bottom = bottomPadding + 15.dp) // Placed right above the mini player
+                                        .padding(bottom = bottomPadding + 15.dp)
                                 )
                             }
                         }
@@ -419,7 +437,23 @@ fun TracksScreen(
                 }
             }
 
-            // Add to Playlist Dialog prompt
+            // Bottom Action Bar when multi-selection mode is active
+            AnimatedVisibility(
+                visible = uiState.multiSelectState.isSelectionMode,
+                enter = fadeIn() + slideInVertically { it },
+                exit = fadeOut() + slideOutVertically { it },
+                modifier = Modifier.align(Alignment.BottomCenter)
+            ) {
+                val context = LocalContext.current
+                SelectionBottomActionBar(
+                    selectedCount = uiState.multiSelectState.selectedCount,
+                    onPlay = { viewModel.onBatchPlaySelected() },
+                    onAdd = { viewModel.onBatchAddSelectedToPlaylist() },
+                    onShare = { viewModel.onBatchShareSelected(context) },
+                    onDelete = { viewModel.onBatchDeleteClick() }
+                )
+            }
+
             if (targetSongForPlaylist != null) {
                 val songIdLong = targetSongForPlaylist.id.toLongOrNull() ?: -1L
                 AddToPlaylistDialog(
@@ -440,6 +474,14 @@ fun TracksScreen(
                 )
             }
 
+            if (uiState.showBatchDeleteDialog) {
+                BatchDeleteConfirmationDialog(
+                    selectedCount = uiState.multiSelectState.selectedCount,
+                    onConfirmDeleteDevice = { viewModel.onConfirmBatchDeleteDevice() },
+                    onDismiss = { viewModel.onDismissBatchDeleteDialog() }
+                )
+            }
+
             if (showSortBottomSheet) {
                 SortByBottomSheet(
                     currentOption = sortOption,
@@ -456,8 +498,9 @@ fun TracksScreen(
 
 /**
  * Individual glass-morphic list item representing a single audio track with album art,
- * animated visualizer indicator, and action options menu.
+ * selection indicator, animated visualizer indicator, and action options menu.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TrackItem(
     song: SongUiModel,
@@ -474,25 +517,46 @@ fun TrackItem(
     onFavoriteClick: (SongUiModel) -> Unit = {},
     onRemoveFromPlaylist: (() -> Unit)? = null,
     isPlaying: Boolean = false,
+    isSelectionMode: Boolean = false,
+    isSelected: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val ctx = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val isGlassmorphic = LocalGlassmorphicEnabled.current
     val palette = LocalColorPalette.current
     val accent = palette.accent
-    val borderColor =
-        if (isPlaying) accent else if (isGlassmorphic) Color.White.copy(alpha = 0.12f) else palette.accent.copy(alpha = 0.15f)
+    val borderColor = when {
+        isSelected -> accent
+        isPlaying -> accent
+        isGlassmorphic -> Color.White.copy(alpha = 0.12f)
+        else -> palette.accent.copy(alpha = 0.15f)
+    }
     val backgroundColor = when {
+        isSelected -> accent.copy(alpha = 0.22f)
         isPlaying -> accent.copy(alpha = 0.15f)
         isGlassmorphic -> Color.White.copy(alpha = 0.07f)
         else -> palette.secondaryBackground
     }
 
     Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = {
+                    if (!isSelectionMode && onLongClick != null) {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onLongClick()
+                    } else if (isSelectionMode) {
+                        onClick()
+                    }
+                }
+            ),
         shape = RoundedCornerShape(16.dp),
         color = backgroundColor,
-        border = BorderStroke(if (isPlaying) 1.5.dp else 1.dp, borderColor)
+        border = BorderStroke(if (isPlaying || isSelected) 1.5.dp else 1.dp, borderColor)
     ) {
         Row(
             modifier = Modifier
@@ -505,6 +569,35 @@ fun TrackItem(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.weight(1f)
             ) {
+                if (isSelectionMode) {
+                    Box(
+                        modifier = Modifier
+                            .size(24.dp)
+                            .clip(CircleShape)
+                            .background(if (isSelected) accent else Color.Transparent)
+                            .then(
+                                if (!isSelected) {
+                                    Modifier.border(
+                                        width = 1.5.dp,
+                                        color = Color.White.copy(alpha = 0.5f),
+                                        shape = CircleShape
+                                    )
+                                } else Modifier
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (isSelected) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                }
+
                 // Extract album art bitmap asynchronously on IO thread pool
                 val albumArtBitmap by produceState<Bitmap?>(initialValue = null, key1 = song.uri) {
                     value = withContext(Dispatchers.IO) {
@@ -546,9 +639,9 @@ fun TrackItem(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = song.title,
-                        color = if (isPlaying) accent else Color.White,
+                        color = if (isPlaying || isSelected) accent else Color.White,
                         fontSize = 15.sp,
-                        fontWeight = if (isPlaying) FontWeight.Bold else FontWeight.Normal,
+                        fontWeight = if (isPlaying || isSelected) FontWeight.Bold else FontWeight.Normal,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -567,13 +660,12 @@ fun TrackItem(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (isPlaying) {
-                    // Render animated equalizer visualizer if the track is actively playing
                     AnimatedVisualizer(
                         modifier = Modifier.size(24.dp, 14.dp),
                         barCount = 3,
                         barColor = accent
                     )
-                } else {
+                } else if (!isSelectionMode) {
                     Text(
                         text = song.duration,
                         color = Color.White.copy(alpha = 0.5f),
@@ -581,34 +673,35 @@ fun TrackItem(
                     )
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
+                if (!isSelectionMode) {
+                    Spacer(modifier = Modifier.width(8.dp))
 
-                Box {
-                    IconButton(
-                        onClick = onMenuClick,
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = "Options",
-                            tint = Color.White.copy(alpha = 0.7f)
+                    Box {
+                        IconButton(
+                            onClick = onMenuClick,
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = "Options",
+                                tint = Color.White.copy(alpha = 0.7f)
+                            )
+                        }
+
+                        SongDropdownMenu(
+                            expanded = isMenuExpanded,
+                            onDismissRequest = onDismissMenu,
+                            onAddToPlaylist = { onAddToPlaylistClick(song) },
+                            onFavoriteClick = { onFavoriteClick(song) },
+                            onInfoClick = onInfoClick,
+                            onTagEditClick = onTagEditClick,
+                            onTrimClick = onTrimClick,
+                            onShareClick = onShareClick,
+                            onDeleteClick = onDeleteClick,
+                            onRemoveFromPlaylist = onRemoveFromPlaylist,
+                            isFavorite = song.isFavorite
                         )
                     }
-
-                    // Dropdown menu containing song actions (Info, Edit Tag, Delete, Add to Playlist, etc.)
-                    SongDropdownMenu(
-                        expanded = isMenuExpanded,
-                        onDismissRequest = onDismissMenu,
-                        onAddToPlaylist = { onAddToPlaylistClick(song) },
-                        onFavoriteClick = { onFavoriteClick(song) },
-                        onInfoClick = onInfoClick,
-                        onTagEditClick = onTagEditClick,
-                        onTrimClick = onTrimClick,
-                        onShareClick = onShareClick,
-                        onDeleteClick = onDeleteClick,
-                        onRemoveFromPlaylist = onRemoveFromPlaylist,
-                        isFavorite = song.isFavorite
-                    )
                 }
             }
         }
