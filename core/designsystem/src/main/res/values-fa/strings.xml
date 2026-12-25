@@ -29,4 +29,15 @@
     <string name="sort_option_duration">مدت زمان</string>
     <string name="sort_option_random">تصادفی</string>
     <string name="sort_option_play_count">تعداد پخش</string>
+    <string name="all">همه</string>
+    <string name="selected_count_format">%1$d انتخاب شده</string>
+    <string name="clear_selection">لغو انتخاب</string>
+    <string name="play_selected">پخش</string>
+    <string name="add_selected">افزودن</string>
+    <string name="share_selected">اشتراک</string>
+    <string name="delete_selected">حذف</string>
+    <string name="remove_from_playlist">حذف از لیست پخش</string>
+    <string name="delete_from_device">حذف از حافظه دستگاه</string>
+    <string name="delete_songs_confirm_title">حذف آهنگ‌های انتخاب شده</string>
+    <string name="delete_songs_confirm_msg">آیا از حذف %1$d آهنگ انتخاب شده اطمینان دارید؟</string>
 </resources>

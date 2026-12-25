@@ -29,4 +29,15 @@
     <string name="sort_option_duration">Süre</string>
     <string name="sort_option_random">Rastgele</string>
     <string name="sort_option_play_count">Oynatma sayısı</string>
+    <string name="all">Tümü</string>
+    <string name="selected_count_format">%1$d seçildi</string>
+    <string name="clear_selection">Seçimi temizle</string>
+    <string name="play_selected">Oynat</string>
+    <string name="add_selected">Ekle</string>
+    <string name="share_selected">Paylaş</string>
+    <string name="delete_selected">Sil</string>
+    <string name="remove_from_playlist">Çalma listesinden çıkar</string>
+    <string name="delete_from_device">Cihazdan sil</string>
+    <string name="delete_songs_confirm_title">Seçilen Şarkıları Sil</string>
+    <string name="delete_songs_confirm_msg">%1$d seçilen şarkıyı silmek istediğinizden emin misiniz?</string>
 </resources>

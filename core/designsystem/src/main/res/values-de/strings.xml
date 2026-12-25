@@ -29,4 +29,15 @@
     <string name="sort_option_duration">Dauer</string>
     <string name="sort_option_random">Zufällig</string>
     <string name="sort_option_play_count">Wiedergabeanzahl</string>
+    <string name="all">Alle</string>
+    <string name="selected_count_format">%1$d ausgewählt</string>
+    <string name="clear_selection">Auswahl aufheben</string>
+    <string name="play_selected">Wiedergabe</string>
+    <string name="add_selected">Hinzufügen</string>
+    <string name="share_selected">Teilen</string>
+    <string name="delete_selected">Löschen</string>
+    <string name="remove_from_playlist">Aus Wiedergabeliste entfernen</string>
+    <string name="delete_from_device">Vom Gerät löschen</string>
+    <string name="delete_songs_confirm_title">Ausgewählte Titel löschen</string>
+    <string name="delete_songs_confirm_msg">Möchten Sie %1$d ausgewählte Titel wirklich löschen?</string>
 </resources>
