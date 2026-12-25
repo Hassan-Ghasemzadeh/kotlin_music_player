@@ -10,9 +10,7 @@ import javax.inject.Inject
 class DeleteSongsUseCase @Inject constructor(
     private val musicRepository: MusicRepository
 ) {
-    suspend operator fun invoke(songIds: List<Long>): List<Pair<Long, DeleteResult>> {
-        return songIds.map { id ->
-            id to musicRepository.deleteSong(id)
-        }
+    suspend operator fun invoke(songIds: List<Long>): DeleteResult {
+        return musicRepository.deleteSongs(songIds)
     }
 }
