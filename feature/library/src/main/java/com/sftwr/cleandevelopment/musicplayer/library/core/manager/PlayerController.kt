@@ -37,6 +37,7 @@ interface PlayerController : PlayerStateProvider, QueueManager {
     fun setSongs(songs: List<SongUiModel>) {}
     suspend fun playSongById(songId: String, songsList: List<SongUiModel>? = null) {}
     suspend fun deleteSong(songId: Long): DeleteResult = DeleteResult.Error
+    suspend fun deleteSongs(songIds: List<Long>): DeleteResult = DeleteResult.Error
     fun toggleFavorite(songId: Long, isFavorite: Boolean) {}
     fun toggleShuffle() {}
     fun seekTo(positionMs: Long) {}
