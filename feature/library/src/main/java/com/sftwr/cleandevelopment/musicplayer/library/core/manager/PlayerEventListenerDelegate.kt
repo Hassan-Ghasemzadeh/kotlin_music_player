@@ -41,6 +41,7 @@ internal class PlayerEventListenerDelegate(
     private var isSettingQueueSupplier: (() -> Boolean)? = null
     private var loadArtworkForIndex: ((Int) -> Unit)? = null
     private var checkAndPlayNextOrStop: (() -> Unit)? = null
+    private var onSkipAvailabilityChanged: (() -> Unit)? = null
 
     fun initialize(
         onPlayerErrorStateReset: () -> Unit,
@@ -53,6 +54,7 @@ internal class PlayerEventListenerDelegate(
         isSettingQueueSupplier: () -> Boolean,
         loadArtworkForIndex: (Int) -> Unit,
         checkAndPlayNextOrStop: () -> Unit,
+        onSkipAvailabilityChanged: (() -> Unit)? = null,
     ) {
         this.onPlayerErrorStateReset = onPlayerErrorStateReset
         this.onAudioSessionIdUpdated = onAudioSessionIdUpdated
@@ -64,6 +66,7 @@ internal class PlayerEventListenerDelegate(
         this.isSettingQueueSupplier = isSettingQueueSupplier
         this.loadArtworkForIndex = loadArtworkForIndex
         this.checkAndPlayNextOrStop = checkAndPlayNextOrStop
+        this.onSkipAvailabilityChanged = onSkipAvailabilityChanged
     }
 
     override fun onPlayerError(error: PlaybackException) {
@@ -99,6 +102,7 @@ internal class PlayerEventListenerDelegate(
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        onSkipAvailabilityChanged?.invoke()
         if (isSettingQueueSupplier?.invoke() == true || crossfadeCoordinator.isCrossfading) return
         val exoPlayer = crossfadeCoordinator.exoPlayer
         audioFxController.attachAudioFxSession(exoPlayer.audioSessionId)
@@ -114,6 +118,18 @@ internal class PlayerEventListenerDelegate(
             }
             recordSongPlayedIfNeeded(song, isPlaying = exoPlayer.isPlaying)
         }
+    }
+
+    override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
+        onSkipAvailabilityChanged?.invoke()
+    }
+
+    override fun onRepeatModeChanged(repeatMode: Int) {
+        onSkipAvailabilityChanged?.invoke()
+    }
+
+    override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+        onSkipAvailabilityChanged?.invoke()
     }
 
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {

@@ -33,21 +33,18 @@ internal class PlaybackQueueCoordinator @Inject constructor() {
         exoPlayerHasNext: Boolean,
         isMainThread: Boolean,
     ): Boolean {
-        if (isMainThread) {
-            if (repeatMode == Player.REPEAT_MODE_ONE || repeatMode == Player.REPEAT_MODE_ALL) {
-                val songs = if (activeQueue.isNotEmpty()) activeQueue else allSongs
-                return songs.isNotEmpty()
-            }
-            if (exoPlayerHasNext) return true
-        }
         val songs = if (activeQueue.isNotEmpty()) activeQueue else allSongs
+        if (songs.size <= 1) return false
         val current = currentSong ?: return false
         val index = songs.indexOfFirst { it.id == current.id }
-        if (repeatMode == Player.REPEAT_MODE_ALL || repeatMode == Player.REPEAT_MODE_ONE) {
-            return songs.isNotEmpty()
+        if (index == -1) return false
+        if (repeatMode == Player.REPEAT_MODE_ALL) {
+            return songs.size > 1
         }
-        if (isShuffleEnabled && songs.size > 1) return true
-        return index != -1 && index < songs.size - 1
+        if (isShuffleEnabled && songs.size > 1) {
+            return true
+        }
+        return index < songs.size - 1
     }
 
     fun hasPreviousTrack(
@@ -59,20 +56,17 @@ internal class PlaybackQueueCoordinator @Inject constructor() {
         exoPlayerHasPrevious: Boolean,
         isMainThread: Boolean,
     ): Boolean {
-        if (isMainThread) {
-            if (repeatMode == Player.REPEAT_MODE_ONE || repeatMode == Player.REPEAT_MODE_ALL) {
-                val songs = if (activeQueue.isNotEmpty()) activeQueue else allSongs
-                return songs.isNotEmpty()
-            }
-            if (exoPlayerHasPrevious) return true
-        }
         val songs = if (activeQueue.isNotEmpty()) activeQueue else allSongs
+        if (songs.size <= 1) return false
         val current = currentSong ?: return false
         val index = songs.indexOfFirst { it.id == current.id }
-        if (repeatMode == Player.REPEAT_MODE_ALL || repeatMode == Player.REPEAT_MODE_ONE) {
-            return songs.isNotEmpty()
+        if (index == -1) return false
+        if (repeatMode == Player.REPEAT_MODE_ALL) {
+            return songs.size > 1
         }
-        if (isShuffleEnabled && songs.size > 1) return true
+        if (isShuffleEnabled && songs.size > 1) {
+            return true
+        }
         return index > 0
     }
 
