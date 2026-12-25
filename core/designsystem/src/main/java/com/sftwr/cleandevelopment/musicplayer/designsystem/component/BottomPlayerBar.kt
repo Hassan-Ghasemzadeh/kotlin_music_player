@@ -51,6 +51,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import coil.compose.AsyncImage
 import com.sftwr.cleandevelopment.musicplayer.designsystem.R
 import kotlin.math.roundToInt
@@ -63,6 +65,8 @@ fun BottomPlayerBar(
     modifier: Modifier = Modifier,
     hasNext: Boolean = true,
     hasPrevious: Boolean = true,
+    canSkipNext: Boolean = true,
+    canSkipPrevious: Boolean = true,
     artUri: Bitmap?,
     songTitle: String,
     artistName: String,
@@ -79,6 +83,9 @@ fun BottomPlayerBar(
 ) {
     var isDragging by remember { mutableStateOf(false) }
     var dragProgress by remember { mutableFloatStateOf(0f) }
+
+    val effectiveHasNext = hasNext && canSkipNext
+    val effectiveHasPrevious = hasPrevious && canSkipPrevious
 
     val calculatedProgress = if (durationMs > 0L) {
         (currentPositionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
@@ -179,15 +186,17 @@ fun BottomPlayerBar(
                             horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             IconButton(
-                                enabled = hasPrevious,
+                                enabled = effectiveHasPrevious,
                                 onClick = onPreviousClick,
                                 modifier = Modifier.size(36.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.SkipPrevious,
                                     contentDescription = "Previous",
-                                    tint = Color.White.copy(alpha = if (hasPrevious) 1f else 0.3f),
-                                    modifier = Modifier.size(22.dp)
+                                    tint = Color.White.copy(alpha = if (effectiveHasPrevious) 1f else 0.3f),
+                                    modifier = Modifier
+                                        .size(22.dp)
+                                        .semantics { if (!effectiveHasPrevious) disabled() }
                                 )
                             }
 
@@ -204,15 +213,17 @@ fun BottomPlayerBar(
                             }
 
                             IconButton(
-                                enabled = hasNext,
+                                enabled = effectiveHasNext,
                                 onClick = onNextClick,
                                 modifier = Modifier.size(36.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.SkipNext,
                                     contentDescription = "Next",
-                                    tint = Color.White.copy(alpha = if (hasNext) 1f else 0.3f),
-                                    modifier = Modifier.size(22.dp)
+                                    tint = Color.White.copy(alpha = if (effectiveHasNext) 1f else 0.3f),
+                                    modifier = Modifier
+                                        .size(22.dp)
+                                        .semantics { if (!effectiveHasNext) disabled() }
                                 )
                             }
                         }
