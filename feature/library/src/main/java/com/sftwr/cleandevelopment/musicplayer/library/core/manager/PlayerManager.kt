@@ -130,6 +130,12 @@ class PlayerManager @Inject internal constructor(
     private val _queue = MutableStateFlow<List<SongUiModel>>(emptyList())
     override val queue: StateFlow<List<SongUiModel>> = _queue.asStateFlow()
 
+    private val _canSkipPrevious = MutableStateFlow(false)
+    override val canSkipPrevious: StateFlow<Boolean> = _canSkipPrevious.asStateFlow()
+
+    private val _canSkipNext = MutableStateFlow(false)
+    override val canSkipNext: StateFlow<Boolean> = _canSkipNext.asStateFlow()
+
     private val _allSongs = MutableStateFlow<List<SongUiModel>>(emptyList())
     override val allSongs: StateFlow<List<SongUiModel>> = _allSongs.asStateFlow()
 
@@ -164,6 +170,14 @@ class PlayerManager @Inject internal constructor(
             if (_isPlaying.value != playing) {
                 _isPlaying.value = playing
             }
+            updateSkipAvailability()
+        }
+    }
+
+    fun updateSkipAvailability() {
+        runOnMainThread {
+            _canSkipPrevious.value = hasPrevious
+            _canSkipNext.value = hasNext
         }
     }
 
