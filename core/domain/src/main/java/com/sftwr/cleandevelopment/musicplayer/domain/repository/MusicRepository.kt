@@ -37,6 +37,7 @@ interface MediaCategoryRepository {
  */
 interface SongMutationRepository {
     suspend fun deleteSong(songId: Long): DeleteResult
+    suspend fun deleteSongs(songIds: List<Long>): DeleteResult = DeleteResult.Error
     suspend fun updateSongTags(
         songId: Long,
         title: String,
