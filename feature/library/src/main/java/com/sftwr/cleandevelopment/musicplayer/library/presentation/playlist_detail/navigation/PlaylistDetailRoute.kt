@@ -28,19 +28,34 @@ fun PlaylistDetailRoute(
     val currentSong by viewModel.currentSong.collectAsStateWithLifecycle()
     val isPlayingGlobal by viewModel.isPlayingGlobal.collectAsStateWithLifecycle()
 
+    val deletePermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            viewModel.retryDeleteAfterPermission()
+        } else {
+            Toast.makeText(context, context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_delete_permission_denied), Toast.LENGTH_SHORT).show()
+        }
+    }
+
     LaunchedEffect(key1 = true) {
         viewModel.toastEvent.collectLatest { message ->
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         }
     }
 
-    val deletePermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartIntentSenderForResult()
-    ) { result ->
-        if (result.resultCode == android.app.Activity.RESULT_OK) {
-            Toast.makeText(context, context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_permission_granted), Toast.LENGTH_SHORT).show()
-        } else {
-            Toast.makeText(context, context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_delete_permission_denied), Toast.LENGTH_SHORT).show()
+    LaunchedEffect(key1 = true) {
+        viewModel.deleteEvent.collect { event ->
+            when (event) {
+                is com.sftwr.cleandevelopment.musicplayer.library.presentation.common.PlayerUiEvent.ShowToast -> {
+                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                }
+
+                is com.sftwr.cleandevelopment.musicplayer.library.presentation.common.PlayerUiEvent.ShowDeletePermissionDialog -> {
+                    val intentSenderRequest = androidx.activity.result.IntentSenderRequest.Builder(event.intentSender).build()
+                    deletePermissionLauncher.launch(intentSenderRequest)
+                }
+            }
         }
     }
 
