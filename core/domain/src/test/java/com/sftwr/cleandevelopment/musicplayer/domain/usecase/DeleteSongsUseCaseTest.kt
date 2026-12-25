@@ -39,6 +39,11 @@ class DeleteSongsUseCaseTest {
             return DeleteResult.Success
         }
 
+        override suspend fun deleteSongs(songIds: List<Long>): DeleteResult {
+            deletedIds.addAll(songIds)
+            return DeleteResult.Success
+        }
+
         override suspend fun updateSongTags(
             songId: Long,
             title: String,
@@ -52,12 +57,11 @@ class DeleteSongsUseCaseTest {
     private val deleteSongsUseCase = DeleteSongsUseCase(fakeMusicRepository)
 
     @Test
-    fun `invoke deletes each song ID in list and returns results`() = runTest {
+    fun `invoke deletes list of song IDs and returns Success`() = runTest {
         val idsToDelete = listOf(101L, 102L, 103L)
-        val results = deleteSongsUseCase(idsToDelete)
+        val result = deleteSongsUseCase(idsToDelete)
 
-        assertEquals(3, results.size)
         assertEquals(idsToDelete, fakeMusicRepository.deletedIds)
-        assertTrue(results.all { it.second is DeleteResult.Success })
+        assertTrue(result is DeleteResult.Success)
     }
 }
