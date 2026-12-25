@@ -12,5 +12,7 @@ interface PlayerStateProvider {
     val isShuffleEnabled: StateFlow<Boolean>
     val audioSessionId: StateFlow<Int>
     val volume: StateFlow<Float>
+    val canSkipPrevious: StateFlow<Boolean>
+    val canSkipNext: StateFlow<Boolean>
     fun getCurrentPosition(): Long
 }

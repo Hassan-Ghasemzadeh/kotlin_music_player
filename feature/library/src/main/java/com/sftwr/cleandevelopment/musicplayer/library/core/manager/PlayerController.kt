@@ -17,9 +17,11 @@ interface PlayerController : PlayerStateProvider, QueueManager {
     override val isShuffleEnabled: StateFlow<Boolean> get() = MutableStateFlow(false)
     override val audioSessionId: StateFlow<Int> get() = MutableStateFlow(0)
     override val volume: StateFlow<Float> get() = MutableStateFlow(1.0f)
+    override val canSkipPrevious: StateFlow<Boolean> get() = MutableStateFlow(false)
+    override val canSkipNext: StateFlow<Boolean> get() = MutableStateFlow(false)
     val isSelectionModeActive: StateFlow<Boolean> get() = MutableStateFlow(false)
-    val hasNext: Boolean get() = false
-    val hasPrevious: Boolean get() = false
+    val hasNext: Boolean get() = canSkipNext.value
+    val hasPrevious: Boolean get() = canSkipPrevious.value
     override fun getCurrentPosition(): Long = 0L
 
     fun togglePlayPause()
