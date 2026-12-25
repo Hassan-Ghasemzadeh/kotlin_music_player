@@ -14,6 +14,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.usecase.ValidateTrimRangeUs
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerController
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.trim.player.AudioPreviewPlayer
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.trim.util.TimeFormatter
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.trim.util.WaveformScrollHelper
 import com.sftwr.cleandevelopment.musicplayer.model.SaveOption
 import com.sftwr.cleandevelopment.musicplayer.model.Screen
 import com.sftwr.cleandevelopment.musicplayer.model.TrimRange
@@ -57,6 +58,7 @@ class TrimViewModel @Inject constructor(
 
     private var pendingRingtoneUri: String? = null
     private var lastSavedOutputUri: String? = null
+    private var prevPlaybackPositionMs = 0L
 
     init {
         val songIdArg = savedStateHandle.get<Long>("songId")
@@ -129,7 +131,35 @@ class TrimViewModel @Inject constructor(
                     val target = pendingSeekTargetMs
                     if (target == null || abs(pos - target) < 150L) {
                         pendingSeekTargetMs = null
-                        _uiState.update { it.copy(playbackPositionMs = pos) }
+                        val state = _uiState.value
+                        val duration = state.trackInfo?.durationMs ?: 0L
+                        val endMs = state.trimRange.endMs
+                        val startMs = state.trimRange.startMs
+                        val isLooping = state.isLooping
+                        val zoom = state.zoomLevel
+
+                        val isRestart = (prevPlaybackPositionMs >= endMs - 500L || (duration > 0L && prevPlaybackPositionMs >= duration - 500L)) &&
+                                (pos <= startMs + 200L || pos < 200L)
+
+                        val newScrollFraction = if (isRestart && zoom > 1.0f) {
+                            WaveformScrollHelper.calculateRestartScrollFraction(
+                                isLooping = isLooping,
+                                trimRange = state.trimRange,
+                                totalDurationMs = duration,
+                                zoomLevel = zoom,
+                                viewportWidthPx = 1000f
+                            )
+                        } else {
+                            state.scrollOffsetFraction
+                        }
+
+                        prevPlaybackPositionMs = pos
+                        _uiState.update {
+                            it.copy(
+                                playbackPositionMs = pos,
+                                scrollOffsetFraction = if (isRestart) newScrollFraction else it.scrollOffsetFraction
+                            )
+                        }
                     }
                 }
             }
