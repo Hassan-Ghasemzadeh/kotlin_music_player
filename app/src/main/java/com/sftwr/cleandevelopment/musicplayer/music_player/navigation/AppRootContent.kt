@@ -132,6 +132,7 @@ fun AppRootContent(
     ) {
         val currentSong by playerController.currentSong.collectAsStateWithLifecycle()
         val isPlaying by playerController.isPlaying.collectAsStateWithLifecycle()
+        val isSelectionModeActive by playerController.isSelectionModeActive.collectAsStateWithLifecycle()
 
         val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = navBackStackEntry?.destination?.route
@@ -258,7 +259,7 @@ fun AppRootContent(
                     )
 
                     // Standard persistent mini-player bar
-                    if (currentSong != null && showBottomBar) {
+                    if (currentSong != null && showBottomBar && !isSelectionModeActive) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
