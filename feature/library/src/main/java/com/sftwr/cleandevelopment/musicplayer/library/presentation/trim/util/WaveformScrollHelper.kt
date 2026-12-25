@@ -16,6 +16,7 @@ object WaveformScrollHelper {
         scrollOffsetPx: Float,
         isRtl: Boolean
     ): Float {
+        if (contentWidthPx.isNaN() || scrollOffsetPx.isNaN() || totalDurationMs <= 0L) return 0f
         val safeDuration = max(1L, totalDurationMs)
         val fraction = (ms.toFloat() / safeDuration).coerceIn(0f, 1f)
         val safeContentWidth = max(1f, contentWidthPx)
@@ -36,9 +37,10 @@ object WaveformScrollHelper {
         scrollOffsetPx: Float,
         isRtl: Boolean
     ): Long {
+        if (x.isNaN() || contentWidthPx.isNaN() || scrollOffsetPx.isNaN() || totalDurationMs <= 0L) return 0L
         val safeDuration = max(1L, totalDurationMs)
         val safeContentWidth = max(1f, contentWidthPx)
-        val absoluteX = x + scrollOffsetPx
+        val absoluteX = (x + scrollOffsetPx).coerceIn(0f, safeContentWidth)
         val fraction = if (isRtl) {
             (1.0f - (absoluteX / safeContentWidth)).coerceIn(0f, 1f)
         } else {
