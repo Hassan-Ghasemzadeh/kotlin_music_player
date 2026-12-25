@@ -25,6 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.player.viewmodel.RepeatMode
 
 @Composable
@@ -33,6 +35,8 @@ fun PlayerTransportControls(
     isShuffleEnabled: Boolean,
     repeatMode: RepeatMode,
     accentColor: Color,
+    canSkipPrevious: Boolean = true,
+    canSkipNext: Boolean = true,
     onToggleShuffle: () -> Unit,
     onSkipPrevious: () -> Unit,
     onTogglePlayPause: () -> Unit,
@@ -52,12 +56,17 @@ fun PlayerTransportControls(
             )
         }
 
-        IconButton(onClick = onSkipPrevious) {
+        IconButton(
+            enabled = canSkipPrevious,
+            onClick = onSkipPrevious
+        ) {
             Icon(
                 imageVector = Icons.Default.SkipPrevious,
                 contentDescription = "Previous Track",
-                tint = Color.White,
-                modifier = Modifier.size(36.dp)
+                tint = Color.White.copy(alpha = if (canSkipPrevious) 1f else 0.3f),
+                modifier = Modifier
+                    .size(36.dp)
+                    .semantics { if (!canSkipPrevious) disabled() }
             )
         }
 
@@ -82,12 +91,17 @@ fun PlayerTransportControls(
             }
         }
 
-        IconButton(onClick = onSkipNext) {
+        IconButton(
+            enabled = canSkipNext,
+            onClick = onSkipNext
+        ) {
             Icon(
                 imageVector = Icons.Default.SkipNext,
                 contentDescription = "Next Track",
-                tint = Color.White,
-                modifier = Modifier.size(36.dp)
+                tint = Color.White.copy(alpha = if (canSkipNext) 1f else 0.3f),
+                modifier = Modifier
+                    .size(36.dp)
+                    .semantics { if (!canSkipNext) disabled() }
             )
         }
 

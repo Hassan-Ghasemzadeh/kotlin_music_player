@@ -79,6 +79,8 @@ fun PlayerScreen(
     val isAddToPlaylistDialogVisible by viewModel.isAddToPlaylistDialogVisible.collectAsStateWithLifecycle()
     val visualizerStyle by viewModel.visualizerStyle.collectAsStateWithLifecycle()
     val queue by viewModel.queue.collectAsStateWithLifecycle()
+    val canSkipPrevious by viewModel.canSkipPrevious.collectAsStateWithLifecycle()
+    val canSkipNext by viewModel.canSkipNext.collectAsStateWithLifecycle()
 
     val accent = LocalColorPalette.current.accent
     val gradientBrush = LocalColorPalette.current.gradientBrush
@@ -296,6 +298,8 @@ fun PlayerScreen(
                 isShuffleEnabled = isShuffleEnabled,
                 repeatMode = repeatMode,
                 accentColor = accent,
+                canSkipPrevious = canSkipPrevious,
+                canSkipNext = canSkipNext,
                 onToggleShuffle = { viewModel.toggleShuffle() },
                 onSkipPrevious = { viewModel.skipPrevious() },
                 onTogglePlayPause = { viewModel.togglePlayPause() },
