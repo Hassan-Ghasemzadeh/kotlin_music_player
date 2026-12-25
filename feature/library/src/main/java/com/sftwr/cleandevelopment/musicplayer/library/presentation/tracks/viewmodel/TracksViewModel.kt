@@ -16,6 +16,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SortSongsUseCase
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerController
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.ShareUtils
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.formatTime
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.common.PlayerUiEvent
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import com.sftwr.cleandevelopment.musicplayer.model.MultiSelectState
 import com.sftwr.cleandevelopment.musicplayer.model.SongSortField
@@ -161,7 +162,7 @@ class TracksViewModel @Inject constructor(
         }
     }
 
-    private var pendingDeleteSongId: Long? = null
+    private var pendingDeleteSongIds: List<Long>? = null
 
     fun onSortFieldSelected(field: SongSortField) {
         viewModelScope.launch {
@@ -224,17 +225,27 @@ class TracksViewModel @Inject constructor(
     }
 
     fun deleteCurrentOrSelectedSong(songId: Long) {
-        pendingDeleteSongId = songId
+        executeBatchDelete(listOf(songId))
+    }
+
+    fun onConfirmBatchDeleteDevice() {
+        val selectedIds = _multiSelectState.value.selectedIds.mapNotNull { it.toLongOrNull() }
+        _showBatchDeleteDialog.value = false
+        if (selectedIds.isEmpty()) return
+        executeBatchDelete(selectedIds)
+    }
+
+    private fun executeBatchDelete(songIds: List<Long>) {
+        pendingDeleteSongIds = songIds
         viewModelScope.launch {
-            val result = playerManager.deleteSong(songId)
+            val result = playerManager.deleteSongs(songIds)
             handleDeleteResult(result)
         }
     }
 
     fun retryDeleteAfterPermission() {
-        pendingDeleteSongId?.let { id ->
-            deleteCurrentOrSelectedSong(id)
-            pendingDeleteSongId = null
+        pendingDeleteSongIds?.let { ids ->
+            executeBatchDelete(ids)
         }
     }
 
@@ -314,22 +325,13 @@ class TracksViewModel @Inject constructor(
         _showBatchDeleteDialog.value = false
     }
 
-    fun onConfirmBatchDeleteDevice() {
-        val selectedIds = _multiSelectState.value.selectedIds.mapNotNull { it.toLongOrNull() }
-        _showBatchDeleteDialog.value = false
-        onClearSelection()
-        viewModelScope.launch {
-            selectedIds.forEach { id ->
-                playerManager.deleteSong(id)
-            }
-        }
-    }
-
     private fun handleDeleteResult(result: DeleteResult) {
         viewModelScope.launch {
             when (result) {
                 is DeleteResult.Success -> {
                     _deleteEvent.send(PlayerUiEvent.ShowToast(context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_song_deleted_successfully)))
+                    onClearSelection()
+                    pendingDeleteSongIds = null
                 }
 
                 is DeleteResult.RequiresPermission -> {
@@ -338,6 +340,7 @@ class TracksViewModel @Inject constructor(
 
                 is DeleteResult.Error -> {
                     _deleteEvent.send(PlayerUiEvent.ShowToast(context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_song_delete_error)))
+                    pendingDeleteSongIds = null
                 }
             }
         }
@@ -353,11 +356,4 @@ private data class Quad<A, B, C, D>(
 
 sealed interface TracksUiEvent {
     object NavigateToSearch : TracksUiEvent
-}
-
-sealed interface PlayerUiEvent {
-    data class ShowDeletePermissionDialog(val intentSender: android.content.IntentSender) :
-        PlayerUiEvent
-
-    data class ShowToast(val message: String) : PlayerUiEvent
 }
