@@ -19,6 +19,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.repository.PlaylistReposito
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.SongPreferencesRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.WidgetMusicRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.DeleteSongUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.DeleteSongsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetDeviceSongsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetSettingsUseCase
 import com.sftwr.cleandevelopment.musicplayer.library.core.equalizer.EqualizerAudioFxManager
@@ -46,6 +47,7 @@ class PlayerManager @Inject internal constructor(
     @param:Named("playerA") private val playerA: ExoPlayer,
     @param:Named("playerB") private val playerB: ExoPlayer,
     deleteSongUseCase: DeleteSongUseCase,
+    deleteSongsUseCase: DeleteSongsUseCase,
     private val getDeviceSongsUseCase: GetDeviceSongsUseCase,
     songPreferencesRepository: SongPreferencesRepository,
     private val playlistRepository: PlaylistRepository,
@@ -74,7 +76,7 @@ class PlayerManager @Inject internal constructor(
 
     private val crossfadeCoordinator = PlayerCrossfadeCoordinator(playerA, playerB, playerScope) { action -> runOnMainThread(action) }
     private val audioFocusManager = PlayerAudioFocusManager(context, playerScope, mainHandler) { action -> runOnMainThread(action) }
-    private val trackDeleter = PlayerTrackDeleter(deleteSongUseCase, artworkCacheManager, queueCoordinator.editedSongsCache)
+    private val trackDeleter = PlayerTrackDeleter(deleteSongUseCase, deleteSongsUseCase, artworkCacheManager, queueCoordinator.editedSongsCache)
     private val sleepTimerManager = PlayerSleepTimerManager(context) {
         runOnMainThread {
             if (exoPlayer.isPlaying) {
@@ -502,8 +504,12 @@ class PlayerManager @Inject internal constructor(
     }
 
     override suspend fun deleteSong(songId: Long): DeleteResult {
-        return trackDeleter.deleteSong(
-            songId = songId,
+        return deleteSongs(listOf(songId))
+    }
+
+    override suspend fun deleteSongs(songIds: List<Long>): DeleteResult {
+        return trackDeleter.deleteSongs(
+            songIds = songIds,
             activeQueue = activeQueue,
             allSongs = _allSongs.value,
             currentSong = _currentSong.value,
