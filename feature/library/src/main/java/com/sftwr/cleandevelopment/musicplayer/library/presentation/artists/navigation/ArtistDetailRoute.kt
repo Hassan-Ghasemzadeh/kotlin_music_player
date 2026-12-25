@@ -1,9 +1,9 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.navigation
 
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.ui.ArtistDetailScreen
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.viewmodel.ArtistDetailViewModel
-
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -11,6 +11,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.ShareUtils
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.ui.ArtistDetailScreen
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.viewmodel.ArtistDetailViewModel
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.common.PlayerUiEvent
 import kotlinx.coroutines.flow.collectLatest
 
 /**
@@ -30,9 +33,34 @@ fun ArtistDetailRoute(
     val currentSong by viewModel.currentSong.collectAsStateWithLifecycle()
     val isPlayingGlobal by viewModel.isPlayingGlobal.collectAsStateWithLifecycle()
 
+    val deletePermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            viewModel.retryDeleteAfterPermission()
+        } else {
+            Toast.makeText(context, context.getString(com.sftwr.cleandevelopment.musicplayer.home.R.string.toast_delete_permission_denied), Toast.LENGTH_SHORT).show()
+        }
+    }
+
     LaunchedEffect(key1 = true) {
         viewModel.toastEvent.collectLatest { message ->
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    LaunchedEffect(key1 = true) {
+        viewModel.deleteEvent.collect { event ->
+            when (event) {
+                is PlayerUiEvent.ShowToast -> {
+                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                }
+
+                is PlayerUiEvent.ShowDeletePermissionDialog -> {
+                    val intentSenderRequest = IntentSenderRequest.Builder(event.intentSender).build()
+                    deletePermissionLauncher.launch(intentSenderRequest)
+                }
+            }
         }
     }
 
