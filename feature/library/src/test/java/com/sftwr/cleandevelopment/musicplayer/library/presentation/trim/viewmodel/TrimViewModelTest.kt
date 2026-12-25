@@ -10,7 +10,9 @@ import com.sftwr.cleandevelopment.musicplayer.library.presentation.trim.player.A
 import com.sftwr.cleandevelopment.musicplayer.model.AudioWaveformData
 import com.sftwr.cleandevelopment.musicplayer.model.SaveOption
 import com.sftwr.cleandevelopment.musicplayer.model.TrackAudioInfo
+import com.sftwr.cleandevelopment.musicplayer.model.TrimRange
 import com.sftwr.cleandevelopment.musicplayer.model.TrimResult
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.trim.util.WaveformScrollHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -170,6 +172,84 @@ class TrimViewModelTest {
         assertFalse(viewModel.uiState.value.autoFollowEnabled)
         viewModel.toggleAutoFollow()
         assertTrue(viewModel.uiState.value.autoFollowEnabled)
+    }
+
+    @Test
+    fun `WaveformScrollHelper calculates restart scroll fraction and playhead centering correctly`() {
+        val trimRange = TrimRange(startMs = 10000L, endMs = 50000L)
+        val durationMs = 180000L
+        val zoom = 2.0f
+        val viewportWidth = 1000f
+
+        val restartFraction = WaveformScrollHelper.calculateRestartScrollFraction(
+            isLooping = true,
+            trimRange = trimRange,
+            totalDurationMs = durationMs,
+            zoomLevel = zoom,
+            viewportWidthPx = viewportWidth,
+            isRtl = false
+        )
+        assertTrue(restartFraction in 0f..1f)
+
+        val posFraction = WaveformScrollHelper.calculateScrollFractionForPosition(
+            targetMs = 30000L,
+            totalDurationMs = durationMs,
+            zoomLevel = zoom,
+            viewportWidthPx = viewportWidth,
+            targetViewportFraction = 0.5f,
+            isRtl = false
+        )
+        assertTrue(posFraction in 0f..1f)
+    }
+
+    @Test
+    fun `WaveformScrollHelper shouldAutoFollowPlayhead respects gestures and cooldown`() {
+        val zoom = 2.0f
+        val isPlaying = true
+        val autoFollow = true
+
+        assertFalse(WaveformScrollHelper.shouldAutoFollowPlayhead(zoom, isPlaying, autoFollow, isGesturing = true, lastInteractionTimeMs = 0L))
+
+        val recentTime = System.currentTimeMillis() - 500L
+        assertFalse(WaveformScrollHelper.shouldAutoFollowPlayhead(zoom, isPlaying, autoFollow, isGesturing = false, lastInteractionTimeMs = recentTime, cooldownMs = 1200L))
+
+        val oldTime = System.currentTimeMillis() - 2000L
+        assertTrue(WaveformScrollHelper.shouldAutoFollowPlayhead(zoom, isPlaying, autoFollow, isGesturing = false, lastInteractionTimeMs = oldTime, cooldownMs = 1200L))
+    }
+
+    @Test
+    fun `WaveformScrollHelper xToTime tap-to-seek handles LTR and RTL at 1x and 2_5x zoom`() {
+        val durationMs = 100000L
+        val viewportWidth = 1000f
+
+        val timeLtr1x = WaveformScrollHelper.xToTime(500f, durationMs, viewportWidth, 0f, isRtl = false)
+        assertEquals(50000L, timeLtr1x)
+
+        val contentWidth = 2500f
+        val maxScroll = 1500f
+        val scrollOffset = 0.4f * maxScroll
+        val timeLtr25x = WaveformScrollHelper.xToTime(200f, durationMs, contentWidth, scrollOffset, isRtl = false)
+        assertTrue(timeLtr25x in 0L..durationMs)
+
+        val timeRtl25x = WaveformScrollHelper.xToTime(200f, durationMs, contentWidth, scrollOffset, isRtl = true)
+        assertTrue(timeRtl25x in 0L..durationMs)
+    }
+
+    @Test
+    fun `WaveformScrollHelper shouldCenterOnZoomIn detects when playhead is outside visible viewport`() {
+        val durationMs = 100000L
+        val viewportWidth = 1000f
+
+        val shouldCenterFar = WaveformScrollHelper.shouldCenterOnZoomIn(
+            zoomLevel = 2.5f,
+            isPlaying = true,
+            playbackPositionMs = 90000L,
+            totalDurationMs = durationMs,
+            viewportWidthPx = viewportWidth,
+            scrollOffsetPx = 0f,
+            isRtl = false
+        )
+        assertTrue(shouldCenterFar)
     }
 }
 
