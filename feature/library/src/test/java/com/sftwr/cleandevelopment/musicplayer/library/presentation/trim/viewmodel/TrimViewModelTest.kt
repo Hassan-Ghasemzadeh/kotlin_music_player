@@ -233,6 +233,32 @@ class TrimViewModelTest {
 
         val timeRtl25x = WaveformScrollHelper.xToTime(200f, durationMs, contentWidth, scrollOffset, isRtl = true)
         assertTrue(timeRtl25x in 0L..durationMs)
+
+        // Test NaN / zero duration guards
+        val timeNaN = WaveformScrollHelper.xToTime(Float.NaN, durationMs, contentWidth, scrollOffset, isRtl = false)
+        assertEquals(0L, timeNaN)
+
+        val timeZeroDuration = WaveformScrollHelper.xToTime(500f, 0L, contentWidth, scrollOffset, isRtl = false)
+        assertEquals(0L, timeZeroDuration)
+    }
+
+    @Test
+    fun `seekPreviewTo updates playback position while paused and playing`() = runTest {
+        viewModel.loadTrackDetails(1L)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        // Seek while paused
+        assertFalse(viewModel.uiState.value.isPlayingPreview)
+        viewModel.seekPreviewTo(45000L)
+        assertEquals(45000L, viewModel.uiState.value.playbackPositionMs)
+
+        // Seek while playing
+        viewModel.togglePlayPausePreview()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.isPlayingPreview)
+
+        viewModel.seekPreviewTo(90000L)
+        assertEquals(90000L, viewModel.uiState.value.playbackPositionMs)
     }
 
     @Test
@@ -299,12 +325,13 @@ private fun createFakeTrimAudioUseCase() = TrimAudioUseCase(
 )
 
 private class FakeAudioPreviewPlayer : AudioPreviewPlayer {
-    override val isPlaying: StateFlow<Boolean> = MutableStateFlow(false)
+    private val _isPlaying = MutableStateFlow(false)
+    override val isPlaying: StateFlow<Boolean> = _isPlaying
     override val currentPosition: StateFlow<Long> = MutableStateFlow(0L)
     override val isLooping: StateFlow<Boolean> = MutableStateFlow(true)
     override fun prepare(uriString: String, startMs: Long, endMs: Long) {}
-    override fun play() {}
-    override fun pause() {}
+    override fun play() { _isPlaying.value = true }
+    override fun pause() { _isPlaying.value = false }
     override fun seekTo(positionMs: Long) {}
     override fun updateTrimRange(startMs: Long, endMs: Long) {}
     override fun setLooping(enabled: Boolean) {}
