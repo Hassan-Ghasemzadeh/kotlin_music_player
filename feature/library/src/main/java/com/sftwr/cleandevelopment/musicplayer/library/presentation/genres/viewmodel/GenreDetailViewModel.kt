@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
+import com.sftwr.cleandevelopment.musicplayer.domain.repository.DeleteResult
 import com.sftwr.cleandevelopment.musicplayer.domain.repository.PlaylistRepository
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.AddSongToPlaylistUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetGenreSongsUseCase
@@ -76,6 +77,11 @@ class GenreDetailViewModel @Inject constructor(
 
     private val _toastChannel = Channel<String>()
     val toastEvent = _toastChannel.receiveAsFlow()
+
+    private val _deleteEvent = Channel<com.sftwr.cleandevelopment.musicplayer.library.presentation.common.PlayerUiEvent>()
+    val deleteEvent = _deleteEvent.receiveAsFlow()
+
+    private var pendingDeleteSongIds: List<Long>? = null
 
     val sortOption: StateFlow<SongSortOption> = getSongSortOptionUseCase("genre_detail")
         .stateIn(
@@ -236,10 +242,41 @@ class GenreDetailViewModel @Inject constructor(
     fun onConfirmBatchDeleteDevice() {
         val selectedIds = _multiSelectState.value.selectedIds.mapNotNull { it.toLongOrNull() }
         _showBatchDeleteDialog.value = false
-        onClearSelection()
+        if (selectedIds.isEmpty()) return
+        executeBatchDelete(selectedIds)
+    }
+
+    private fun executeBatchDelete(songIds: List<Long>) {
+        pendingDeleteSongIds = songIds
         viewModelScope.launch {
-            selectedIds.forEach { id ->
-                playerManager.deleteSong(id)
+            val result = playerManager.deleteSongs(songIds)
+            handleDeleteResult(result)
+        }
+    }
+
+    fun retryDeleteAfterPermission() {
+        pendingDeleteSongIds?.let { ids ->
+            executeBatchDelete(ids)
+        }
+    }
+
+    private fun handleDeleteResult(result: DeleteResult) {
+        viewModelScope.launch {
+            when (result) {
+                is DeleteResult.Success -> {
+                    _deleteEvent.send(com.sftwr.cleandevelopment.musicplayer.library.presentation.common.PlayerUiEvent.ShowToast(context.getString(R.string.toast_song_deleted_successfully)))
+                    onClearSelection()
+                    pendingDeleteSongIds = null
+                }
+
+                is DeleteResult.RequiresPermission -> {
+                    _deleteEvent.send(com.sftwr.cleandevelopment.musicplayer.library.presentation.common.PlayerUiEvent.ShowDeletePermissionDialog(result.intentSender as android.content.IntentSender))
+                }
+
+                is DeleteResult.Error -> {
+                    _deleteEvent.send(com.sftwr.cleandevelopment.musicplayer.library.presentation.common.PlayerUiEvent.ShowToast(context.getString(R.string.toast_song_delete_error)))
+                    pendingDeleteSongIds = null
+                }
             }
         }
     }
@@ -306,9 +343,7 @@ class GenreDetailViewModel @Inject constructor(
     }
 
     fun deleteSong(songId: Long) {
-        viewModelScope.launch {
-            playerManager.deleteSong(songId)
-        }
+        executeBatchDelete(listOf(songId))
     }
 }
 
