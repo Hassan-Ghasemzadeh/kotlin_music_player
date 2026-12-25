@@ -13,6 +13,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.ShareUtils
 import kotlinx.coroutines.flow.collectLatest
 
+/**
+ * Stateful route wrapper for ArtistDetail screen.
+ */
 @Composable
 fun ArtistDetailRoute(
     viewModel: ArtistDetailViewModel = hiltViewModel(),
@@ -44,13 +47,24 @@ fun ArtistDetailRoute(
         isPlayingGlobal = isPlayingGlobal,
         sortOption = uiState.sortOption,
         showAlphabetIndex = uiState.showAlphabetIndex,
+        multiSelectState = uiState.multiSelectState,
+        showBatchDeleteDialog = uiState.showBatchDeleteDialog,
         onSortFieldSelected = { field -> viewModel.onSortFieldSelected(field) },
         onToggleSortDirection = { viewModel.onToggleSortDirection() },
         onSongClick = { songId -> viewModel.onSongClicked(songId) },
+        onSongLongClick = { songId -> viewModel.onSongLongClick(songId) },
+        onToggleSelectAll = { visibleIds -> viewModel.onToggleSelectAll(visibleIds) },
+        onClearSelection = { viewModel.onClearSelection() },
+        onBatchPlaySelected = { viewModel.onBatchPlaySelected() },
+        onBatchAddSelectedToPlaylist = { viewModel.onBatchAddSelectedToPlaylist() },
+        onBatchShareSelected = { viewModel.onBatchShareSelected(context) },
+        onBatchDeleteClick = { viewModel.onBatchDeleteClick() },
+        onConfirmBatchDeleteDevice = { viewModel.onConfirmBatchDeleteDevice() },
+        onDismissBatchDeleteDialog = { viewModel.onDismissBatchDeleteDialog() },
         onPlayAllClick = { viewModel.playAll() },
+        onAlbumClick = onAlbumClick,
         onBackClick = onBackClick,
         onSearchClick = onSearchClick,
-        onAlbumClick = onAlbumClick,
         onAddToPlaylistClick = { song -> viewModel.openAddToPlaylistDialog(song) },
         onFavoriteClick = { song ->
             song.id.toLongOrNull()?.let { songId ->
@@ -73,8 +87,8 @@ fun ArtistDetailRoute(
             viewModel.deleteSong(songId)
         },
         isFavorite = uiState.isFavorite,
-        onToggleArtistFavorite = { isFav ->
-            viewModel.toggleArtistFavorite(isFav)
+        onToggleArtistFavorite = { fav ->
+            viewModel.toggleArtistFavorite(fav)
         }
     )
 }
