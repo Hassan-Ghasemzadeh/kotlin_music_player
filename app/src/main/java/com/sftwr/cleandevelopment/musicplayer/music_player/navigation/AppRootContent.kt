@@ -133,6 +133,8 @@ fun AppRootContent(
         val currentSong by playerController.currentSong.collectAsStateWithLifecycle()
         val isPlaying by playerController.isPlaying.collectAsStateWithLifecycle()
         val isSelectionModeActive by playerController.isSelectionModeActive.collectAsStateWithLifecycle()
+        val canSkipPrevious by playerController.canSkipPrevious.collectAsStateWithLifecycle()
+        val canSkipNext by playerController.canSkipNext.collectAsStateWithLifecycle()
 
         val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = navBackStackEntry?.destination?.route
@@ -270,6 +272,8 @@ fun AppRootContent(
                             BottomPlayerBar(
                                 hasNext = playerController.hasNext,
                                 hasPrevious = playerController.hasPrevious,
+                                canSkipNext = canSkipNext,
+                                canSkipPrevious = canSkipPrevious,
                                 artUri = artUri,
                                 songTitle = currentSong?.title.orEmpty(),
                                 artistName = currentSong?.artist.orEmpty(),
