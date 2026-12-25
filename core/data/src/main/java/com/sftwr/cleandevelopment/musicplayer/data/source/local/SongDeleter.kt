@@ -18,30 +18,54 @@ class SongDeleter @Inject constructor(
     @param:ApplicationContext private val context: Context,
 ) {
 
-    suspend fun deleteSong(songId: Long, onSyncRequired: suspend () -> Unit): DeleteResult = withContext(Dispatchers.IO) {
-        try {
-            val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, songId)
-            val rowsDeleted = context.contentResolver.delete(uri, null, null)
-            if (rowsDeleted > 0) {
-                onSyncRequired()
-                DeleteResult.Success
-            } else DeleteResult.Error
-        } catch (e: SecurityException) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && e is RecoverableSecurityException) {
-                return@withContext DeleteResult.RequiresPermission(e.userAction.actionIntent.intentSender)
+    suspend fun deleteSong(songId: Long, onSyncRequired: suspend () -> Unit): DeleteResult {
+        return deleteSongs(listOf(songId), onSyncRequired)
+    }
+
+    suspend fun deleteSongs(songIds: List<Long>, onSyncRequired: suspend () -> Unit): DeleteResult = withContext(Dispatchers.IO) {
+        if (songIds.isEmpty()) return@withContext DeleteResult.Success
+        var deletedCount = 0
+        val failedUris = mutableListOf<android.net.Uri>()
+        var securityExceptionCaught: SecurityException? = null
+
+        for (id in songIds) {
+            val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
+            try {
+                val rowsDeleted = context.contentResolver.delete(uri, null, null)
+                if (rowsDeleted > 0) {
+                    deletedCount++
+                } else {
+                    failedUris.add(uri)
+                }
+            } catch (e: SecurityException) {
+                securityExceptionCaught = e
+                failedUris.add(uri)
+            } catch (e: Exception) {
+                e.printStackTrace()
+                failedUris.add(uri)
             }
-            val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, songId)
+        }
+
+        if (deletedCount > 0) {
+            onSyncRequired()
+        }
+
+        if (failedUris.isNotEmpty() && securityExceptionCaught != null) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 try {
-                    val pendingIntent = MediaStore.createDeleteRequest(context.contentResolver, listOf(uri))
+                    val pendingIntent = MediaStore.createDeleteRequest(context.contentResolver, failedUris)
                     return@withContext DeleteResult.RequiresPermission(pendingIntent.intentSender)
                 } catch (_: Exception) {
-                    return@withContext DeleteResult.Error
+                    return@withContext if (deletedCount > 0) DeleteResult.Success else DeleteResult.Error
                 }
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && securityExceptionCaught is RecoverableSecurityException) {
+                return@withContext DeleteResult.RequiresPermission(securityExceptionCaught.userAction.actionIntent.intentSender)
             }
-            DeleteResult.Error
-        } catch (e: Exception) {
-            e.printStackTrace()
+        }
+
+        if (deletedCount > 0) {
+            DeleteResult.Success
+        } else {
             DeleteResult.Error
         }
     }
