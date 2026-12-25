@@ -24,6 +24,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -77,7 +78,7 @@ class TrimViewModelTest {
     }
 
     @Test
-    fun `adjustStartMs and adjustEndMs update trim range`() = runTest {
+    fun `adjustStartMs and adjustEndMs update trim range with clamping`() = runTest {
         viewModel.loadTrackDetails(1L)
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -86,6 +87,43 @@ class TrimViewModelTest {
 
         viewModel.adjustEndMs(-10000L)
         assertEquals(170000L, viewModel.uiState.value.trimRange.endMs)
+
+        // Test minimum trim duration guard and clamping
+        viewModel.onStartMsChanged(169500L)
+        assertTrue(viewModel.uiState.value.trimRange.startMs < viewModel.uiState.value.trimRange.endMs)
+        assertTrue(viewModel.uiState.value.trimRange.durationMs >= 1000L)
+    }
+
+    @Test
+    fun `resetTrimRange resets range zoom scroll playhead and feedback messages`() = runTest {
+        viewModel.loadTrackDetails(1L)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.adjustStartMs(10000L)
+        viewModel.adjustEndMs(-10000L)
+        viewModel.zoomIn()
+        viewModel.updateScrollOffset(0.5f)
+        viewModel.seekPreviewTo(15000L)
+
+        viewModel.resetTrimRange()
+
+        val state = viewModel.uiState.value
+        assertEquals(0L, state.trimRange.startMs)
+        assertEquals(180000L, state.trimRange.endMs)
+        assertEquals(1.0f, state.zoomLevel)
+        assertEquals(0.0f, state.scrollOffsetFraction)
+        assertEquals(0L, state.playbackPositionMs)
+        assertFalse(state.isPlayingPreview)
+        assertNull(state.inlineHintMessage)
+    }
+
+    @Test
+    fun `playSelection updates state and sets hint`() = runTest {
+        viewModel.loadTrackDetails(1L)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.playSelection()
+        assertEquals("Playing selection range", viewModel.uiState.value.inlineHintMessage)
     }
 
     @Test
