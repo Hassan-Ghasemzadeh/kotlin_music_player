@@ -44,8 +44,8 @@ class TrimViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(TrimUiState())
-    val uiState: StateFlow<TrimUiState> = _uiState.asStateFlow()
+    private val _uiState = MutableStateFlow(AudioTrimmerUiState())
+    val uiState: StateFlow<AudioTrimmerUiState> = _uiState.asStateFlow()
 
     private val _uiEvent = Channel<TrimUiEvent>()
     val uiEvent = _uiEvent.receiveAsFlow()
@@ -203,6 +203,38 @@ class TrimViewModel @Inject constructor(
         _uiState.update {
             it.copy(inlineHintMessage = "End time set to $formatted")
         }
+    }
+
+    fun playSelection() {
+        val startMs = _uiState.value.trimRange.startMs
+        seekPreviewTo(startMs)
+        if (!_uiState.value.isPlayingPreview) {
+            previewPlayer.play()
+        }
+        _uiState.update { it.copy(inlineHintMessage = "Playing selection range") }
+    }
+
+    fun resetTrimRange() {
+        val duration = _uiState.value.trackInfo?.durationMs ?: 0L
+        val resetRange = TrimRange(startMs = 0L, endMs = duration.coerceAtLeast(1000L))
+        previewPlayer.pause()
+        previewPlayer.updateTrimRange(resetRange.startMs, resetRange.endMs)
+        previewPlayer.seekTo(0L)
+        _uiState.update {
+            it.copy(
+                trimRange = resetRange,
+                zoomLevel = 1.0f,
+                scrollOffsetFraction = 0.0f,
+                playbackPositionMs = 0L,
+                isPlayingPreview = false,
+                inlineHintMessage = null,
+                errorMessage = null
+            )
+        }
+    }
+
+    fun onReset() {
+        resetTrimRange()
     }
 
     fun togglePlayPausePreview() {
@@ -382,7 +414,7 @@ class TrimViewModel @Inject constructor(
         val uriStr = pendingRingtoneUri ?: return
         if (android.provider.Settings.System.canWrite(context)) {
             try {
-                val uri = Uri.parse(uriStr)
+                val uri = android.net.Uri.parse(uriStr)
                 android.media.RingtoneManager.setActualDefaultRingtoneUri(context, android.media.RingtoneManager.TYPE_RINGTONE, uri)
                 pendingRingtoneUri = null
                 viewModelScope.launch {
@@ -400,3 +432,5 @@ class TrimViewModel @Inject constructor(
         previewPlayer.release()
     }
 }
+
+typealias AudioTrimmerViewModel = TrimViewModel
