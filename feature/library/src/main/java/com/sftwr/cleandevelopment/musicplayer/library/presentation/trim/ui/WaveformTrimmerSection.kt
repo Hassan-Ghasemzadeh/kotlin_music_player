@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -254,93 +255,104 @@ fun WaveformTrimmerSection(
     val currentOnZoomOut by rememberUpdatedState(onZoomOut)
     val currentOnInteractionChanged by rememberUpdatedState(onInteractionStateChanged)
 
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+    BoxWithConstraints(
+        modifier = modifier.fillMaxWidth()
     ) {
-        // Zoom Control Header Toolbar (placed OUTSIDE the waveform canvas/ruler to avoid overlapping timestamps)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Zoom: ${(zoomLevel * 100).toInt()}%",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontFeatureSettings = "tnum"
-                ),
-                color = Color.White.copy(alpha = 0.85f)
-            )
+        val totalHeight = this.maxHeight
+        val hasBounded = this.constraints.hasBoundedHeight
+        val cardHeight = if (hasBounded) {
+            maxOf(180.dp, totalHeight - 42.dp)
+        } else {
+            180.dp
+        }
 
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            // Zoom Control Header Toolbar (placed OUTSIDE the waveform canvas/ruler to avoid overlapping timestamps)
             Row(
                 modifier = Modifier
-                    .background(
-                        color = Color.Black.copy(alpha = 0.5f),
-                        shape = RoundedCornerShape(16.dp)
-                    )
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(
-                    onClick = {
-                        lastInteractionTimeMs = System.currentTimeMillis()
-                        autoScrollJob?.cancel()
-                        currentOnZoomOut(0.5f)
-                    },
-                    modifier = Modifier.size(32.dp),
-                    enabled = zoomLevel > 1.0f
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Remove,
-                        contentDescription = stringResource(R.string.zoom_out),
-                        tint = if (zoomLevel > 1.0f) Color.White else Color.White.copy(alpha = 0.3f),
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-
                 Text(
-                    text = "${(zoomLevel * 100).toInt()}%",
-                    style = MaterialTheme.typography.labelSmall.copy(
+                    text = "Zoom: ${(zoomLevel * 100).toInt()}%",
+                    style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.Bold,
                         fontFeatureSettings = "tnum"
                     ),
-                    color = Color.White,
-                    modifier = Modifier.padding(horizontal = 6.dp)
+                    color = Color.White.copy(alpha = 0.85f)
                 )
 
-                IconButton(
-                    onClick = {
-                        lastInteractionTimeMs = System.currentTimeMillis()
-                        autoScrollJob?.cancel()
-                        currentOnZoomIn(0.5f)
-                    },
-                    modifier = Modifier.size(32.dp),
-                    enabled = zoomLevel < 5.0f
+                Row(
+                    modifier = Modifier
+                        .background(
+                            color = Color.Black.copy(alpha = 0.5f),
+                            shape = RoundedCornerShape(16.dp)
+                        )
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = stringResource(R.string.zoom_in),
-                        tint = if (zoomLevel < 5.0f) Color.White else Color.White.copy(alpha = 0.3f),
-                        modifier = Modifier.size(18.dp)
+                    IconButton(
+                        onClick = {
+                            lastInteractionTimeMs = System.currentTimeMillis()
+                            autoScrollJob?.cancel()
+                            currentOnZoomOut(0.5f)
+                        },
+                        modifier = Modifier.size(32.dp),
+                        enabled = zoomLevel > 1.0f
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Remove,
+                            contentDescription = stringResource(R.string.zoom_out),
+                            tint = if (zoomLevel > 1.0f) Color.White else Color.White.copy(alpha = 0.3f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+
+                    Text(
+                        text = "${(zoomLevel * 100).toInt()}%",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 6.dp)
                     )
+
+                    IconButton(
+                        onClick = {
+                            lastInteractionTimeMs = System.currentTimeMillis()
+                            autoScrollJob?.cancel()
+                            currentOnZoomIn(0.5f)
+                        },
+                        modifier = Modifier.size(32.dp),
+                        enabled = zoomLevel < 5.0f
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = stringResource(R.string.zoom_in),
+                            tint = if (zoomLevel < 5.0f) Color.White else Color.White.copy(alpha = 0.3f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
-        }
 
-        GlassCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(180.dp),
-            shape = RoundedCornerShape(20.dp)
-        ) {
-            Box(
+            GlassCard(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .onSizeChanged { viewportWidthPx = max(1f, it.width.toFloat()) }
+                    .fillMaxWidth()
+                    .height(cardHeight),
+                shape = RoundedCornerShape(20.dp)
             ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .onSizeChanged { viewportWidthPx = max(1f, it.width.toFloat()) }
+                ) {
                 val startPx = timeToX(trimRange.startMs)
                 val endPx = timeToX(trimRange.endMs)
 
@@ -696,4 +708,5 @@ fun WaveformTrimmerSection(
             }
         }
     }
+}
 }
