@@ -29,13 +29,18 @@ class MultiSelectStateTest {
     }
 
     @Test
-    fun `toggle removes item when present and exits selection mode if empty`() {
+    fun `toggle removes item when present and retains selection mode when empty`() {
         val state = MultiSelectState<String>().enterSelectionMode("song_1")
         val newState = state.toggle("song_1")
 
-        assertFalse(newState.isSelectionMode)
+        assertTrue(newState.isSelectionMode)
         assertFalse(newState.isSelected("song_1"))
         assertEquals(0, newState.selectedCount)
+        assertTrue(newState.selectedIds.isEmpty())
+
+        // Bottom action bar visibility logic check: isSelectionMode && selectedIds.isNotEmpty()
+        val isBottomBarVisible = newState.isSelectionMode && newState.selectedIds.isNotEmpty()
+        assertFalse(isBottomBarVisible)
     }
 
     @Test
@@ -47,18 +52,25 @@ class MultiSelectStateTest {
         assertTrue(newState.isSelectionMode)
         assertEquals(3, newState.selectedCount)
         assertTrue(newState.selectedIds.containsAll(visibleIds))
+
+        val isBottomBarVisible = newState.isSelectionMode && newState.selectedIds.isNotEmpty()
+        assertTrue(isBottomBarVisible)
     }
 
     @Test
-    fun `toggleSelectAll deselects all visible items if all visible are selected`() {
+    fun `toggleSelectAll deselects all visible items if all visible are selected and retains selection mode`() {
         val visibleIds = listOf("song_1", "song_2")
         val state = MultiSelectState<String>()
             .enterSelectionMode("song_1")
             .toggle("song_2")
         val newState = state.toggleSelectAll(visibleIds)
 
-        assertFalse(newState.isSelectionMode)
+        assertTrue(newState.isSelectionMode)
         assertEquals(0, newState.selectedCount)
+        assertTrue(newState.selectedIds.isEmpty())
+
+        val isBottomBarVisible = newState.isSelectionMode && newState.selectedIds.isNotEmpty()
+        assertFalse(isBottomBarVisible)
     }
 
     @Test
@@ -70,10 +82,13 @@ class MultiSelectStateTest {
 
         assertFalse(newState.isSelectionMode)
         assertEquals(0, newState.selectedCount)
+
+        val isBottomBarVisible = newState.isSelectionMode && newState.selectedIds.isNotEmpty()
+        assertFalse(isBottomBarVisible)
     }
 
     @Test
-    fun `pruneStale removes IDs no longer present in valid list`() {
+    fun `pruneStale removes IDs no longer present in valid list while preserving selection mode`() {
         val state = MultiSelectState<String>()
             .enterSelectionMode("song_1")
             .toggle("song_2")
