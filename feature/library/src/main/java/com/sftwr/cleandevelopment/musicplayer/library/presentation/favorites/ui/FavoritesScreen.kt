@@ -486,9 +486,9 @@ fun FavoritesScreen(
             }
 
             AnimatedVisibility(
-                visible = uiState.multiSelectState.isSelectionMode,
-                enter = fadeIn() + slideInVertically { it },
-                exit = fadeOut() + slideOutVertically { it },
+                visible = uiState.multiSelectState.isSelectionMode && uiState.multiSelectState.selectedIds.isNotEmpty(),
+                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
                 modifier = Modifier.align(Alignment.BottomCenter)
             ) {
                 SelectionBottomActionBar(
