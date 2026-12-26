@@ -7,6 +7,41 @@ import kotlin.math.roundToLong
 object WaveformScrollHelper {
 
     /**
+     * Maps tap X coordinate to target time in milliseconds using visible viewport bounds and zoom level.
+     * Respects LTR and RTL layout directions.
+     */
+    fun calculateTargetMsFromTap(
+        tapX: Float,
+        totalDurationMs: Long,
+        zoomLevel: Float,
+        scrollOffsetFraction: Float,
+        isRtl: Boolean,
+        contentWidth: Float,
+        contentStartX: Float = 0f
+    ): Long {
+        if (tapX.isNaN() || contentWidth.isNaN() || contentStartX.isNaN() ||
+            scrollOffsetFraction.isNaN() || zoomLevel.isNaN() ||
+            contentWidth <= 0f || totalDurationMs <= 0L
+        ) {
+            return 0L
+        }
+
+        val zoom = zoomLevel.coerceAtLeast(1f)
+        val visibleSpan = 1f / zoom
+        val maxStartFraction = (1f - visibleSpan).coerceAtLeast(0f)
+        val visibleStartFraction = scrollOffsetFraction.coerceIn(0f, 1f) * maxStartFraction
+        val localFraction = ((tapX - contentStartX) / contentWidth).coerceIn(0f, 1f)
+
+        val songFraction = if (isRtl) {
+            visibleStartFraction + (1f - localFraction) * visibleSpan
+        } else {
+            visibleStartFraction + localFraction * visibleSpan
+        }.coerceIn(0f, 1f)
+
+        return (songFraction * totalDurationMs).toLong().coerceIn(0L, totalDurationMs)
+    }
+
+    /**
      * Maps time in milliseconds to canvas X coordinate, respecting LTR and RTL layout directions.
      */
     fun timeToX(
@@ -28,7 +63,29 @@ object WaveformScrollHelper {
     }
 
     /**
-     * Maps canvas X coordinate back to time in milliseconds, respecting LTR and RTL layout directions.
+     * Maps canvas X coordinate back to time in milliseconds using viewport-aware seek math.
+     */
+    fun xToTime(
+        tapX: Float,
+        totalDurationMs: Long,
+        zoomLevel: Float,
+        scrollOffsetFraction: Float,
+        isRtl: Boolean,
+        contentWidth: Float,
+        contentStartX: Float = 0f
+    ): Long = calculateTargetMsFromTap(
+        tapX = tapX,
+        totalDurationMs = totalDurationMs,
+        zoomLevel = zoomLevel,
+        scrollOffsetFraction = scrollOffsetFraction,
+        isRtl = isRtl,
+        contentWidth = contentWidth,
+        contentStartX = contentStartX
+    )
+
+    /**
+     * Backwards-compatibility wrapper mapping canvas X coordinate back to time in milliseconds
+     * given full contentWidthPx and scrollOffsetPx.
      */
     fun xToTime(
         x: Float,
