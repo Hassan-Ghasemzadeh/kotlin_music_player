@@ -437,11 +437,11 @@ fun TracksScreen(
                 }
             }
 
-            // Bottom Action Bar when multi-selection mode is active
+            // Bottom Action Bar when multi-selection mode is active and items are selected
             AnimatedVisibility(
-                visible = uiState.multiSelectState.isSelectionMode,
-                enter = fadeIn() + slideInVertically { it },
-                exit = fadeOut() + slideOutVertically { it },
+                visible = uiState.multiSelectState.isSelectionMode && uiState.multiSelectState.selectedIds.isNotEmpty(),
+                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
                 modifier = Modifier.align(Alignment.BottomCenter)
             ) {
                 val context = LocalContext.current
