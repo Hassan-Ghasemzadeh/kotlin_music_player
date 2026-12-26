@@ -49,14 +49,16 @@ object WaveformScrollHelper {
         totalDurationMs: Long,
         contentWidthPx: Float,
         scrollOffsetPx: Float,
-        isRtl: Boolean
+        isRtl: Boolean,
+        viewportWidthPx: Float = contentWidthPx
     ): Float {
         if (contentWidthPx.isNaN() || scrollOffsetPx.isNaN() || totalDurationMs <= 0L) return 0f
         val safeDuration = max(1L, totalDurationMs)
         val fraction = (ms.toFloat() / safeDuration).coerceIn(0f, 1f)
         val safeContentWidth = max(1f, contentWidthPx)
+        val safeViewportWidth = if (viewportWidthPx > 0f) viewportWidthPx else safeContentWidth
         return if (isRtl) {
-            safeContentWidth - (fraction * safeContentWidth) - scrollOffsetPx
+            safeViewportWidth - (fraction * safeContentWidth) + scrollOffsetPx
         } else {
             (fraction * safeContentWidth) - scrollOffsetPx
         }
@@ -92,16 +94,17 @@ object WaveformScrollHelper {
         totalDurationMs: Long,
         contentWidthPx: Float,
         scrollOffsetPx: Float,
-        isRtl: Boolean
+        isRtl: Boolean,
+        viewportWidthPx: Float = contentWidthPx
     ): Long {
         if (x.isNaN() || contentWidthPx.isNaN() || scrollOffsetPx.isNaN() || totalDurationMs <= 0L) return 0L
         val safeDuration = max(1L, totalDurationMs)
         val safeContentWidth = max(1f, contentWidthPx)
-        val absoluteX = (x + scrollOffsetPx).coerceIn(0f, safeContentWidth)
+        val safeViewportWidth = if (viewportWidthPx > 0f) viewportWidthPx else safeContentWidth
         val fraction = if (isRtl) {
-            (1.0f - (absoluteX / safeContentWidth)).coerceIn(0f, 1f)
+            ((safeViewportWidth - x + scrollOffsetPx) / safeContentWidth).coerceIn(0f, 1f)
         } else {
-            (absoluteX / safeContentWidth).coerceIn(0f, 1f)
+            ((x + scrollOffsetPx) / safeContentWidth).coerceIn(0f, 1f)
         }
         return (fraction * safeDuration).roundToLong().coerceIn(0L, safeDuration)
     }
@@ -129,13 +132,12 @@ object WaveformScrollHelper {
         if (maxScrollPx <= 0f) return 0f
 
         val fraction = (targetMs.toFloat() / safeDuration).coerceIn(0f, 1f)
-        val targetX = if (isRtl) {
-            contentWidthPx - (fraction * contentWidthPx)
+        val desiredScrollPx = if (isRtl) {
+            fraction * contentWidthPx - safeViewport * (1f - targetViewportFraction)
         } else {
-            fraction * contentWidthPx
+            fraction * contentWidthPx - safeViewport * targetViewportFraction
         }
 
-        val desiredScrollPx = targetX - (safeViewport * targetViewportFraction)
         return (desiredScrollPx / maxScrollPx).coerceIn(0f, 1f)
     }
 
@@ -151,12 +153,13 @@ object WaveformScrollHelper {
         isRtl: Boolean = false
     ): Float {
         val targetMs = if (isLooping) trimRange.startMs else 0L
+        val targetViewportFraction = if (isRtl) 1.0f else 0.0f
         return calculateScrollFractionForPosition(
             targetMs = targetMs,
             totalDurationMs = totalDurationMs,
             zoomLevel = zoomLevel,
             viewportWidthPx = viewportWidthPx,
-            targetViewportFraction = 0.0f, // Align restart to start of viewport
+            targetViewportFraction = targetViewportFraction,
             isRtl = isRtl
         )
     }
@@ -194,7 +197,7 @@ object WaveformScrollHelper {
     ): Boolean {
         if (zoomLevel <= 1.0f || !isPlaying || viewportWidthPx <= 0f) return false
         val contentWidthPx = max(1f, viewportWidthPx * zoomLevel)
-        val posX = timeToX(playbackPositionMs, totalDurationMs, contentWidthPx, scrollOffsetPx, isRtl)
+        val posX = timeToX(playbackPositionMs, totalDurationMs, contentWidthPx, scrollOffsetPx, isRtl, viewportWidthPx)
         return posX < viewportWidthPx * 0.15f || posX > viewportWidthPx * 0.85f
     }
 }
