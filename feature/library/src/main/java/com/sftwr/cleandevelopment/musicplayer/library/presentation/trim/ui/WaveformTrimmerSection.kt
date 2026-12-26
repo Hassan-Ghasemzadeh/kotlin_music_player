@@ -143,12 +143,35 @@ fun WaveformTrimmerSection(
     val effectiveFraction = if (zoomLevel <= 1.0f) 0f else scrollAnimatable.value.coerceIn(0f, 1f)
     val scrollOffsetPx = effectiveFraction * maxScrollPx
 
+    val currentTrimRange by rememberUpdatedState(trimRange)
+    val currentSafeDuration by rememberUpdatedState(safeDuration)
+    val currentContentWidthPx by rememberUpdatedState(contentWidthPx)
+    val currentScrollOffsetPx by rememberUpdatedState(scrollOffsetPx)
+    val currentEffectiveFraction by rememberUpdatedState(effectiveFraction)
+    val currentMaxScrollPx by rememberUpdatedState(maxScrollPx)
+    val currentZoomLevel by rememberUpdatedState(zoomLevel)
+    val currentViewportWidthPx by rememberUpdatedState(viewportWidthPx)
+    val currentIsRtl by rememberUpdatedState(isRtl)
+    val currentOnStartMsChanged by rememberUpdatedState(onStartMsChanged)
+    val currentOnEndMsChanged by rememberUpdatedState(onEndMsChanged)
+    val currentOnSeekToPosition by rememberUpdatedState(onSeekToPosition)
+    val currentOnZoomIn by rememberUpdatedState(onZoomIn)
+    val currentOnZoomOut by rememberUpdatedState(onZoomOut)
+    val currentOnInteractionChanged by rememberUpdatedState(onInteractionStateChanged)
+
     fun timeToX(ms: Long): Float {
         return WaveformScrollHelper.timeToX(ms, safeDuration, contentWidthPx, scrollOffsetPx, isRtl)
     }
 
     fun xToTime(x: Float): Long {
-        return WaveformScrollHelper.xToTime(x, safeDuration, contentWidthPx, scrollOffsetPx, isRtl)
+        return WaveformScrollHelper.calculateTargetMsFromTap(
+            tapX = x,
+            totalDurationMs = currentSafeDuration,
+            zoomLevel = currentZoomLevel,
+            scrollOffsetFraction = currentEffectiveFraction,
+            isRtl = currentIsRtl,
+            contentWidth = currentViewportWidthPx
+        )
     }
 
     // Handle manual zoom out / zoom reset, initial zoom-in centering when playing, and external scroll offset changes
@@ -241,19 +264,6 @@ fun WaveformTrimmerSection(
             }
         }
     }
-
-    val currentTrimRange by rememberUpdatedState(trimRange)
-    val currentSafeDuration by rememberUpdatedState(safeDuration)
-    val currentContentWidthPx by rememberUpdatedState(contentWidthPx)
-    val currentScrollOffsetPx by rememberUpdatedState(scrollOffsetPx)
-    val currentMaxScrollPx by rememberUpdatedState(maxScrollPx)
-    val currentZoomLevel by rememberUpdatedState(zoomLevel)
-    val currentOnStartMsChanged by rememberUpdatedState(onStartMsChanged)
-    val currentOnEndMsChanged by rememberUpdatedState(onEndMsChanged)
-    val currentOnSeekToPosition by rememberUpdatedState(onSeekToPosition)
-    val currentOnZoomIn by rememberUpdatedState(onZoomIn)
-    val currentOnZoomOut by rememberUpdatedState(onZoomOut)
-    val currentOnInteractionChanged by rememberUpdatedState(onInteractionStateChanged)
 
     BoxWithConstraints(
         modifier = modifier.fillMaxWidth()
