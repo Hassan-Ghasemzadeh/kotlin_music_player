@@ -26,7 +26,7 @@ data class MultiSelectState<K>(
 
     /**
      * Single tap toggle in selection mode.
-     * If deselecting the last item, exits selection mode.
+     * Retains selection mode active even if selectedIds becomes empty.
      */
     fun toggle(id: K): MultiSelectState<K> {
         val newSet = if (selectedIds.contains(id)) {
@@ -34,16 +34,15 @@ data class MultiSelectState<K>(
         } else {
             selectedIds + id
         }
-        val newMode = newSet.isNotEmpty()
         return copy(
             selectedIds = newSet,
-            isSelectionMode = newMode
+            isSelectionMode = isSelectionMode || newSet.isNotEmpty()
         )
     }
 
     /**
      * Toggles select all / deselect all for the provided list of visible IDs.
-     * If all visible IDs are currently selected, clears visible selection.
+     * If all visible IDs are currently selected, clears visible selection while retaining selection mode active.
      * Otherwise, selects all visible IDs.
      */
     fun toggleSelectAll(visibleIds: Collection<K>): MultiSelectState<K> {
@@ -56,10 +55,9 @@ data class MultiSelectState<K>(
         } else {
             selectedIds + visibleSet
         }
-        val newMode = newSet.isNotEmpty()
         return copy(
             selectedIds = newSet,
-            isSelectionMode = newMode
+            isSelectionMode = isSelectionMode || newSet.isNotEmpty()
         )
     }
 
@@ -75,14 +73,14 @@ data class MultiSelectState<K>(
 
     /**
      * Prunes stale IDs that no longer exist in the underlying list.
+     * Retains selection mode active if selection mode was active.
      */
     fun pruneStale(validIds: Collection<K>): MultiSelectState<K> {
         val validSet = validIds.toSet()
         val prunedSet = selectedIds.intersect(validSet)
-        val newMode = prunedSet.isNotEmpty() && isSelectionMode
         return copy(
             selectedIds = prunedSet,
-            isSelectionMode = newMode
+            isSelectionMode = isSelectionMode
         )
     }
 }
