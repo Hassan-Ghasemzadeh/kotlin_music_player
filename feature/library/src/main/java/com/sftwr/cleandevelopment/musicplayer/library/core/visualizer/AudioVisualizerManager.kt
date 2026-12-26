@@ -5,30 +5,48 @@ import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlin.math.hypot
 
 class AudioVisualizerManager {
-    private val _fftData = MutableStateFlow(FloatArray(64))
+    private val bandsCount = 64
+    private val _fftData = MutableStateFlow(FloatArray(bandsCount))
     val fftData: StateFlow<FloatArray> = _fftData.asStateFlow()
 
     private var visualizer: Visualizer? = null
+    private val spectrumBuffer = FloatArray(bandsCount)
 
     /**
      * Starts listening to audio frequency data from the given audio session ID.
-     * Requires the RECORD_AUDIO permission.
+     * Includes safe fallback for restricted OEM audio sessions.
+     * Requires RECORD_AUDIO permission.
      */
     fun startListening(audioSessionId: Int) {
-        if (audioSessionId <= 0) {
+        if (audioSessionId < 0) {
             Log.w("VisualizerDebug", "Skipping: Invalid audioSessionId ($audioSessionId)")
             return
         }
 
         stopListening()
 
-        try {
-            val viz = Visualizer(audioSessionId).apply {
+        var initializedViz: Visualizer? = tryCreateVisualizer(audioSessionId)
+        if ((initializedViz == null) && (audioSessionId != 0)) {
+            Log.w("VisualizerDebug", "Attempting fallback to global audio session 0")
+            initializedViz = tryCreateVisualizer(0)
+        }
+
+        if (initializedViz != null) {
+            visualizer = initializedViz
+            Log.d("VisualizerDebug", "Visualizer successfully started for session: $audioSessionId")
+        } else {
+            Log.e("VisualizerError", "Failed to initialize visualizer for session $audioSessionId and fallback 0")
+        }
+    }
+
+    private fun tryCreateVisualizer(sessionId: Int): Visualizer? {
+        return try {
+            Visualizer(sessionId).apply {
                 enabled = false
-                captureSize = Visualizer.getCaptureSizeRange()[1]
+                val captureRange = Visualizer.getCaptureSizeRange()
+                captureSize = if (captureRange.size >= 2) captureRange[1] else 512
 
                 setDataCaptureListener(
                     object : Visualizer.OnDataCaptureListener {
@@ -41,20 +59,24 @@ class AudioVisualizerManager {
                         override fun onFftDataCapture(
                             visualizer: Visualizer?,
                             fft: ByteArray?,
-                            samplingRate: Int
+                            samplingRate: Int,
                         ) {
                             fft?.let { bytes ->
-                                val bands = 64
-                                val result = FloatArray(bands)
-                                for (i in 0 until bands) {
-                                    if (i * 2 + 1 < bytes.size) {
-                                        val r = bytes[i * 2].toFloat()
-                                        val im = bytes[i * 2 + 1].toFloat()
-                                        val magnitude = hypot(r, im) / 128f
-                                        result[i] = (magnitude * 1.8f).coerceIn(0.05f, 1f)
+                                AudioVisualizerHelper.processFft(bytes, bandsCount, spectrumBuffer)
+
+                                // Diagnostic check for non-zero amplitude capture
+                                var maxAmp = 0f
+                                for (i in 0 until bandsCount) {
+                                    if (spectrumBuffer[i] > maxAmp) {
+                                        maxAmp = spectrumBuffer[i]
                                     }
                                 }
-                                _fftData.value = result
+
+                                if (maxAmp > 0.01f) {
+                                    Log.v("VisualizerDebug", "Active FFT capture maxAmplitude=$maxAmp")
+                                }
+
+                                _fftData.value = spectrumBuffer.copyOf()
                             }
                         }
                     },
@@ -64,10 +86,9 @@ class AudioVisualizerManager {
                 )
                 enabled = true
             }
-            visualizer = viz
-            Log.d("VisualizerDebug", "Real Visualizer successfully started for session: $audioSessionId")
         } catch (e: Exception) {
-            Log.e("VisualizerError", "Failed to initialize visualizer: ${e.message}", e)
+            Log.e("VisualizerError", "Error creating Visualizer for session $sessionId: ${e.message}")
+            null
         }
     }
 
@@ -81,10 +102,10 @@ class AudioVisualizerManager {
                 it.release()
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.e("VisualizerError", "Error stopping visualizer: ${e.message}")
         } finally {
             visualizer = null
-            _fftData.value = FloatArray(64)
+            _fftData.value = FloatArray(bandsCount)
         }
     }
 }
