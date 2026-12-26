@@ -481,9 +481,9 @@ fun ArtistDetailScreen(
             }
 
             AnimatedVisibility(
-                visible = multiSelectState.isSelectionMode,
-                enter = fadeIn() + slideInVertically { it },
-                exit = fadeOut() + slideOutVertically { it },
+                visible = multiSelectState.isSelectionMode && multiSelectState.selectedIds.isNotEmpty(),
+                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
                 modifier = Modifier.align(Alignment.BottomCenter)
             ) {
                 SelectionBottomActionBar(
