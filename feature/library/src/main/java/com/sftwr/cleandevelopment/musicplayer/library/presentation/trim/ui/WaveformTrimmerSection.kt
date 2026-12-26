@@ -34,7 +34,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -146,7 +145,6 @@ fun WaveformTrimmerSection(
     val currentTrimRange by rememberUpdatedState(trimRange)
     val currentSafeDuration by rememberUpdatedState(safeDuration)
     val currentContentWidthPx by rememberUpdatedState(contentWidthPx)
-    val currentScrollOffsetPx by rememberUpdatedState(scrollOffsetPx)
     val currentEffectiveFraction by rememberUpdatedState(effectiveFraction)
     val currentMaxScrollPx by rememberUpdatedState(maxScrollPx)
     val currentZoomLevel by rememberUpdatedState(zoomLevel)
@@ -160,7 +158,14 @@ fun WaveformTrimmerSection(
     val currentOnInteractionChanged by rememberUpdatedState(onInteractionStateChanged)
 
     fun timeToX(ms: Long): Float {
-        return WaveformScrollHelper.timeToX(ms, safeDuration, contentWidthPx, scrollOffsetPx, isRtl)
+        return WaveformScrollHelper.timeToX(
+            ms = ms,
+            totalDurationMs = safeDuration,
+            contentWidthPx = contentWidthPx,
+            scrollOffsetPx = scrollOffsetPx,
+            isRtl = isRtl,
+            viewportWidthPx = viewportWidthPx
+        )
     }
 
     fun xToTime(x: Float): Long {
@@ -417,8 +422,9 @@ fun WaveformTrimmerSection(
                                 }
 
                                 if (currentZoomLevel > 1.0f && pan.x != 0f && currentMaxScrollPx > 0f) {
+                                    val effectivePanX = if (currentIsRtl) -pan.x else pan.x
                                     val currentPx = liveScrollFraction * currentMaxScrollPx
-                                    val nextPx = (currentPx - pan.x).coerceIn(0f, currentMaxScrollPx)
+                                    val nextPx = (currentPx - effectivePanX).coerceIn(0f, currentMaxScrollPx)
                                     val nextFraction = (nextPx / currentMaxScrollPx).coerceIn(0f, 1f)
                                     liveScrollFraction = nextFraction
                                     coroutineScope.launch { scrollAnimatable.snapTo(nextFraction) }
@@ -617,7 +623,8 @@ fun WaveformTrimmerSection(
                                     autoScrollJob?.cancel()
                                     change.consume()
                                     accumulatedDx += dragAmount.x
-                                    val deltaMs = ((accumulatedDx / currentContentWidthPx) * currentSafeDuration).roundToLong()
+                                    val effectiveDx = if (currentIsRtl) -accumulatedDx else accumulatedDx
+                                    val deltaMs = ((effectiveDx / currentContentWidthPx) * currentSafeDuration).roundToLong()
                                     val maxStart = (currentTrimRange.endMs - MIN_TRIM_DURATION_MS).coerceAtLeast(0L)
                                     val newStart = (dragAnchorStartMs + deltaMs).coerceIn(0L, maxStart)
                                     if (newStart != currentTrimRange.startMs) {
@@ -688,7 +695,8 @@ fun WaveformTrimmerSection(
                                     autoScrollJob?.cancel()
                                     change.consume()
                                     accumulatedDx += dragAmount.x
-                                    val deltaMs = ((accumulatedDx / currentContentWidthPx) * currentSafeDuration).roundToLong()
+                                    val effectiveDx = if (currentIsRtl) -accumulatedDx else accumulatedDx
+                                    val deltaMs = ((effectiveDx / currentContentWidthPx) * currentSafeDuration).roundToLong()
                                     val minEnd = (currentTrimRange.startMs + MIN_TRIM_DURATION_MS).coerceAtMost(currentSafeDuration)
                                     val newEnd = (dragAnchorEndMs + deltaMs).coerceIn(minEnd, currentSafeDuration)
                                     if (newEnd != currentTrimRange.endMs) {
