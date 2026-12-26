@@ -43,6 +43,9 @@ import kotlinx.coroutines.withContext
 /**
  * Jetpack Compose wrapper for the OpenGL-based DynamicScale visualizer.
  * Renders 64 discrete radial frequency bars surrounding a central circular album art disc.
+ *
+ * Size, radii, aspect ratio, padding, spacing, and inner album disc dimensions
+ * are strictly locked to preserve visual identity.
  */
 @Composable
 fun DynamicScaleVisualizer(
@@ -59,6 +62,7 @@ fun DynamicScaleVisualizer(
 
     renderer.updateFft(fftData)
     renderer.discRatio = discRatio
+    renderer.isPlaying = isPlaying
 
     val albumArtBytes by produceState<Bitmap?>(initialValue = null, key1 = albumArtUrl) {
         value = if (!albumArtUrl.isNullOrBlank()) {
@@ -82,16 +86,14 @@ fun DynamicScaleVisualizer(
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, glSurfaceView, isPlaying) {
+    DisposableEffect(lifecycleOwner, glSurfaceView) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
                     glSurfaceView.onPause()
                 }
                 Lifecycle.Event.ON_RESUME -> {
-                    if (isPlaying) {
-                        glSurfaceView.onResume()
-                    }
+                    glSurfaceView.onResume()
                 }
                 Lifecycle.Event.ON_DESTROY -> {
                     glSurfaceView.onPause()
@@ -123,13 +125,11 @@ fun DynamicScaleVisualizer(
                 factory = { glSurfaceView },
                 modifier = Modifier.size(effectiveSize),
             ) { view ->
-                if (isPlaying) {
-                    view.onResume()
-                    view.visibility = View.VISIBLE
-                } else {
-                    view.onPause()
-                    view.visibility = View.INVISIBLE
-                }
+                renderer.updateFft(fftData)
+                renderer.discRatio = discRatio
+                renderer.isPlaying = isPlaying
+                view.visibility = View.VISIBLE
+                view.onResume()
             }
 
             // Layer 2: Central Circular Album Art Disc
