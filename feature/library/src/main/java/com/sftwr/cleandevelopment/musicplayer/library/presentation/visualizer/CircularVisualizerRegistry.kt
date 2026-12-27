@@ -11,7 +11,6 @@ object CircularVisualizerRegistry {
     val standaloneVisualizers = setOf(
         CircularVisualizerType.CRYSTAL_SONIC,
         CircularVisualizerType.DYNAMIC_SCALE,
-        CircularVisualizerType.EXPLOSIVE_PARTICLES,
         CircularVisualizerType.PSYCHEDELIC_WAVES,
         CircularVisualizerType.FANTASY_PLANET,
     )
