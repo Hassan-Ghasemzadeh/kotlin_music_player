@@ -135,18 +135,6 @@ fun NeonCircularVisualizer(
                         )
                     }
 
-                    CircularVisualizerType.EXPLOSIVE_PARTICLES -> {
-                        ExplosiveParticlesVisualizer(
-                            fftData = fftData,
-                            albumArtUrl = albumArtUrl,
-                            isPlaying = isPlaying,
-                            size = effectiveSize,
-                            discRatio = discRatio,
-                            discSize = innerDiscSize,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-
                     CircularVisualizerType.PSYCHEDELIC_WAVES -> {
                         PsychedelicWavesVisualizer(
                             fftData = fftData,
@@ -187,30 +175,6 @@ fun NeonCircularVisualizer(
                         if (fftData.isNotEmpty()) fftData else FloatArray(pointsCount) { 0.3f }
 
                     when (type) {
-                        CircularVisualizerType.NEON_FREQUENCY_BARS -> {
-                            for (i in 0 until pointsCount) {
-                                val angle =
-                                    (2 * PI * i / pointsCount) + Math.toRadians(rotationAngle.toDouble())
-                                val amp = safeFft.getOrElse(i % safeFft.size) { 0.3f }
-                                val barLen = 6f + (amp * safeMaxOutward * 0.85f)
-                                val start = Offset(
-                                    (center.x + baseRadius * cos(angle)).toFloat(),
-                                    (center.y + baseRadius * sin(angle)).toFloat(),
-                                )
-                                val end = Offset(
-                                    (center.x + (baseRadius + barLen) * cos(angle)).toFloat(),
-                                    (center.y + (baseRadius + barLen) * sin(angle)).toFloat(),
-                                )
-                                drawLine(
-                                    brush = Brush.radialGradient(listOf(neonCyan, neonBlue)),
-                                    start = start,
-                                    end = end,
-                                    strokeWidth = 3.5f,
-                                    cap = StrokeCap.Round,
-                                )
-                            }
-                        }
-
                         CircularVisualizerType.NEON_ORBITAL_WAVE -> {
                             val path1 = Path()
                             val path2 = Path()
@@ -270,68 +234,6 @@ fun NeonCircularVisualizer(
                             }
                         }
 
-                        CircularVisualizerType.NEON_SPIRAL_PULSE -> {
-                            val path = Path()
-                            for (i in 0..120) {
-                                val angle =
-                                    (4 * PI * i / 120) + Math.toRadians(rotationAngle.toDouble())
-                                val amp = safeFft.getOrElse(i % safeFft.size) { 0.3f }
-                                val r =
-                                    baseRadius + (i * (safeMaxOutward / 140f)) + (amp * safeMaxOutward * 0.5f)
-                                val x = (center.x + r * cos(angle)).toFloat()
-                                val y = (center.y + r * sin(angle)).toFloat()
-                                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                            }
-                            drawPath(path, neonGold, style = Stroke(width = 2.5f))
-                        }
-
-                        CircularVisualizerType.NEON_CRYSTAL_MATRIX -> {
-                            for (i in 0 until pointsCount step 2) {
-                                val angle =
-                                    (2 * PI * i / pointsCount) + Math.toRadians(rotationAngle.toDouble())
-                                val amp = safeFft.getOrElse(i % safeFft.size) { 0.3f }
-                                val r = baseRadius + 6f + (amp * safeMaxOutward * 0.75f)
-                                val x = (center.x + r * cos(angle)).toFloat()
-                                val y = (center.y + r * sin(angle)).toFloat()
-                                drawRect(
-                                    color = if (i % 4 == 0) neonCyan else neonPurple,
-                                    topLeft = Offset(x - 4f, y - 4f),
-                                    size = Size(8f, 8f),
-                                )
-                            }
-                        }
-
-                        CircularVisualizerType.NEON_CYMATICS_PATTERN -> {
-                            val particleCount = 24
-                            for (i in 0 until particleCount) {
-                                val angle =
-                                    (2 * PI * i / particleCount) + Math.toRadians(rotationAngle.toDouble() * (if (i % 2 == 0) 1.5 else -1.5))
-                                val amp = safeFft.getOrElse(i % safeFft.size) { 0.3f }
-                                val r = baseRadius + 4f + (amp * safeMaxOutward * 0.8f)
-                                val x = (center.x + r * cos(angle)).toFloat()
-                                val y = (center.y + r * sin(angle)).toFloat()
-                                drawCircle(
-                                    color = if (i % 3 == 0) neonCyan else neonPink,
-                                    radius = 3.5f + (amp * 4f),
-                                    center = Offset(x, y),
-                                )
-                            }
-                        }
-
-
-                        CircularVisualizerType.NEON_FRACTAL_FLOWER -> {
-                            for (i in 0 until pointsCount) {
-                                val angle =
-                                    (2 * PI * i / pointsCount) + Math.toRadians(rotationAngle.toDouble() * 2.0)
-                                val amp = safeFft.getOrElse(i % safeFft.size) { 0.3f }
-                                val r =
-                                    baseRadius + (i * (safeMaxOutward / pointsCount)) + (amp * 10f)
-                                val x = (center.x + r * cos(angle)).toFloat()
-                                val y = (center.y + r * sin(angle)).toFloat()
-                                drawCircle(neonGreen, radius = 2.5f, center = Offset(x, y))
-                            }
-                        }
-
                         CircularVisualizerType.NEON_SINGULARITY_VORTEX -> {
                             for (i in 0 until pointsCount) {
                                 val angle =
@@ -355,29 +257,6 @@ fun NeonCircularVisualizer(
                                 if (i % 2 == 0) {
                                     drawCircle(neonPink, radius = 3f, center = end)
                                 }
-                            }
-                        }
-
-
-                        CircularVisualizerType.NEON_HYPERSPACE_TUNNEL -> {
-                            for (i in 0 until pointsCount) {
-                                val angle = (2 * PI * i / pointsCount)
-                                val amp = safeFft.getOrElse(i % safeFft.size) { 0.3f }
-                                val r = baseRadius + 2f + (amp * safeMaxOutward)
-                                val start = Offset(
-                                    (center.x + baseRadius * cos(angle)).toFloat(),
-                                    (center.y + baseRadius * sin(angle)).toFloat(),
-                                )
-                                val end = Offset(
-                                    (center.x + r * cos(angle)).toFloat(),
-                                    (center.y + r * sin(angle)).toFloat(),
-                                )
-                                drawLine(
-                                    neonCyan.copy(alpha = 0.7f),
-                                    start,
-                                    end,
-                                    strokeWidth = 2f
-                                )
                             }
                         }
 
@@ -454,24 +333,6 @@ fun NeonCircularVisualizer(
                                     )
                                 }
                             }
-                        }
-
-                        CircularVisualizerType.NEON_GRAVITATIONAL_RING -> {
-                            val path = Path()
-                            for (i in 0..pointsCount) {
-                                val angle = (2 * PI * i / pointsCount)
-                                val amp = safeFft.getOrElse(i % safeFft.size) { 0.3f }
-                                val r =
-                                    baseRadius + 6f + (sin(
-                                        angle * 3 + Math.toRadians(
-                                            rotationAngle.toDouble()
-                                        )
-                                    ) * amp * safeMaxOutward * 0.6f)
-                                val x = (center.x + r * cos(angle)).toFloat()
-                                val y = (center.y + r * sin(angle)).toFloat()
-                                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                            }
-                            drawPath(path, neonBlue, style = Stroke(width = 3.5f))
                         }
 
                         else -> {}
