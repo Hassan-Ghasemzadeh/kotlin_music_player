@@ -12,6 +12,11 @@ import java.nio.FloatBuffer
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.floor
+import kotlin.math.pow
+import kotlin.math.sin
 
 class DynamicScaleRenderer : GLSurfaceView.Renderer {
 
@@ -23,6 +28,9 @@ class DynamicScaleRenderer : GLSurfaceView.Renderer {
 
     @Volatile
     var barThicknessPx: Float = 5.2f
+
+    @Volatile
+    var enableInstrumentationLogging: Boolean = false
 
     private var computedBarCount: Int = 112
     private val maxSupportedBars = 128
@@ -42,11 +50,7 @@ class DynamicScaleRenderer : GLSurfaceView.Renderer {
     private var barCountHandle = -1
 
     private var mvpMatrixHandle = -1
-    private var timeHandle = -1
     private var fftValuesHandle = -1
-    private var bassHandle = -1
-    private var midHighHandle = -1
-    private var averageFftHandle = -1
     private var isPlayingHandle = -1
     private var capRadiusWorldHandle = -1
     private var extraPaddingWorldHandle = -1
@@ -57,12 +61,34 @@ class DynamicScaleRenderer : GLSurfaceView.Renderer {
     private var totalVertexCount = 0
 
     private val rawFftData = FloatArray(64)
-    private val resampledFftData = FloatArray(maxSupportedBars)
-    private val spatialFftData = FloatArray(maxSupportedBars)
-    private val smoothedFftData = FloatArray(maxSupportedBars)
+    private val barsFftData = FloatArray(maxSupportedBars)
     private val fftLock = Any()
 
-    private var startTime = SystemClock.elapsedRealtime()
+    // --- 8-Sector Sawtooth-Terraced State ---
+    private val sectorTargets = FloatArray(8)
+    private val sectorHeights = FloatArray(8)
+    private val sectorVelocities = FloatArray(8)
+    private val sectorWeights = FloatArray(8) { 1.0f }
+    private val sectorWeightTargets = FloatArray(8) { 1.0f }
+
+    private var avgBassEnergy: Float = 0.05f
+    private var lastBeatTimeMs: Long = 0L
+    private var beatCounter: Long = 0L
+    private var wavePhaseRad: Float = 0f
+
+    private val bandRanges = arrayOf(
+        0..2,
+        3..5,
+        6..10,
+        11..17,
+        18..26,
+        27..36,
+        37..48,
+        49..63,
+    )
+
+    private var lastFrameTimeNs: Long = System.nanoTime()
+    private var frameCounter: Long = 0L
 
     fun updateFft(newFft: FloatArray) {
         synchronized(fftLock) {
@@ -88,10 +114,6 @@ class DynamicScaleRenderer : GLSurfaceView.Renderer {
             attribute float vElementType;
 
             uniform mat4 uMVPMatrix;
-            uniform float u_time;
-            uniform float u_bassValue;
-            uniform float u_midHighValue;
-            uniform float u_averageFft;
             uniform float u_isPlaying;
             uniform float u_fftValues[128];
             uniform float u_discRatio;
@@ -107,24 +129,8 @@ class DynamicScaleRenderer : GLSurfaceView.Renderer {
             varying float vAaMargin;
             varying float vType;
 
-            float sampleSmoothFft(int centerIdx, int barMax) {
-                float sum = 0.0;
-                float weightSum = 0.0;
-                for (int offset = -3; offset <= 3; offset++) {
-                    int idx = centerIdx + offset;
-                    if (idx < 0) idx += barMax;
-                    if (idx >= barMax) idx -= barMax;
-                    float fOffset = float(offset);
-                    float w = exp(-(fOffset * fOffset) / 5.2);
-                    sum += clamp(u_fftValues[idx], 0.0, 1.0) * w;
-                    weightSum += w;
-                }
-                return weightSum > 0.0 ? sum / weightSum : 0.0;
-            }
-
             void main() {
                 vType = vElementType;
-                fragColor = vColor;
 
                 float twoPi = 6.28318530718;
                 float normAngle = fract(vAngle / twoPi);
@@ -136,31 +142,14 @@ class DynamicScaleRenderer : GLSurfaceView.Renderer {
                 if (fftIdx < 0) fftIdx = 0;
                 if (fftIdx >= barMax) fftIdx = barMax - 1;
 
-                float smoothFreq = sampleSmoothFft(fftIdx, barMax);
+                float rawVal = clamp(u_fftValues[fftIdx], 0.0, 1.0);
+                float playFactor = clamp(u_isPlaying, 0.0, 1.0);
+                float effectiveVal = rawVal * playFactor;
 
                 float baseRadius = (u_discRatio + 0.025) * 1.2;
-                float maxBarHeight = 0.145;
-
-                // Unified audio energy across bass, mids/highs, and average FFT
-                float bassEnergy = clamp(u_bassValue * 1.5, 0.0, 1.0);
-                float midEnergy = clamp(u_midHighValue * 1.4, 0.0, 1.0);
-                float avgEnergy = clamp(u_averageFft * 1.6, 0.0, 1.0);
-                float globalEnergy = clamp(max(avgEnergy, bassEnergy * 0.65 + midEnergy * 0.45), 0.0, 1.0);
-
-                // Traveling Mexican wave (single smooth crest around 360°)
-                float waveSpeed = 0.9 + globalEnergy * 2.4;
-                float phase = u_time * waveSpeed;
-                float waveCos = 0.5 + 0.5 * cos(vAngle - phase);
-                float mexicanCrest = smoothstep(0.06, 0.97, waveCos);
-                float mexicanWave = mix(0.24, 1.0, pow(mexicanCrest, 1.15));
-
-                // Combine global frequency energy with local spectral variation so every band waves
-                float localMod = mix(0.75, 1.25, smoothFreq);
-                float activeDrive = clamp(globalEnergy * (0.45 + 0.55 * mexicanWave) * localMod, 0.0, 1.0);
-                float playFactor = clamp(u_isPlaying, 0.0, 1.0);
-                float effectiveDrive = mix(globalEnergy * 0.15, activeDrive, playFactor);
-
-                float barHeight = 0.015 + maxBarHeight * effectiveDrive;
+                float minBarHeight = 0.015;
+                float maxBarHeight = 0.165;
+                float barHeight = minBarHeight + maxBarHeight * effectiveVal;
 
                 vec4 pos = vec4(0.0, 0.0, 0.0, 1.0);
 
@@ -202,8 +191,9 @@ class DynamicScaleRenderer : GLSurfaceView.Renderer {
 
                 gl_Position = uMVPMatrix * pos;
 
-                float brightness = clamp(0.84 + effectiveDrive * 0.30, 0.80, 1.25);
-                fragColor.rgb = clamp(fragColor.rgb * brightness, 0.0, 1.0);
+                float brightness = clamp(0.84 + effectiveVal * 0.30, 0.80, 1.25);
+                fragColor.rgb = clamp(vColor.rgb * brightness, 0.0, 1.0);
+                fragColor.a = vColor.a;
             }
         """.trimIndent()
 
@@ -282,11 +272,7 @@ class DynamicScaleRenderer : GLSurfaceView.Renderer {
         discRatioHandle = GLES20.glGetUniformLocation(prog, "u_discRatio")
         barCountHandle = GLES20.glGetUniformLocation(prog, "u_barCount")
         mvpMatrixHandle = GLES20.glGetUniformLocation(prog, "uMVPMatrix")
-        timeHandle = GLES20.glGetUniformLocation(prog, "u_time")
         fftValuesHandle = GLES20.glGetUniformLocation(prog, "u_fftValues")
-        bassHandle = GLES20.glGetUniformLocation(prog, "u_bassValue")
-        midHighHandle = GLES20.glGetUniformLocation(prog, "u_midHighValue")
-        averageFftHandle = GLES20.glGetUniformLocation(prog, "u_averageFft")
         isPlayingHandle = GLES20.glGetUniformLocation(prog, "u_isPlaying")
         capRadiusWorldHandle = GLES20.glGetUniformLocation(prog, "u_capRadiusWorld")
         extraPaddingWorldHandle = GLES20.glGetUniformLocation(prog, "u_extraPaddingWorld")
@@ -330,51 +316,142 @@ class DynamicScaleRenderer : GLSurfaceView.Renderer {
 
         Matrix.setLookAtM(viewMatrix, 0, 0f, 0f, 3f, 0f, 0f, 0f, 0f, 1f, 0f)
 
-        val currentTime = SystemClock.elapsedRealtime()
-        val timeSec = (currentTime - startTime) / 1000f
-        val count = computedBarCount
+        val currentTimeNs = System.nanoTime()
+        val dtSec = ((currentTimeNs - lastFrameTimeNs) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
+        lastFrameTimeNs = currentTimeNs
 
+        val localRawFft = FloatArray(64)
         synchronized(fftLock) {
-            AudioVisualizerHelper.resampleSpectrum(
-                input = rawFftData,
-                inputCount = rawFftData.size,
-                output = resampledFftData,
-                outputCount = count,
-            )
+            System.arraycopy(rawFftData, 0, localRawFft, 0, 64)
+        }
 
-            if (isPlaying) {
-                AudioVisualizerHelper.applySpatialSmoothing(resampledFftData, spatialFftData, count)
-                AudioVisualizerHelper.interpolateSpectrum(
-                    current = smoothedFftData,
-                    target = spatialFftData,
-                    outArray = smoothedFftData,
-                    attackFactor = 0.70f,
-                    decayFactor = 0.24f,
-                )
-            } else {
-                AudioVisualizerHelper.decayToZero(
-                    current = smoothedFftData,
-                    outArray = smoothedFftData,
-                    decayFactor = 0.20f,
-                )
+        var totalTrackEnergy = 0f
+        for (b in 0 until 64) {
+            totalTrackEnergy += AudioVisualizerHelper.sanitize(localRawFft[b])
+        }
+        val avgTrackEnergy = (totalTrackEnergy / 64f).coerceIn(0f, 1f)
+
+        var isBeatTriggered = false
+        if (isPlaying) {
+            val currentBassEnergy = AudioVisualizerHelper.sanitize(
+                (localRawFft[0] + localRawFft[1] + localRawFft[2]) / 3f,
+            )
+            avgBassEnergy = (avgBassEnergy * 0.96f) + (currentBassEnergy * 0.04f)
+
+            val nowMs = SystemClock.elapsedRealtime()
+            if (currentBassEnergy > (avgBassEnergy * 1.32f + 0.035f) && (nowMs - lastBeatTimeMs) > 190L) {
+                isBeatTriggered = true
+                lastBeatTimeMs = nowMs
+                beatCounter++
+
+                // Asymmetric beat-seeded variation so some peaks tower over others
+                for (k in 0 until 8) {
+                    val seed = beatCounter * 2.39996f + k * 1.73205f
+                    val wave = 0.5f + 0.5f * sin(seed)
+                    sectorWeightTargets[k] = (0.42f + wave * 1.05f).coerceIn(0.40f, 1.45f)
+                }
+            }
+
+            // Very slow, rhythm-coupled wave drift (never replaces frequency bands)
+            wavePhaseRad = (wavePhaseRad + dtSec * (0.35f + avgTrackEnergy * 1.6f)) % (2f * PI.toFloat())
+
+            val weightAlpha = 1f - exp(-dtSec * 11.0f)
+            for (k in 0 until 8) {
+                sectorWeights[k] += (sectorWeightTargets[k] - sectorWeights[k]) * weightAlpha
+            }
+
+            val inputGain = (1.0f / (avgTrackEnergy * 0.75f + 0.07f)).coerceIn(2.4f, 7.0f)
+
+            for (k in 0 until 8) {
+                var bandSum = 0f
+                val range = bandRanges[k]
+                for (binIdx in range) {
+                    bandSum += AudioVisualizerHelper.sanitize(localRawFft[binIdx])
+                }
+                val bandAvg = bandSum / range.count().toFloat()
+                val boosted = (bandAvg * inputGain).coerceIn(0f, 1f)
+                val shaped = boosted.toDouble().pow(0.52).toFloat()
+
+                // Subtle frequency-coupled wave modulation so peaks visibly undulate
+                val waveMod = 0.88f + 0.12f * cos(wavePhaseRad + k * (PI.toFloat() * 0.5f))
+                sectorTargets[k] = (shaped * sectorWeights[k] * waveMod).coerceIn(0f, 1f)
+            }
+        } else {
+            for (k in 0 until 8) {
+                sectorTargets[k] = 0f
             }
         }
 
-        var bassSum = 0f
-        val bassBins = minOf(8, count)
-        for (i in 0 until bassBins) {
-            bassSum += smoothedFftData[i]
-        }
-        val bassValue = bassSum / bassBins.toFloat().coerceAtLeast(1f)
+        // Smooth jitter-free rise + gravity-assisted fall per sector peak
+        val riseRate = 16.0f
+        val gravityAccel = 2.9f
+        val deadzone = 0.002f
 
-        var midHighSum = 0f
-        val midStart = bassBins
-        val midEnd = count.coerceAtLeast(midStart + 1)
-        for (i in midStart until midEnd) {
-            midHighSum += smoothedFftData[i]
+        for (k in 0 until 8) {
+            val target = if (isPlaying) sectorTargets[k] else 0f
+            var curr = sectorHeights[k]
+            var vel = sectorVelocities[k]
+
+            val delta = target - curr
+            if (delta > deadzone) {
+                val attackFactor = 1f - exp(-riseRate * dtSec)
+                curr += delta * attackFactor
+                vel = 0f
+            } else if (curr > target) {
+                vel += gravityAccel * dtSec
+                curr -= vel * dtSec
+                if (curr <= target) {
+                    curr = target
+                    vel = 0f
+                }
+            } else {
+                curr = target
+                vel = 0f
+            }
+
+            sectorHeights[k] = curr.coerceIn(0f, 1f)
+            sectorVelocities[k] = vel
         }
-        val midHighValue = midHighSum / (midEnd - midStart).toFloat().coerceAtLeast(1f)
-        val averageFft = smoothedFftData.average().toFloat()
+
+        // --- 8-Sector Connected Sawtooth-Terraced Crown ---
+        // Peak at center of sector k -> stepped down into valley -> stepped back up to peak (k + 1)
+        val barCount = computedBarCount
+        val twoPi = 2.0f * PI.toFloat()
+        val sectorWidth = twoPi / 8.0f
+        val valleyFloor = if (isPlaying) (0.08f + 0.10f * avgTrackEnergy) else 0f
+
+        for (i in 0 until barCount) {
+            val angle = (i.toFloat() / barCount.toFloat()) * twoPi
+            val sectorPos = angle / sectorWidth // e.g. [0, 8)
+            val k = floor(sectorPos).toInt().coerceIn(0, 7)
+            val nextK = (k + 1) % 8
+            val localT = sectorPos - k // 0.0 at peak k, 0.5 at valley, 1.0 at peak (k + 1)
+
+            val peakA = sectorHeights[k]
+            val peakB = sectorHeights[nextK]
+            val localValley = (valleyFloor + 0.22f * minOf(peakA, peakB)).coerceIn(0f, 0.55f)
+
+            val height = if (localT <= 0.5f) {
+                // Descending terraced stairs from peakA down to localValley
+                val u = localT * 2.0f // 0 (peak) -> 1 (valley)
+                val stair = steppedRamp(u)
+                peakA - (peakA - localValley) * stair
+            } else {
+                // Ascending terraced stairs from localValley up to peakB
+                val u = (localT - 0.5f) * 2.0f // 0 (valley) -> 1 (peak)
+                val stair = steppedRamp(u)
+                localValley + (peakB - localValley) * stair
+            }
+
+            barsFftData[i] = height.coerceIn(0f, 1f)
+        }
+
+        frameCounter++
+        if (enableInstrumentationLogging && (frameCounter % 60L == 0L)) {
+            val dtMs = (dtSec * 1000f).toInt()
+            val heightsStr = sectorHeights.joinToString(", ") { "%.2f".format(it) }
+            Log.d("DynamicScaleRenderer", "dt=${dtMs}ms beat=$isBeatTriggered heights=[$heightsStr]")
+        }
 
         GLES20.glUseProgram(programId)
 
@@ -383,14 +460,10 @@ class DynamicScaleRenderer : GLSurfaceView.Renderer {
         val extraPaddingWorld = 4.2f * worldScale
         val aaMarginWorld = 1.9f * worldScale
 
-        if (timeHandle >= 0) GLES20.glUniform1f(timeHandle, timeSec)
         if (discRatioHandle >= 0) GLES20.glUniform1f(discRatioHandle, discRatio)
-        if (barCountHandle >= 0) GLES20.glUniform1f(barCountHandle, count.toFloat())
-        if (bassHandle >= 0) GLES20.glUniform1f(bassHandle, bassValue)
-        if (midHighHandle >= 0) GLES20.glUniform1f(midHighHandle, midHighValue)
-        if (averageFftHandle >= 0) GLES20.glUniform1f(averageFftHandle, averageFft)
+        if (barCountHandle >= 0) GLES20.glUniform1f(barCountHandle, barCount.toFloat())
         if (isPlayingHandle >= 0) GLES20.glUniform1f(isPlayingHandle, if (isPlaying) 1f else 0f)
-        if (fftValuesHandle >= 0) GLES20.glUniform1fv(fftValuesHandle, count, smoothedFftData, 0)
+        if (fftValuesHandle >= 0) GLES20.glUniform1fv(fftValuesHandle, barCount, barsFftData, 0)
         if (capRadiusWorldHandle >= 0) GLES20.glUniform1f(capRadiusWorldHandle, capRadiusWorld)
         if (extraPaddingWorldHandle >= 0) GLES20.glUniform1f(extraPaddingWorldHandle, extraPaddingWorld)
         if (aaMarginWorldHandle >= 0) GLES20.glUniform1f(aaMarginWorldHandle, aaMarginWorld)
@@ -398,7 +471,6 @@ class DynamicScaleRenderer : GLSurfaceView.Renderer {
         val stride = 11 * 4
 
         Matrix.setIdentityM(modelMatrix, 0)
-        Matrix.rotateM(modelMatrix, 0, timeSec * 3.0f, 0f, 0f, 1f)
         Matrix.multiplyMM(mvpMatrix, 0, projectionMatrix, 0, viewMatrix, 0)
         Matrix.multiplyMM(mvpMatrix, 0, mvpMatrix, 0, modelMatrix, 0)
         if (mvpMatrixHandle >= 0) {
@@ -411,25 +483,21 @@ class DynamicScaleRenderer : GLSurfaceView.Renderer {
                 GLES20.glEnableVertexAttribArray(positionHandle)
                 GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, stride, buffer)
             }
-
             if (colorHandle >= 0) {
                 buffer.position(3)
                 GLES20.glEnableVertexAttribArray(colorHandle)
                 GLES20.glVertexAttribPointer(colorHandle, 4, GLES20.GL_FLOAT, false, stride, buffer)
             }
-
             if (angleHandle >= 0) {
                 buffer.position(7)
                 GLES20.glEnableVertexAttribArray(angleHandle)
                 GLES20.glVertexAttribPointer(angleHandle, 1, GLES20.GL_FLOAT, false, stride, buffer)
             }
-
             if (quadCornerHandle >= 0) {
                 buffer.position(8)
                 GLES20.glEnableVertexAttribArray(quadCornerHandle)
                 GLES20.glVertexAttribPointer(quadCornerHandle, 2, GLES20.GL_FLOAT, false, stride, buffer)
             }
-
             if (elementTypeHandle >= 0) {
                 buffer.position(10)
                 GLES20.glEnableVertexAttribArray(elementTypeHandle)
@@ -444,6 +512,19 @@ class DynamicScaleRenderer : GLSurfaceView.Renderer {
             if (quadCornerHandle >= 0) GLES20.glDisableVertexAttribArray(quadCornerHandle)
             if (elementTypeHandle >= 0) GLES20.glDisableVertexAttribArray(elementTypeHandle)
         }
+    }
+
+    /**
+     * Quantized 4-step ramp [0 -> 1] with soft edges to avoid harsh aliasing.
+     */
+    private fun steppedRamp(u: Float): Float {
+        val clamped = u.coerceIn(0f, 1f)
+        val steps = 4f
+        val baseStep = floor(clamped * steps) / steps
+        val frac = (clamped * steps) - floor(clamped * steps)
+        val edge = ((frac - 0.72f) / 0.28f).coerceIn(0f, 1f)
+        val smoothEdge = edge * edge * (3f - 2f * edge)
+        return (baseStep + (smoothEdge / steps)).coerceIn(0f, 1f)
     }
 
     private fun loadShader(type: Int, shaderCode: String): Int {
