@@ -44,6 +44,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.sin
 
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.CircularVisualizerRegistry
@@ -235,27 +236,47 @@ fun NeonCircularVisualizer(
                         }
 
                         CircularVisualizerType.NEON_SINGULARITY_VORTEX -> {
-                            for (i in 0 until pointsCount) {
-                                val angle =
-                                    (2 * PI * i / pointsCount) + Math.toRadians(rotationAngle.toDouble())
-                                val amp = safeFft.getOrElse(i % safeFft.size) { 0.3f }
-                                val r = baseRadius + 4f + (amp * safeMaxOutward * 0.7f)
-                                val start = Offset(
-                                    (center.x + baseRadius * cos(angle)).toFloat(),
-                                    (center.y + baseRadius * sin(angle)).toFloat(),
-                                )
-                                val end = Offset(
-                                    (center.x + r * cos(angle)).toFloat(),
-                                    (center.y + r * sin(angle)).toFloat(),
-                                )
+                            val vortexBarCount = 120
+                            val angleStep = (2 * PI / vortexBarCount)
+                            val rotRad = Math.toRadians(rotationAngle.toDouble())
+                            val maxBarLen = safeMaxOutward * 0.92f
+                            val safeMaxRadius = (center.x - 2f).coerceAtLeast(baseRadius + 5f)
+
+                            for (i in 0 until vortexBarCount) {
+                                val angle = (i * angleStep) + rotRad
+                                val cosA = cos(angle).toFloat()
+                                val sinA = sin(angle).toFloat()
+
+                                val fftIdx = (i * safeFft.size / vortexBarCount) % safeFft.size
+                                val rawAmp = safeFft.getOrElse(fftIdx) { 0.3f }.coerceIn(0f, 1f)
+
+                                // Dynamic gain boost & non-linear power shaping for energetic wave peaks
+                                val boostedAmp = (rawAmp * 1.35f).coerceIn(0f, 1f)
+                                val shapedAmp = boostedAmp.toDouble().pow(0.68).toFloat()
+
+                                val extension = shapedAmp * maxBarLen
+                                val r = (baseRadius + 4f + extension).coerceAtMost(safeMaxRadius)
+
+                                val startX = center.x + baseRadius * cosA
+                                val startY = center.y + baseRadius * sinA
+                                val endX = center.x + r * cosA
+                                val endY = center.y + r * sinA
+
+                                val start = Offset(startX, startY)
+                                val end = Offset(endX, endY)
+
+                                // Dynamic color accent on high amplitude peaks
+                                val rayColor = if (rawAmp > 0.6f) neonPink else neonPurple
+
                                 drawLine(
-                                    color = neonPurple,
+                                    color = rayColor,
                                     start = start,
                                     end = end,
-                                    strokeWidth = 2f,
+                                    strokeWidth = 1.5f,
                                 )
                                 if (i % 2 == 0) {
-                                    drawCircle(neonPink, radius = 3f, center = end)
+                                    val particleColor = if (rawAmp > 0.5f) neonCyan else neonPink
+                                    drawCircle(particleColor, radius = 2.2f, center = end)
                                 }
                             }
                         }
