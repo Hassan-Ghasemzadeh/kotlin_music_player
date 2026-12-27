@@ -27,6 +27,7 @@ interface PlayerController : PlayerStateProvider, QueueManager {
     fun togglePlayPause()
     fun play() {}
     fun pause() {}
+    fun resumePlayback() {}
     fun playNext()
     fun playPrevious()
     fun playPrevious(forceToPreviousTrack: Boolean = false) {
