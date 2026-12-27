@@ -97,7 +97,8 @@ class LockScreenViewModel @Inject constructor(
             initialValue = false
         )
 
-    @OptIn(ExperimentalCoroutinesApi::class)
+
+    @kotlin.OptIn(ExperimentalCoroutinesApi::class)
     val currentLyric: StateFlow<Lyric?> = currentSong
         .flatMapLatest { song ->
             val songId = song?.id?.toLongOrNull() ?: -1L
