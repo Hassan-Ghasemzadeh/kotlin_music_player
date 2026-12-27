@@ -59,8 +59,8 @@ class PlayerViewModel @Inject constructor(
     private val getLyricForSongUseCase: GetLyricForSongUseCase,
     shakeDetectorFactory: ShakeDetectorFactory,
     private val stringResourceProvider: StringResourceProvider,
-    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
-    @MainDispatcher private val mainDispatcher: CoroutineDispatcher
+    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    @param:MainDispatcher private val mainDispatcher: CoroutineDispatcher
 ) : ViewModel() {
 
     val queue: StateFlow<List<SongUiModel>> = playerManager.queue
@@ -155,7 +155,8 @@ class PlayerViewModel @Inject constructor(
     val canSkipPrevious: StateFlow<Boolean> = playerManager.canSkipPrevious
     val canSkipNext: StateFlow<Boolean> = playerManager.canSkipNext
 
-    @OptIn(ExperimentalCoroutinesApi::class)
+
+    @kotlin.OptIn(ExperimentalCoroutinesApi::class)
     val currentLyric: StateFlow<Lyric?> = playerManager.currentSong
         .flatMapLatest { song ->
             val songId = song?.id?.toLongOrNull() ?: -1L
