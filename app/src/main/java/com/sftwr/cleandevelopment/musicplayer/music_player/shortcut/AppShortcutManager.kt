@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.os.Build
@@ -19,6 +20,7 @@ import com.sftwr.cleandevelopment.musicplayer.music_player.navigation.MainViewMo
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import androidx.core.graphics.createBitmap
 
 /**
  * Helper responsible for managing native launcher App Shortcuts (Quick Actions)
@@ -33,11 +35,14 @@ class AppShortcutManager @Inject constructor(
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) return
 
         val tintColor = palette.accentHex.toInt()
-        Log.d("AppShortcutManager", "Updating app shortcuts with palette: ${palette.id}, accent: #%08X".format(tintColor))
+        Log.d(
+            "AppShortcutManager",
+            "Updating app shortcuts with palette: ${palette.id}, accent: #%08X".format(tintColor)
+        )
 
         val density = context.resources.displayMetrics.density
-        val sizePx = (48 * density).toInt().coerceAtLeast(96)
-        val paddingPx = (6 * density).toInt()
+        val sizePx = (108 * density).toInt().coerceAtLeast(216)
+        val paddingPx = (sizePx * 0.18f).toInt()
         val iconSize = sizePx - (paddingPx * 2)
 
         fun createTintedIcon(resId: Int): IconCompat {
@@ -46,12 +51,17 @@ class AppShortcutManager @Inject constructor(
 
             drawable.colorFilter = PorterDuffColorFilter(tintColor, PorterDuff.Mode.SRC_IN)
 
-            val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+            val bitmap = createBitmap(sizePx, sizePx)
             val canvas = Canvas(bitmap)
+            canvas.drawColor(Color.WHITE)
             drawable.setBounds(paddingPx, paddingPx, paddingPx + iconSize, paddingPx + iconSize)
             drawable.draw(canvas)
 
-            return IconCompat.createWithBitmap(bitmap)
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                IconCompat.createWithAdaptiveBitmap(bitmap)
+            } else {
+                IconCompat.createWithBitmap(bitmap)
+            }
         }
 
         try {
@@ -61,7 +71,15 @@ class AppShortcutManager @Inject constructor(
                     "resume_playback_${p.id}",
                     "shuffle_all_${p.id}",
                     "favorites_${p.id}",
-                    "search_${p.id}"
+                    "search_${p.id}",
+                    "resume_playback_${p.id}_v2",
+                    "shuffle_all_${p.id}_v2",
+                    "favorites_${p.id}_v2",
+                    "search_${p.id}_v2",
+                    "resume_playback_${p.id}_v3",
+                    "shuffle_all_${p.id}_v3",
+                    "favorites_${p.id}_v3",
+                    "search_${p.id}_v3"
                 )
             } + listOf("resume_playback", "shuffle_all", "favorites", "search")
 
@@ -72,10 +90,10 @@ class AppShortcutManager @Inject constructor(
             }
             ShortcutManagerCompat.removeAllDynamicShortcuts(context)
 
-            val resumeId = "resume_playback_${palette.id}"
-            val shuffleId = "shuffle_all_${palette.id}"
-            val favoritesId = "favorites_${palette.id}"
-            val searchId = "search_${palette.id}"
+            val resumeId = "resume_playback_${palette.id}_v3"
+            val shuffleId = "shuffle_all_${palette.id}_v3"
+            val favoritesId = "favorites_${palette.id}_v3"
+            val searchId = "search_${palette.id}_v3"
 
             val resumeShortcut = ShortcutInfoCompat.Builder(context, resumeId)
                 .setShortLabel(context.getString(R.string.shortcut_resume_playback))
@@ -125,7 +143,8 @@ class AppShortcutManager @Inject constructor(
                 )
                 .build()
 
-            val shortcuts = listOf(resumeShortcut, shuffleShortcut, favoritesShortcut, searchShortcut)
+            val shortcuts =
+                listOf(resumeShortcut, shuffleShortcut, favoritesShortcut, searchShortcut)
             ShortcutManagerCompat.addDynamicShortcuts(context, shortcuts)
         } catch (e: Exception) {
             Log.e("AppShortcutManager", "Failed to update app shortcuts", e)
