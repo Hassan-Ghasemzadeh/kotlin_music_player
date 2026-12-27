@@ -35,8 +35,10 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Handle App Shortcut intent on initial launch
-        handleShortcutIntent(intent)
+        // Handle App Shortcut intent on initial launch (fresh start only, not config changes)
+        if (savedInstanceState == null) {
+            handleShortcutIntent(intent)
+        }
 
         // Initialize Tapsell SDK and pass mandatory Activity User Consent (GDPR compliance)
         adManager.initialize()
@@ -80,5 +82,6 @@ class MainActivity : AppCompatActivity() {
     private fun handleShortcutIntent(intent: Intent?) {
         val action = intent?.action ?: return
         mainViewModel.handleShortcutAction(action)
+        intent.action = null
     }
 }
