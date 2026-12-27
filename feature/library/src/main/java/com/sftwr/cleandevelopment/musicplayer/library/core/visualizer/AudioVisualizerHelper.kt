@@ -1,30 +1,25 @@
 package com.sftwr.cleandevelopment.musicplayer.library.core.visualizer
 
 import kotlin.math.exp
+import kotlin.math.floor
 import kotlin.math.hypot
-import kotlin.math.pow
 
 /**
  * Pure helper utility for FFT signal processing, magnitude normalization,
- * dynamic gain scaling, non-linear power curve shaping, spatial neighbor smoothing,
- * dynamic bar-count calculation, spectrum resampling, fast attack / controlled decay interpolation,
- * and pause decay convergence.
+ * dynamic gain scaling, spatial neighbor smoothing, dynamic bar-count calculation,
+ * spectrum resampling, temporal attack/decay interpolation, and pause decay convergence.
  */
 object AudioVisualizerHelper {
 
     private var peakAmplitude: Float = 0.5f
 
     /**
-     * Dynamically computes the target bar count for a circular radial visualizer ring
-     * based on ring circumference, bar thickness, and minimum arc gap.
-     *
-     * @param ringRadiusPx Radius of the base ring in pixels.
-     * @param barThicknessPx Stroke thickness of each radial bar in pixels.
-     * @param minGapPx Minimum desired gap between adjacent radial bars in pixels.
-     * @param minBars Minimum allowable bar count constraint (default 24).
-     * @param maxBars Maximum allowable bar count constraint (default 96).
-     * @return Computed bar count clamped to [minBars, maxBars].
+     * Resets adaptive AGC peak state (useful on track change or visualizer re-init).
      */
+    fun resetPeakAmplitude(initialPeak: Float = 0.5f) {
+        peakAmplitude = sanitize(initialPeak).coerceIn(0.2f, 1.0f)
+    }
+
     fun calculateBarCount(
         ringRadiusPx: Float,
         barThicknessPx: Float,
@@ -37,15 +32,10 @@ object AudioVisualizerHelper {
         val safeGap = minGapPx.coerceAtLeast(0.5f)
         val stepPx = barThicknessPx + safeGap
         if (stepPx <= 0f) return minBars
-        val computed = kotlin.math.floor(circumference / stepPx).toInt()
+        val computed = floor(circumference / stepPx).toInt()
         return computed.coerceIn(minBars, maxBars)
     }
 
-    /**
-     * Resamples an input spectrum array of size [inputCount] to an output spectrum array
-     * of size [outputCount] using linear interpolation.
-     * Reuses [output] buffer to avoid per-frame allocations.
-     */
     fun resampleSpectrum(
         input: FloatArray,
         inputCount: Int,
@@ -80,34 +70,41 @@ object AudioVisualizerHelper {
 
     /**
      * Processes raw FFT bytes from [android.media.audiofx.Visualizer] into a normalized,
-     * power-curved frequency spectrum array of size [bandsCount].
-     * Reuses [outArray] to eliminate per-frame allocations.
+     * log-spaced frequency spectrum array of size [bandsCount] without double power-shaping.
      */
     fun processFft(
         bytes: ByteArray?,
         bandsCount: Int = 64,
         outArray: FloatArray,
     ) {
+        val safeBands = minOf(bandsCount, outArray.size)
+        if (safeBands <= 0) return
+
         if ((bytes == null) || (bytes.size < 4)) {
-            for (i in 0 until minOf(bandsCount, outArray.size)) {
+            for (i in 0 until safeBands) {
                 outArray[i] = 0f
             }
+            peakAmplitude = (peakAmplitude * 0.92f).coerceAtLeast(0.40f)
             return
         }
 
         val totalBytes = bytes.size
         val numComplexBins = (totalBytes / 2) - 1
+        if (numComplexBins <= 1) {
+            for (i in 0 until safeBands) {
+                outArray[i] = 0f
+            }
+            return
+        }
 
         val alpha = 2.8f
         val expAlphaMinusOne = exp(alpha) - 1f
 
         var currentMaxRaw = 0f
 
-        for (i in 0 until bandsCount) {
-            if (i >= outArray.size) break
-
-            val fStart = i.toFloat() / bandsCount
-            val fEnd = (i + 1).toFloat() / bandsCount
+        for (i in 0 until safeBands) {
+            val fStart = i.toFloat() / safeBands
+            val fEnd = (i + 1).toFloat() / safeBands
 
             val kStart = (1 + (numComplexBins - 1) * (exp(alpha * fStart) - 1f) / expAlphaMinusOne)
                 .toInt().coerceIn(1, numComplexBins)
@@ -129,34 +126,28 @@ object AudioVisualizerHelper {
                 }
             }
 
-            val rawMag = if (binCount > 0) magSum / binCount else 0f
-            val shapedMag = sanitize(rawMag.toDouble().pow(0.55).toFloat())
-            outArray[i] = shapedMag
+            val rawMag = sanitize(if (binCount > 0) magSum / binCount else 0f)
+            outArray[i] = rawMag
 
-            if (shapedMag > currentMaxRaw) {
-                currentMaxRaw = shapedMag
+            if (rawMag > currentMaxRaw) {
+                currentMaxRaw = rawMag
             }
         }
 
         if (currentMaxRaw > peakAmplitude) {
-            peakAmplitude += (currentMaxRaw - peakAmplitude) * 0.4f
+            peakAmplitude += (currentMaxRaw - peakAmplitude) * 0.35f
         } else {
-            peakAmplitude = (peakAmplitude * 0.985f).coerceAtLeast(0.4f)
+            val decayRate = if (currentMaxRaw < 0.02f) 0.94f else 0.988f
+            peakAmplitude = (peakAmplitude * decayRate).coerceAtLeast(0.40f)
         }
 
-        val gain = 0.85f / peakAmplitude.coerceAtLeast(0.1f)
+        val gain = 0.85f / peakAmplitude.coerceAtLeast(0.15f)
 
-        for (i in 0 until bandsCount) {
-            if (i >= outArray.size) break
-            val scaled = outArray[i] * gain
-            outArray[i] = sanitize(scaled).coerceIn(0f, 1f)
+        for (i in 0 until safeBands) {
+            outArray[i] = sanitize(outArray[i] * gain).coerceIn(0f, 1f)
         }
     }
 
-    /**
-     * Applies spatial neighbor smoothing across circular radial frequency bins.
-     * Reuses [outArray] to store smoothed targets.
-     */
     fun applySpatialSmoothing(
         input: FloatArray,
         outArray: FloatArray,
@@ -171,14 +162,11 @@ object AudioVisualizerHelper {
             val prev = sanitize(input[prevIdx])
             val curr = sanitize(input[i])
             val next = sanitize(input[nextIdx])
-            val smoothed = (prev * 0.22f) + (curr * 0.56f) + (next * 0.22f)
+            val smoothed = (prev * 0.15f) + (curr * 0.70f) + (next * 0.15f)
             outArray[i] = sanitize(smoothed).coerceIn(0f, 1f)
         }
     }
 
-    /**
-     * Interpolates [current] spectrum towards [target] spectrum with fast attack and controlled decay.
-     */
     fun interpolateSpectrum(
         current: FloatArray,
         target: FloatArray,
@@ -191,33 +179,51 @@ object AudioVisualizerHelper {
             val currVal = sanitize(current[i])
             val targetVal = sanitize(target[i])
             val delta = targetVal - currVal
-            val step = if (delta > 0f) attackFactor else decayFactor
-            val newVal = currVal + (delta * step)
-            outArray[i] = sanitize(newVal).coerceIn(0f, 1f)
+            val step = if (delta > 0f) attackFactor.coerceIn(0f, 1f) else decayFactor.coerceIn(0f, 1f)
+            outArray[i] = sanitize(currVal + (delta * step)).coerceIn(0f, 1f)
         }
     }
 
-    /**
-     * Smoothly decays all values in [current] towards 0 (resting state) over ~180-250ms.
-     * Reuses [outArray].
-     */
+    fun interpolateSpectrum(
+        current: FloatArray,
+        target: FloatArray,
+        outArray: FloatArray,
+        dtSec: Float,
+        attackRatePerSec: Float = 18f,
+        decayRatePerSec: Float = 7f,
+    ) {
+        val safeDt = dtSec.coerceIn(0.001f, 0.05f)
+        val attackAlpha = 1f - exp(-attackRatePerSec * safeDt)
+        val decayAlpha = 1f - exp(-decayRatePerSec * safeDt)
+        interpolateSpectrum(current, target, outArray, attackAlpha, decayAlpha)
+    }
+
     fun decayToZero(
         current: FloatArray,
         outArray: FloatArray,
         decayFactor: Float = 0.25f,
     ) {
         val count = minOf(current.size, outArray.size)
+        val safeDecay = decayFactor.coerceIn(0f, 1f)
         for (i in 0 until count) {
             val currVal = sanitize(current[i])
-            val newVal = currVal * (1f - decayFactor)
+            val newVal = currVal * (1f - safeDecay)
             val finalVal = if (newVal < 0.001f) 0f else newVal
             outArray[i] = sanitize(finalVal).coerceIn(0f, 1f)
         }
     }
 
-    /**
-     * Sanitizes Float value against NaN or Infinite values.
-     */
+    fun decayToZero(
+        current: FloatArray,
+        outArray: FloatArray,
+        dtSec: Float,
+        decayRatePerSec: Float = 8f,
+    ) {
+        val safeDt = dtSec.coerceIn(0.001f, 0.05f)
+        val alpha = 1f - exp(-decayRatePerSec * safeDt)
+        decayToZero(current, outArray, alpha)
+    }
+
     fun sanitize(value: Float): Float {
         return if (value.isNaN() || value.isInfinite()) 0f else value
     }
