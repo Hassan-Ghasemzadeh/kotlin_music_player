@@ -63,6 +63,7 @@ class PlayerManager @Inject internal constructor(
     private val queueCoordinator: PlaybackQueueCoordinator,
     private val audioFxController: AudioFxController,
     private val playbackServiceLauncher: PlaybackServiceLauncher,
+    private val mediaControllerManager: MediaControllerManager,
     private val stateSyncManager: PlaybackStatePersister,
     private val artworkCacheManager: ArtworkCacheManager,
 ) : PlayerController, PlayerControlBridge {
@@ -112,6 +113,7 @@ class PlayerManager @Inject internal constructor(
     private var isRestoredOnStartup = false
     private var restoredPositionMs: Long = 0L
     private var isQueuePreparedForRestoredSong = false
+    private var pendingResumePlayback = false
     private var queueJob: Job? = null
     private var isSettingQueue = false
 
@@ -332,9 +334,13 @@ class PlayerManager @Inject internal constructor(
                     }
                     isRestoredOnStartup = true
                     attachRestoredQueueAndPreparePlayerIfNeeded()
+                    checkAndExecutePendingResumePlayback()
                 }
             } else {
-                isRestoredOnStartup = true
+                withContext(mainDispatcher) {
+                    isRestoredOnStartup = true
+                    checkAndExecutePendingResumePlayback()
+                }
             }
         }
 
@@ -451,6 +457,9 @@ class PlayerManager @Inject internal constructor(
             }
         }
         attachRestoredQueueAndPreparePlayerIfNeeded()
+        if (pendingResumePlayback) {
+            checkAndExecutePendingResumePlayback()
+        }
     }
 
     suspend fun getSavedLastPlayedSongId(): String? {
@@ -899,10 +908,36 @@ class PlayerManager @Inject internal constructor(
         settingsAdapter.stopObservingSettings()
     }
 
-    fun resumePlayback() {
+    private fun checkAndExecutePendingResumePlayback() {
         runOnMainThread {
-            if (!crossfadeCoordinator.isPlayerActive(crossfadeCoordinator.currentPlayer)) {
-                togglePlayPause()
+            if (pendingResumePlayback) {
+                pendingResumePlayback = false
+                Log.d(TAG, "Executing pending cold-start resumePlayback.")
+                resumePlaybackInternal()
+            }
+        }
+    }
+
+    override fun resumePlayback() {
+        runOnMainThread {
+            Log.d(TAG, "resumePlayback called. isRestoredOnStartup=$isRestoredOnStartup, currentSong=${_currentSong.value?.id}, isPlaying=${_isPlaying.value}")
+            mediaControllerManager.connect()
+            startPlaybackService()
+            if (!isRestoredOnStartup) {
+                pendingResumePlayback = true
+                Log.d(TAG, "Startup restoration in progress; buffered pendingResumePlayback = true")
+            } else {
+                resumePlaybackInternal()
+            }
+        }
+    }
+
+    private fun resumePlaybackInternal() {
+        runOnMainThread {
+            mediaControllerManager.connect()
+            startPlaybackService()
+            if (!_isPlaying.value) {
+                playInternal(requestFocus = true, reason = "resumePlaybackShortcut")
             }
         }
     }
