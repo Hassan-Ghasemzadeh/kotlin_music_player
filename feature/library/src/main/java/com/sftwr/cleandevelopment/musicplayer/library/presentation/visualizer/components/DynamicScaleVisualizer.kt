@@ -1,11 +1,6 @@
 package com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.components
 
-import com.sftwr.cleandevelopment.musicplayer.library.presentation.visualizer.renderers.DynamicScaleRenderer
-
 import android.graphics.Bitmap
-import android.graphics.PixelFormat
-import android.opengl.GLSurfaceView
-import android.view.View
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -41,11 +36,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Jetpack Compose wrapper for the OpenGL-based DynamicScale visualizer.
- * Renders 64 discrete radial frequency bars surrounding a central circular album art disc.
+ * Jetpack Compose wrapper for [RadialVisualizerView].
+ * Renders 112 discrete radial frequency bars in an 8-sector continuous terraced wave crown
+ * surrounding a central circular album art disc.
  *
- * Size, radii, aspect ratio, padding, spacing, and inner album disc dimensions
- * are strictly locked to preserve visual identity.
+ * Visualizer canvas is generously sized relative to [discRatio] so tall peak bars
+ * step outward without window or surface clipping.
  */
 @Composable
 fun DynamicScaleVisualizer(
@@ -58,11 +54,6 @@ fun DynamicScaleVisualizer(
     discSize: Dp = Dp.Unspecified,
 ) {
     val context = LocalContext.current
-    val renderer = remember { DynamicScaleRenderer() }
-
-    renderer.updateFft(fftData)
-    renderer.discRatio = discRatio
-    renderer.isPlaying = isPlaying
 
     val albumArtBytes by produceState<Bitmap?>(initialValue = null, key1 = albumArtUrl) {
         value = if (!albumArtUrl.isNullOrBlank()) {
@@ -74,29 +65,24 @@ fun DynamicScaleVisualizer(
         }
     }
 
-    val glSurfaceView = remember {
-        GLSurfaceView(context).apply {
-            setEGLConfigChooser(8, 8, 8, 8, 16, 0)
-            holder.setFormat(PixelFormat.TRANSLUCENT)
-            setZOrderOnTop(true)
-            setEGLContextClientVersion(2)
-            setRenderer(renderer)
-            renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+    val visualizerView = remember {
+        RadialVisualizerView(context).apply {
+            this.discRatio = discRatio
+            this.isPlaying = isPlaying
         }
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, glSurfaceView) {
+    DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
-                    glSurfaceView.onPause()
+                    visualizerView.pause()
                 }
                 Lifecycle.Event.ON_RESUME -> {
-                    glSurfaceView.onResume()
-                }
-                Lifecycle.Event.ON_DESTROY -> {
-                    glSurfaceView.onPause()
+                    if (isPlaying) {
+                        visualizerView.resume()
+                    }
                 }
                 else -> {}
             }
@@ -104,7 +90,7 @@ fun DynamicScaleVisualizer(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            glSurfaceView.onPause()
+            visualizerView.pause()
         }
     }
 
@@ -113,23 +99,21 @@ fun DynamicScaleVisualizer(
         contentAlignment = Alignment.Center,
     ) {
         val maxAvailable = minOf(this.maxWidth, this.maxHeight)
-        val effectiveSize = if ((size != Dp.Unspecified) && (size < maxAvailable)) size else maxAvailable
-        val actualDiscSize = if (discSize != Dp.Unspecified) discSize else effectiveSize * discRatio
+        val containerSize = if ((size != Dp.Unspecified) && (size < maxAvailable)) size else maxAvailable
+        val actualDiscSize = if (discSize != Dp.Unspecified) discSize else containerSize * discRatio
 
         Box(
-            modifier = Modifier.size(effectiveSize),
+            modifier = Modifier.size(containerSize),
             contentAlignment = Alignment.Center,
         ) {
-            // Layer 1: OpenGL Audio-Reactive Dynamic Scale Radial Bar Ring Overlay
+            // Layer 1: Canvas-backed Audio-Reactive Radial Visualizer View
             AndroidView(
-                factory = { glSurfaceView },
-                modifier = Modifier.size(effectiveSize),
+                factory = { visualizerView },
+                modifier = Modifier.fillMaxSize(),
             ) { view ->
-                renderer.updateFft(fftData)
-                renderer.discRatio = discRatio
-                renderer.isPlaying = isPlaying
-                view.visibility = View.VISIBLE
-                view.onResume()
+                view.updateFft(fftData)
+                view.discRatio = discRatio
+                view.isPlaying = isPlaying
             }
 
             // Layer 2: Central Circular Album Art Disc
