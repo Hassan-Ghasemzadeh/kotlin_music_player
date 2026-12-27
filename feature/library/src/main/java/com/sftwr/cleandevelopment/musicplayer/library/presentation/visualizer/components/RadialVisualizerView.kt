@@ -115,18 +115,6 @@ class RadialVisualizerView @JvmOverloads constructor(
         strokeJoin = Paint.Join.ROUND
     }
 
-    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeCap = Paint.Cap.ROUND
-        strokeJoin = Paint.Join.ROUND
-        color = Color.argb(165, 255, 180, 50)
-    }
-
-    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
-        color = Color.argb(200, 255, 160, 80)
-    }
-
     // Gradient Color Cache per Bar Index (128 entries max)
     private val cachedBarColors = IntArray(maxSupportedBars)
 
@@ -215,7 +203,7 @@ class RadialVisualizerView @JvmOverloads constructor(
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         val minDim = minOf(w, h).toFloat().coerceAtLeast(1f)
-        val ringRadiusPx = (minDim / 2f) * (discRatio + 0.008f)
+        val ringRadiusPx = (minDim / 2f) * (discRatio + 0.02f)
         val scaledThickness = ((minDim / 350f) * 5.8f).coerceIn(4.8f, 7.5f)
         barThicknessPx = scaledThickness
         val minGapPx = (scaledThickness * 0.42f).coerceIn(2.2f, 3.8f)
@@ -384,8 +372,8 @@ class RadialVisualizerView @JvmOverloads constructor(
         }
 
         // --- Canvas Geometry Drawing ---
-        val innerRadiusPx = (minDim / 2f) * (discRatio + 0.008f)
-        val maxBarExtensionPx = (minDim / 2f) * 0.125f
+        val innerRadiusPx = (minDim / 2f) * (discRatio + 0.02f)
+        val maxBarExtensionPx = (minDim / 2f) * 0.115f
         val minBarExtensionPx = (minDim / 2f) * 0.005f
 
         barPaint.strokeWidth = barThicknessPx
@@ -405,18 +393,7 @@ class RadialVisualizerView @JvmOverloads constructor(
 
             barPaint.color = cachedBarColors[i]
             canvas.drawLine(startX, startY, endX, endY, barPaint)
-
-            // Outer Tick Dot
-            val tickRadiusPx = (barThicknessPx * 0.22f).coerceIn(1.2f, 2.5f)
-            val tickDistPx = innerRadiusPx + barLenPx + (barThicknessPx * 0.85f)
-            val tickX = centerX + (dirX * tickDistPx)
-            val tickY = centerY + (dirY * tickDistPx)
-            canvas.drawCircle(tickX, tickY, tickRadiusPx, dotPaint)
         }
-
-        // Base Ring Stroke
-        ringPaint.strokeWidth = (barThicknessPx * 0.16f).coerceIn(1.0f, 2.2f)
-        canvas.drawCircle(centerX, centerY, innerRadiusPx, ringPaint)
     }
 
     private fun softTerrace(u: Float): Float {
