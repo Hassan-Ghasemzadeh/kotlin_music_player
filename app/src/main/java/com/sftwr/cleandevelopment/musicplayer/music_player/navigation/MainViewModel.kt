@@ -95,18 +95,18 @@ class MainViewModel @Inject constructor(
         if (action.isNullOrBlank()) return
         viewModelScope.launch {
             when (action) {
-                ACTION_RESUME_PLAYBACK -> {
+                ACTION_RESUME_PLAYBACK, "com.sftwr.cleandevelopment.musicplayer.ACTION_RESUME_PLAYBACK" -> {
                     playerManager.resumePlayback()
                     _shortcutCommand.value = ShortcutCommand.ResumePlayback
                 }
-                ACTION_SHUFFLE_ALL -> {
+                ACTION_SHUFFLE_ALL, "com.sftwr.cleandevelopment.musicplayer.ACTION_SHUFFLE_ALL" -> {
                     playerManager.shuffleAll()
                     _shortcutCommand.value = ShortcutCommand.ShuffleAll
                 }
-                ACTION_OPEN_FAVORITES -> {
+                ACTION_OPEN_FAVORITES, "com.sftwr.cleandevelopment.musicplayer.ACTION_OPEN_FAVORITES" -> {
                     _shortcutCommand.value = ShortcutCommand.OpenFavorites
                 }
-                ACTION_OPEN_SEARCH -> {
+                ACTION_OPEN_SEARCH, "com.sftwr.cleandevelopment.musicplayer.ACTION_OPEN_SEARCH" -> {
                     _shortcutCommand.value = ShortcutCommand.OpenSearch
                 }
             }
