@@ -70,6 +70,7 @@ class ServiceSessionCallback(
         )
     }
 
+    @Deprecated("Deprecated in Java")
     @Suppress("DEPRECATION")
     override fun onPlayerCommandRequest(
         session: MediaSession,
