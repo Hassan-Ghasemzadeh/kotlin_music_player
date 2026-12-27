@@ -9,12 +9,6 @@ enum class VisualizerStyle(
     val description: String,
     val type: CircularVisualizerType
 ) {
-    NEON_FREQUENCY_BARS(
-        id = "neon_frequency_bars",
-        title = "Neon Frequency Bars",
-        description = "Rhythmic frequency bars expanding dynamically to the beat",
-        type = CircularVisualizerType.NEON_FREQUENCY_BARS,
-    ),
     NEON_ORBITAL_WAVE(
         id = "circular_wave",
         title = "Circular Wave",
@@ -27,41 +21,12 @@ enum class VisualizerStyle(
         description = "Geometric polygon matrix with interconnected spectrum lines",
         type = CircularVisualizerType.NEON_POLYGON_RING
     ),
-    SPIRAL_PULSE(
-        id = "spiral_pulse",
-        title = "Spiral Pulse",
-        description = "Pulsing spiral waves synchronized with the audio rhythm",
-        type = CircularVisualizerType.NEON_SPIRAL_PULSE
-    ),
-    CRYSTAL_MATRIX(
-        id = "crystal_matrix",
-        title = "Crystal Matrix",
-        description = "Crystalline matrix layout shifting with sound intensity",
-        type = CircularVisualizerType.NEON_CRYSTAL_MATRIX
-    ),
-    CYMATICS_PATTERN(
-        id = "cymatics_pattern",
-        title = "Cymatics Pattern",
-        description = "Cymatics geometric sound pattern visualization",
-        type = CircularVisualizerType.NEON_CYMATICS_PATTERN
-    ),
-    FRACTAL_FLOWER(
-        id = "fractal_flower",
-        title = "Fractal Flower",
-        description = "Fractal flower blooming and shrinking with audio beats",
-        type = CircularVisualizerType.NEON_FRACTAL_FLOWER
-    ),
+
     SINGULARITY_VORTEX(
         id = "singularity_vortex",
         title = "Singularity Vortex",
         description = "Rotating gravitational vortex swallowing sound waves",
         type = CircularVisualizerType.NEON_SINGULARITY_VORTEX
-    ),
-    HYPERSPACE_TUNNEL(
-        id = "hyperspace_tunnel",
-        title = "Hyperspace Tunnel",
-        description = "3D light-speed hyperspace tunnel moving toward the user",
-        type = CircularVisualizerType.NEON_HYPERSPACE_TUNNEL
     ),
     NEURAL_SYNAPSE(
         id = "neural_synapse",
@@ -81,12 +46,7 @@ enum class VisualizerStyle(
         description = "Digital matrix grid rising with audio frequency waves",
         type = CircularVisualizerType.NEON_CYBER_MATRIX_GRID
     ),
-    GRAVITATIONAL_RING(
-        id = "gravitational_ring",
-        title = "Gravitational Ring",
-        description = "Curved gravitational ring resembling space lensing",
-        type = CircularVisualizerType.NEON_GRAVITATIONAL_RING
-    ),
+
     CRYSTAL_SONIC(
         id = "crystal_sonic",
         title = "Crystal Sonic",
@@ -98,12 +58,6 @@ enum class VisualizerStyle(
         title = "Dynamic Scale",
         description = "Rhythmic frequency bars expanding dynamically to the beat",
         type = CircularVisualizerType.DYNAMIC_SCALE
-    ),
-    EXPLOSIVE_PARTICLES(
-        id = "explosive_particles",
-        title = "Explosive Particles",
-        description = "Explosive particle burst emission surrounding central album art",
-        type = CircularVisualizerType.EXPLOSIVE_PARTICLES
     ),
     PSYCHEDELIC_WAVES(
         id = "psychedelic_waves",
