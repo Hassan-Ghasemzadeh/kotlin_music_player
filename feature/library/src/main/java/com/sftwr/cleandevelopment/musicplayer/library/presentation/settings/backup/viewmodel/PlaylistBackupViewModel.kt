@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistRestoreResult
 import com.sftwr.cleandevelopment.musicplayer.domain.model.RestoreConflictPolicy
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.AnalyzeCustomPlaylistsImportUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.ExportCustomPlaylistsUseCase
@@ -104,30 +105,37 @@ class PlaylistBackupViewModel @Inject constructor(
     }
 
     fun importPlaylists(uri: Uri) {
+        importPlaylists(listOf(uri))
+    }
+
+    fun importPlaylists(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
+            _uiState.update { it.copy(isLoading = true, restoreProgress = 1 to uris.size, lastRestoreResult = null) }
             try {
-                val analysis = analyzeCustomPlaylistsImportUseCase(uri)
+                val analysis = analyzeCustomPlaylistsImportUseCase(uris)
                 if (analysis.hasConflicts) {
                     _uiState.update {
                         it.copy(
                             isLoading = false,
                             conflictAnalysis = analysis,
-                            pendingRestoreUri = uri,
+                            pendingRestoreUris = uris,
                             applyToAllConflicting = true,
                             globalConflictPolicy = RestoreConflictPolicy.MERGE,
-                            perPlaylistConflictPolicies = emptyMap()
+                            perPlaylistConflictPolicies = emptyMap(),
+                            restoreProgress = null
                         )
                     }
                 } else {
                     executeRestore(
-                        uri = uri,
+                        uris = uris,
                         defaultPolicy = RestoreConflictPolicy.MERGE,
                         playlistPolicies = emptyMap()
                     )
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(isLoading = false) }
+                _uiState.update { it.copy(isLoading = false, restoreProgress = null) }
                 val msg = runCatching {
                     context.getString(R.string.toast_playlists_restore_failed, e.localizedMessage ?: "")
                 }.getOrDefault("Failed to restore playlists: ${e.localizedMessage ?: ""}")
@@ -155,14 +163,17 @@ class PlaylistBackupViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 conflictAnalysis = null,
-                pendingRestoreUri = null,
-                isLoading = false
+                pendingRestoreUris = emptyList(),
+                isLoading = false,
+                restoreProgress = null
             )
         }
     }
 
     fun confirmRestore() {
-        val uri = uiState.value.pendingRestoreUri ?: return
+        val uris = uiState.value.pendingRestoreUris
+        if (uris.isEmpty()) return
+
         val applyToAll = uiState.value.applyToAllConflicting
         val globalPolicy = uiState.value.globalConflictPolicy
         val perPlaylist = uiState.value.perPlaylistConflictPolicies
@@ -172,9 +183,9 @@ class PlaylistBackupViewModel @Inject constructor(
             try {
                 val defaultPolicy = if (applyToAll) globalPolicy else RestoreConflictPolicy.MERGE
                 val policiesMap = if (applyToAll) emptyMap() else perPlaylist
-                executeRestore(uri, defaultPolicy, policiesMap)
+                executeRestore(uris, defaultPolicy, policiesMap)
             } catch (e: Exception) {
-                _uiState.update { it.copy(isLoading = false, pendingRestoreUri = null) }
+                _uiState.update { it.copy(isLoading = false, pendingRestoreUris = emptyList(), restoreProgress = null) }
                 val msg = runCatching {
                     context.getString(R.string.toast_playlists_restore_failed, e.localizedMessage ?: "")
                 }.getOrDefault("Failed to restore playlists: ${e.localizedMessage ?: ""}")
@@ -184,13 +195,34 @@ class PlaylistBackupViewModel @Inject constructor(
     }
 
     private suspend fun executeRestore(
-        uri: Uri,
+        uris: List<Uri>,
         defaultPolicy: RestoreConflictPolicy,
         playlistPolicies: Map<String, RestoreConflictPolicy>
     ) {
-        val result = importCustomPlaylistsUseCase(uri, defaultPolicy, playlistPolicies)
-        _uiState.update { it.copy(isLoading = false, pendingRestoreUri = null, conflictAnalysis = null) }
-        val summaryMessage = runCatching {
+        _uiState.update { it.copy(isLoading = true, restoreProgress = 1 to uris.size) }
+        val result = importCustomPlaylistsUseCase(
+            uri = uris,
+            defaultPolicy = defaultPolicy,
+            playlistPolicies = playlistPolicies,
+            onProgress = { current, total ->
+                _uiState.update { it.copy(restoreProgress = current to total) }
+            }
+        )
+        _uiState.update {
+            it.copy(
+                isLoading = false,
+                pendingRestoreUris = emptyList(),
+                conflictAnalysis = null,
+                restoreProgress = null,
+                lastRestoreResult = result
+            )
+        }
+        val summaryMessage = buildRestoreSummaryMessage(result)
+        _eventFlow.emit(UiEvent.ShowToast(summaryMessage))
+    }
+
+    private fun buildRestoreSummaryMessage(result: PlaylistRestoreResult): String {
+        val successText = runCatching {
             context.getString(
                 R.string.toast_playlists_restore_summary,
                 result.importedCount,
@@ -199,7 +231,17 @@ class PlaylistBackupViewModel @Inject constructor(
                 result.replacedCount
             )
         }.getOrDefault("Restored: ${result.importedCount} created, ${result.mergedCount} merged, ${result.skippedCount} skipped, ${result.replacedCount} replaced")
-        _eventFlow.emit(UiEvent.ShowToast(summaryMessage))
+
+        return if (result.failedFiles.isEmpty()) {
+            if (result.totalFiles > 1) {
+                "Batch Restore Complete (${result.successfulFilesCount}/${result.totalFiles} files succeeded):\n$successText"
+            } else {
+                successText
+            }
+        } else {
+            val failedNames = result.failedFiles.joinToString(", ") { it.fileName }
+            "Batch Restore (${result.successfulFilesCount}/${result.totalFiles} files succeeded):\n$successText\nFailed files: $failedNames"
+        }
     }
 
     sealed interface UiEvent {
