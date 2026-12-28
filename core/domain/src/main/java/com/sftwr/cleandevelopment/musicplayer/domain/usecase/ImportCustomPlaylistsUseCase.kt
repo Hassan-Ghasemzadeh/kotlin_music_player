@@ -14,8 +14,9 @@ class ImportCustomPlaylistsUseCase @Inject constructor(
     suspend operator fun invoke(
         uri: Any,
         defaultPolicy: RestoreConflictPolicy = RestoreConflictPolicy.MERGE,
-        playlistPolicies: Map<String, RestoreConflictPolicy> = emptyMap()
+        playlistPolicies: Map<String, RestoreConflictPolicy> = emptyMap(),
+        onProgress: ((current: Int, total: Int) -> Unit)? = null
     ): PlaylistRestoreResult {
-        return playlistRepository.importCustomPlaylists(uri, defaultPolicy, playlistPolicies)
+        return playlistRepository.importCustomPlaylists(uri, defaultPolicy, playlistPolicies, onProgress)
     }
 }
