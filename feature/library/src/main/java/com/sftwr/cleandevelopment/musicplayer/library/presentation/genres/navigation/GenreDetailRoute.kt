@@ -77,6 +77,8 @@ fun GenreDetailRoute(
         showBatchDeleteDialog = uiState.showBatchDeleteDialog,
         onSortFieldSelected = { field -> viewModel.onSortFieldSelected(field) },
         onToggleSortDirection = { viewModel.onToggleSortDirection() },
+        onSelectClick = { viewModel.onEnterSelectionMode() },
+        onShuffleAllClick = { viewModel.onShuffleAll() },
         onSongClick = { songId -> viewModel.onSongClicked(songId) },
         onSongLongClick = { songId -> viewModel.onSongLongClick(songId) },
         onUpdateSelection = { newSelection -> viewModel.onUpdateSelection(newSelection) },
