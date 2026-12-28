@@ -88,6 +88,8 @@ import com.sftwr.cleandevelopment.musicplayer.library.core.util.extractAlbumArt
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.rememberPlayerAwareBottomPadding
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.AddToPlaylistDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.BatchDeleteConfirmationDialog
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.dragToSelect
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.rememberDragSelectSession
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.ScrollToTopButton
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.SongDropdownMenu
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.viewmodel.TracksViewModel
@@ -310,13 +312,39 @@ fun TracksScreen(
 
                         else -> {
                             val bottomPadding = rememberPlayerAwareBottomPadding(isSelectionMode = uiState.multiSelectState.isSelectionMode)
+                            val dragSelectSession = rememberDragSelectSession(listState)
+                            val isUserScrollEnabled = !(uiState.multiSelectState.isSelectionMode && dragSelectSession.isDragActive)
 
                             Box(modifier = Modifier.fillMaxSize()) {
                                 LazyColumn(
                                     state = listState,
+                                    userScrollEnabled = isUserScrollEnabled,
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .padding(end = if (showAlphabetIndex) 28.dp else 0.dp),
+                                        .padding(end = if (showAlphabetIndex) 28.dp else 0.dp)
+                                        .dragToSelect(
+                                            listState = listState,
+                                            isSelectionMode = uiState.multiSelectState.isSelectionMode,
+                                            selectedIds = uiState.multiSelectState.selectedIds,
+                                            getTrackIdAtIndex = { index ->
+                                                if (index in songsWithAds.indices) {
+                                                    when (val item = songsWithAds[index]) {
+                                                        is ListItemWithAd.Item -> item.data.id
+                                                        is ListItemWithAd.Ad -> null
+                                                    }
+                                                } else null
+                                            },
+                                            onUpdateSelection = { newSelection ->
+                                                viewModel.onUpdateSelection(newSelection)
+                                            },
+                                            onLongPressStart = { songId ->
+                                                viewModel.onSongLongClick(songId)
+                                            },
+                                            onToggleSelect = { songId ->
+                                                viewModel.onSongSelectToggle(songId)
+                                            },
+                                            session = dragSelectSession
+                                        ),
                                     verticalArrangement = Arrangement.spacedBy(10.dp),
                                     contentPadding = PaddingValues(bottom = bottomPadding)
                                 ) {
