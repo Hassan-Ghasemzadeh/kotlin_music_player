@@ -16,6 +16,7 @@ import com.sftwr.cleandevelopment.musicplayer.data.util.M3uPlaylistParser
 import com.sftwr.cleandevelopment.musicplayer.domain.model.ConflictMatchType
 import com.sftwr.cleandevelopment.musicplayer.domain.model.ExportedPlaylist
 import com.sftwr.cleandevelopment.musicplayer.domain.model.ExportedSong
+import com.sftwr.cleandevelopment.musicplayer.domain.model.FailedBackupFile
 import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistBackupContainer
 import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistImportAnalysis
 import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistImportConflict
@@ -141,15 +142,58 @@ class PlaylistBackupManager @Inject constructor(
         }
     }
 
-    suspend fun analyzeCustomPlaylistsImport(uriInput: Any): PlaylistImportAnalysis = withContext(Dispatchers.IO) {
-        val (content, uri) = readBackupContent(uriInput)
-        val incomingPlaylists = parsePlaylistsFromContent(content, uri)
-        val existingPlaylists = playlistDao.getAllCustomPlaylistsOnce()
+    private fun extractUriInputs(uriInput: Any): List<Any> {
+        return when (uriInput) {
+            is List<*> -> uriInput.filterNotNull()
+            is Array<*> -> uriInput.filterNotNull()
+            is Collection<*> -> uriInput.filterNotNull()
+            else -> listOf(uriInput)
+        }
+    }
 
+    suspend fun analyzeCustomPlaylistsImport(uriInput: Any): PlaylistImportAnalysis = withContext(Dispatchers.IO) {
+        val inputs = extractUriInputs(uriInput)
+        if (inputs.isEmpty()) {
+            return@withContext PlaylistImportAnalysis(
+                uri = "",
+                totalFiles = 0,
+                failedFiles = emptyList(),
+                totalPlaylistsInBackup = 0,
+                conflicts = emptyList(),
+                nonConflictingPlaylists = emptyList()
+            )
+        }
+
+        val failedFiles = mutableListOf<FailedBackupFile>()
+        val allIncomingPlaylists = mutableListOf<ExportedPlaylist>()
+        var firstUriString = ""
+
+        for (singleInput in inputs) {
+            try {
+                val (content, uri) = readBackupContent(singleInput)
+                if (firstUriString.isBlank()) {
+                    firstUriString = uri.toString()
+                }
+                val playlists = parsePlaylistsFromContent(content, uri)
+                allIncomingPlaylists.addAll(playlists)
+            } catch (e: Exception) {
+                val uri = parseUri(singleInput)
+                val fileName = getFileNameFromUri(uri)
+                failedFiles.add(
+                    FailedBackupFile(
+                        uri = uri.toString().ifBlank { singleInput.toString() },
+                        fileName = fileName,
+                        errorMessage = e.localizedMessage ?: "Failed to parse backup file"
+                    )
+                )
+            }
+        }
+
+        val existingPlaylists = playlistDao.getAllCustomPlaylistsOnce()
         val conflicts = mutableListOf<PlaylistImportConflict>()
         val nonConflicting = mutableListOf<ExportedPlaylist>()
 
-        for (incoming in incomingPlaylists) {
+        for (incoming in allIncomingPlaylists) {
             var matchedExisting: PlaylistEntity? = null
             var matchType: ConflictMatchType? = null
 
@@ -185,8 +229,10 @@ class PlaylistBackupManager @Inject constructor(
         }
 
         PlaylistImportAnalysis(
-            uri = uri.toString(),
-            totalPlaylistsInBackup = incomingPlaylists.size,
+            uri = firstUriString,
+            totalFiles = inputs.size,
+            failedFiles = failedFiles,
+            totalPlaylistsInBackup = allIncomingPlaylists.size,
             conflicts = conflicts,
             nonConflictingPlaylists = nonConflicting
         )
@@ -195,282 +241,331 @@ class PlaylistBackupManager @Inject constructor(
     suspend fun importCustomPlaylists(
         uriInput: Any,
         defaultPolicy: RestoreConflictPolicy = RestoreConflictPolicy.MERGE,
-        playlistPolicies: Map<String, RestoreConflictPolicy> = emptyMap()
+        playlistPolicies: Map<String, RestoreConflictPolicy> = emptyMap(),
+        onProgress: ((current: Int, total: Int) -> Unit)? = null
     ): PlaylistRestoreResult = withContext(Dispatchers.IO) {
-        val (content, uri) = readBackupContent(uriInput)
-        val incomingPlaylists = parsePlaylistsFromContent(content, uri)
-
-        if (incomingPlaylists.isEmpty()) {
-            return@withContext PlaylistRestoreResult(0, 0, 0, 0, 0)
-        }
-
-        val executeImportBlock: suspend () -> PlaylistRestoreResult = {
-            val existingPlaylists = playlistDao.getAllCustomPlaylistsOnce().toMutableList()
-
-            var importedCount = 0
-            var mergedCount = 0
-            var skippedCount = 0
-            var replacedCount = 0
-            var totalTracksAdded = 0
-
-            val now = System.currentTimeMillis()
-
-            for (incoming in incomingPlaylists) {
-                val allSongsInDb = songDao.getAllSongsOnce()
-                val songsByExactPath = allSongsInDb.associateBy { it.path }
-                val songsByNormalizedPath = allSongsInDb.associateBy { normalizePath(it.path) }
-                val songsByFileName = allSongsInDb.groupBy { extractFileName(it.path).lowercase() }
-                val songsByTitleAndArtist = allSongsInDb.associateBy { "${it.artist.trim().lowercase()}|${it.title.trim().lowercase()}" }
-                val songsByTitle = allSongsInDb.groupBy { it.title.trim().lowercase() }
-                val songsById = allSongsInDb.associateBy { it.id }
-
-                var matchedExisting: PlaylistEntity? = null
-                if (!incoming.uuid.isNullOrBlank()) {
-                    matchedExisting = existingPlaylists.find { it.uuid == incoming.uuid }
-                }
-                if (matchedExisting == null) {
-                    val normName = incoming.name.trim().lowercase()
-                    matchedExisting = existingPlaylists.find { it.name.trim().lowercase() == normName }
-                }
-
-                val chosenPolicy = if (matchedExisting != null) {
-                    playlistPolicies[incoming.uuid ?: ""]
-                        ?: playlistPolicies[incoming.name]
-                        ?: playlistPolicies[incoming.name.trim().lowercase()]
-                        ?: defaultPolicy
-                } else {
-                    null
-                }
-
-                if (matchedExisting != null && chosenPolicy == RestoreConflictPolicy.SKIP) {
-                    skippedCount++
-                    continue
-                }
-
-                // Match incoming tracks to local songs or recreate from metadata
-                val matchedSongEntities = mutableListOf<SongEntity>()
-                for (exportedSong in incoming.tracks) {
-                    var matched = findMatchingSong(
-                        exportedSong = exportedSong,
-                        songsByExactPath = songsByExactPath,
-                        songsByNormalizedPath = songsByNormalizedPath,
-                        songsByFileName = songsByFileName,
-                        songsByTitleAndArtist = songsByTitleAndArtist,
-                        songsByTitle = songsByTitle,
-                        songsById = songsById
-                    )
-
-                    if (matched == null) {
-                        val rawPath = exportedSong.path.removePrefix("file://")
-                        val file = File(rawPath)
-                        val isLocalFileOnDisk = file.exists() && file.isFile
-                        val isFullMetadataBackup = exportedSong.id > 0 || exportedSong.album.isNotBlank()
-
-                        if (isLocalFileOnDisk || isFullMetadataBackup) {
-                            val songId = if (exportedSong.id > 0) {
-                                exportedSong.id
-                            } else {
-                                kotlin.math.abs((rawPath.ifBlank { exportedSong.title }).hashCode().toLong()).let { if (it == 0L) now else it }
-                            }
-                            val title = exportedSong.title.ifBlank { if (isLocalFileOnDisk) file.nameWithoutExtension else "Unknown Track" }
-                            val artist = exportedSong.artist.ifBlank { "Unknown Artist" }
-                            val newSong = SongEntity(
-                                id = songId,
-                                title = title,
-                                artist = artist,
-                                album = exportedSong.album.ifBlank { "Unknown Album" },
-                                albumId = exportedSong.albumId,
-                                duration = exportedSong.duration,
-                                size = if (exportedSong.size > 0) exportedSong.size else if (isLocalFileOnDisk) file.length() else 0L,
-                                path = rawPath.ifBlank { "content://media/external/audio/media/$songId" },
-                                year = exportedSong.year,
-                                genre = exportedSong.genre,
-                                dateAdded = now
-                            )
-                            songDao.upsertSongs(listOf(newSong))
-                            matched = newSong
-                        }
-                    }
-
-                    if (matched != null) {
-                        matchedSongEntities.add(matched)
-                    }
-                }
-
-                if (matchedExisting != null) {
-                    when (chosenPolicy) {
-                        RestoreConflictPolicy.MERGE -> {
-                            val existingSongs = playlistDao.getPlaylistSongsOnce(matchedExisting.id)
-                            val existingIds = existingSongs.map { it.id }.toMutableSet()
-                            val existingPaths = existingSongs.map { normalizePath(it.path) }.toMutableSet()
-                            val existingCompositeKeys = existingSongs.map { createCompositeKey(it.title, it.artist, it.duration) }.toMutableSet()
-
-                            val crossRefsToInsert = mutableListOf<PlaylistSongCrossRef>()
-                            for (matchedSong in matchedSongEntities) {
-                                val normPath = normalizePath(matchedSong.path)
-                                val compositeKey = createCompositeKey(matchedSong.title, matchedSong.artist, matchedSong.duration)
-
-                                val isDuplicate = matchedSong.id in existingIds ||
-                                        normPath in existingPaths ||
-                                        compositeKey in existingCompositeKeys
-
-                                if (!isDuplicate) {
-                                    existingIds.add(matchedSong.id)
-                                    existingPaths.add(normPath)
-                                    existingCompositeKeys.add(compositeKey)
-
-                                    crossRefsToInsert.add(
-                                        PlaylistSongCrossRef(
-                                            playlistId = matchedExisting.id,
-                                            songId = matchedSong.id,
-                                            addedAt = now
-                                        )
-                                    )
-                                }
-                            }
-
-                            if (crossRefsToInsert.isNotEmpty()) {
-                                playlistDao.insertPlaylistSongCrossRefs(crossRefsToInsert)
-                                totalTracksAdded += crossRefsToInsert.size
-                            }
-                            mergedCount++
-                        }
-
-                        RestoreConflictPolicy.REPLACE -> {
-                            playlistDao.deletePlaylistSongCrossRefsForPlaylist(matchedExisting.id)
-
-                            val addedIds = mutableSetOf<Long>()
-                            val addedPaths = mutableSetOf<String>()
-                            val addedCompositeKeys = mutableSetOf<String>()
-
-                            val crossRefsToInsert = mutableListOf<PlaylistSongCrossRef>()
-                            for (matchedSong in matchedSongEntities) {
-                                val normPath = normalizePath(matchedSong.path)
-                                val compositeKey = createCompositeKey(matchedSong.title, matchedSong.artist, matchedSong.duration)
-
-                                if (matchedSong.id !in addedIds && normPath !in addedPaths && compositeKey !in addedCompositeKeys) {
-                                    addedIds.add(matchedSong.id)
-                                    addedPaths.add(normPath)
-                                    addedCompositeKeys.add(compositeKey)
-
-                                    crossRefsToInsert.add(
-                                        PlaylistSongCrossRef(
-                                            playlistId = matchedExisting.id,
-                                            songId = matchedSong.id,
-                                            addedAt = now
-                                        )
-                                    )
-                                }
-                            }
-
-                            if (crossRefsToInsert.isNotEmpty()) {
-                                playlistDao.insertPlaylistSongCrossRefs(crossRefsToInsert)
-                                totalTracksAdded += crossRefsToInsert.size
-                            }
-                            replacedCount++
-                        }
-
-                        RestoreConflictPolicy.KEEP_BOTH -> {
-                            val uniqueName = generateUniquePlaylistName(matchedExisting.name, existingPlaylists)
-                            val newPlaylistEntity = PlaylistEntity(
-                                name = uniqueName,
-                                createdAt = now,
-                                uuid = UUID.randomUUID().toString()
-                            )
-                            val newPlaylistId = playlistDao.insertPlaylist(newPlaylistEntity)
-                            existingPlaylists.add(newPlaylistEntity.copy(id = newPlaylistId))
-
-                            val addedIds = mutableSetOf<Long>()
-                            val addedPaths = mutableSetOf<String>()
-                            val addedCompositeKeys = mutableSetOf<String>()
-
-                            val crossRefsToInsert = mutableListOf<PlaylistSongCrossRef>()
-                            for (matchedSong in matchedSongEntities) {
-                                val normPath = normalizePath(matchedSong.path)
-                                val compositeKey = createCompositeKey(matchedSong.title, matchedSong.artist, matchedSong.duration)
-
-                                if (matchedSong.id !in addedIds && normPath !in addedPaths && compositeKey !in addedCompositeKeys) {
-                                    addedIds.add(matchedSong.id)
-                                    addedPaths.add(normPath)
-                                    addedCompositeKeys.add(compositeKey)
-
-                                    crossRefsToInsert.add(
-                                        PlaylistSongCrossRef(
-                                            playlistId = newPlaylistId,
-                                            songId = matchedSong.id,
-                                            addedAt = now
-                                        )
-                                    )
-                                }
-                            }
-
-                            if (crossRefsToInsert.isNotEmpty()) {
-                                playlistDao.insertPlaylistSongCrossRefs(crossRefsToInsert)
-                                totalTracksAdded += crossRefsToInsert.size
-                            }
-                            importedCount++
-                        }
-
-                        RestoreConflictPolicy.SKIP, null -> {
-                            skippedCount++
-                        }
-                    }
-                } else {
-                    // Non-conflicting new playlist
-                    val newPlaylistEntity = PlaylistEntity(
-                        name = incoming.name,
-                        createdAt = now,
-                        uuid = incoming.uuid ?: UUID.randomUUID().toString()
-                    )
-                    val newPlaylistId = playlistDao.insertPlaylist(newPlaylistEntity)
-                    existingPlaylists.add(newPlaylistEntity.copy(id = newPlaylistId))
-
-                    val addedIds = mutableSetOf<Long>()
-                    val addedPaths = mutableSetOf<String>()
-                    val addedCompositeKeys = mutableSetOf<String>()
-
-                    val crossRefsToInsert = mutableListOf<PlaylistSongCrossRef>()
-                    for (matchedSong in matchedSongEntities) {
-                        val normPath = normalizePath(matchedSong.path)
-                        val compositeKey = createCompositeKey(matchedSong.title, matchedSong.artist, matchedSong.duration)
-
-                        if (matchedSong.id !in addedIds && normPath !in addedPaths && compositeKey !in addedCompositeKeys) {
-                            addedIds.add(matchedSong.id)
-                            addedPaths.add(normPath)
-                            addedCompositeKeys.add(compositeKey)
-
-                            crossRefsToInsert.add(
-                                PlaylistSongCrossRef(
-                                    playlistId = newPlaylistId,
-                                    songId = matchedSong.id,
-                                    addedAt = now
-                                )
-                            )
-                        }
-                    }
-
-                    if (crossRefsToInsert.isNotEmpty()) {
-                        playlistDao.insertPlaylistSongCrossRefs(crossRefsToInsert)
-                        totalTracksAdded += crossRefsToInsert.size
-                    }
-                    importedCount++
-                }
-            }
-
-            PlaylistRestoreResult(
-                importedCount = importedCount,
-                mergedCount = mergedCount,
-                skippedCount = skippedCount,
-                replacedCount = replacedCount,
-                totalTracksAdded = totalTracksAdded
+        val inputs = extractUriInputs(uriInput)
+        if (inputs.isEmpty()) {
+            return@withContext PlaylistRestoreResult(
+                totalFiles = 0,
+                successfulFilesCount = 0,
+                failedFiles = emptyList(),
+                importedCount = 0,
+                mergedCount = 0,
+                skippedCount = 0,
+                replacedCount = 0,
+                totalTracksAdded = 0
             )
         }
 
-        if (database != null) {
-            database.withTransaction { executeImportBlock() }
-        } else {
-            executeImportBlock()
+        val totalFiles = inputs.size
+        val failedFiles = mutableListOf<FailedBackupFile>()
+
+        var successfulFilesCount = 0
+        var importedCount = 0
+        var mergedCount = 0
+        var skippedCount = 0
+        var replacedCount = 0
+        var totalTracksAdded = 0
+
+        val executeBatchImport: suspend () -> Unit = {
+            val existingPlaylists = playlistDao.getAllCustomPlaylistsOnce().toMutableList()
+
+            for ((index, singleInput) in inputs.withIndex()) {
+                onProgress?.invoke(index + 1, totalFiles)
+
+                val (content, uri) = try {
+                    readBackupContent(singleInput)
+                } catch (e: Exception) {
+                    val parsedUri = parseUri(singleInput)
+                    val fileName = getFileNameFromUri(parsedUri)
+                    failedFiles.add(
+                        FailedBackupFile(
+                            uri = parsedUri.toString().ifBlank { singleInput.toString() },
+                            fileName = fileName,
+                            errorMessage = e.localizedMessage ?: "Failed to read backup file"
+                        )
+                    )
+                    continue
+                }
+
+                val incomingPlaylists = try {
+                    parsePlaylistsFromContent(content, uri)
+                } catch (e: Exception) {
+                    val fileName = getFileNameFromUri(uri)
+                    failedFiles.add(
+                        FailedBackupFile(
+                            uri = uri.toString(),
+                            fileName = fileName,
+                            errorMessage = e.localizedMessage ?: "Failed to parse backup content"
+                        )
+                    )
+                    continue
+                }
+
+                successfulFilesCount++
+                val now = System.currentTimeMillis()
+
+                for (incoming in incomingPlaylists) {
+                    val allSongsInDb = songDao.getAllSongsOnce()
+                    val songsByExactPath = allSongsInDb.associateBy { it.path }
+                    val songsByNormalizedPath = allSongsInDb.associateBy { normalizePath(it.path) }
+                    val songsByFileName = allSongsInDb.groupBy { extractFileName(it.path).lowercase() }
+                    val songsByTitleAndArtist = allSongsInDb.associateBy { "${it.artist.trim().lowercase()}|${it.title.trim().lowercase()}" }
+                    val songsByTitle = allSongsInDb.groupBy { it.title.trim().lowercase() }
+                    val songsById = allSongsInDb.associateBy { it.id }
+
+                    var matchedExisting: PlaylistEntity? = null
+                    if (!incoming.uuid.isNullOrBlank()) {
+                        matchedExisting = existingPlaylists.find { it.uuid == incoming.uuid }
+                    }
+                    if (matchedExisting == null) {
+                        val normName = incoming.name.trim().lowercase()
+                        matchedExisting = existingPlaylists.find { it.name.trim().lowercase() == normName }
+                    }
+
+                    val chosenPolicy = if (matchedExisting != null) {
+                        playlistPolicies[incoming.uuid ?: ""]
+                            ?: playlistPolicies[incoming.name]
+                            ?: playlistPolicies[incoming.name.trim().lowercase()]
+                            ?: defaultPolicy
+                    } else {
+                        null
+                    }
+
+                    if (matchedExisting != null && chosenPolicy == RestoreConflictPolicy.SKIP) {
+                        skippedCount++
+                        continue
+                    }
+
+                    // Match incoming tracks to local songs or recreate from metadata
+                    val matchedSongEntities = mutableListOf<SongEntity>()
+                    for (exportedSong in incoming.tracks) {
+                        var matched = findMatchingSong(
+                            exportedSong = exportedSong,
+                            songsByExactPath = songsByExactPath,
+                            songsByNormalizedPath = songsByNormalizedPath,
+                            songsByFileName = songsByFileName,
+                            songsByTitleAndArtist = songsByTitleAndArtist,
+                            songsByTitle = songsByTitle,
+                            songsById = songsById
+                        )
+
+                        if (matched == null) {
+                            val rawPath = exportedSong.path.removePrefix("file://")
+                            val file = File(rawPath)
+                            val isLocalFileOnDisk = file.exists() && file.isFile
+                            val isFullMetadataBackup = exportedSong.id > 0 || exportedSong.album.isNotBlank()
+
+                            if (isLocalFileOnDisk || isFullMetadataBackup) {
+                                val songId = if (exportedSong.id > 0) {
+                                    exportedSong.id
+                                } else {
+                                    kotlin.math.abs((rawPath.ifBlank { exportedSong.title }).hashCode().toLong()).let { if (it == 0L) now else it }
+                                }
+                                val title = exportedSong.title.ifBlank { if (isLocalFileOnDisk) file.nameWithoutExtension else "Unknown Track" }
+                                val artist = exportedSong.artist.ifBlank { "Unknown Artist" }
+                                val newSong = SongEntity(
+                                    id = songId,
+                                    title = title,
+                                    artist = artist,
+                                    album = exportedSong.album.ifBlank { "Unknown Album" },
+                                    albumId = exportedSong.albumId,
+                                    duration = exportedSong.duration,
+                                    size = if (exportedSong.size > 0) exportedSong.size else if (isLocalFileOnDisk) file.length() else 0L,
+                                    path = rawPath.ifBlank { "content://media/external/audio/media/$songId" },
+                                    year = exportedSong.year,
+                                    genre = exportedSong.genre,
+                                    dateAdded = now
+                                )
+                                songDao.upsertSongs(listOf(newSong))
+                                matched = newSong
+                            }
+                        }
+
+                        if (matched != null) {
+                            matchedSongEntities.add(matched)
+                        }
+                    }
+
+                    if (matchedExisting != null) {
+                        when (chosenPolicy) {
+                            RestoreConflictPolicy.MERGE -> {
+                                val existingSongs = playlistDao.getPlaylistSongsOnce(matchedExisting.id)
+                                val existingIds = existingSongs.map { it.id }.toMutableSet()
+                                val existingPaths = existingSongs.map { normalizePath(it.path) }.toMutableSet()
+                                val existingCompositeKeys = existingSongs.map { createCompositeKey(it.title, it.artist, it.duration) }.toMutableSet()
+
+                                val crossRefsToInsert = mutableListOf<PlaylistSongCrossRef>()
+                                for (matchedSong in matchedSongEntities) {
+                                    val normPath = normalizePath(matchedSong.path)
+                                    val compositeKey = createCompositeKey(matchedSong.title, matchedSong.artist, matchedSong.duration)
+
+                                    val isDuplicate = matchedSong.id in existingIds ||
+                                            normPath in existingPaths ||
+                                            compositeKey in existingCompositeKeys
+
+                                    if (!isDuplicate) {
+                                        existingIds.add(matchedSong.id)
+                                        existingPaths.add(normPath)
+                                        existingCompositeKeys.add(compositeKey)
+
+                                        crossRefsToInsert.add(
+                                            PlaylistSongCrossRef(
+                                                playlistId = matchedExisting.id,
+                                                songId = matchedSong.id,
+                                                addedAt = now
+                                            )
+                                        )
+                                    }
+                                }
+
+                                if (crossRefsToInsert.isNotEmpty()) {
+                                    playlistDao.insertPlaylistSongCrossRefs(crossRefsToInsert)
+                                    totalTracksAdded += crossRefsToInsert.size
+                                }
+                                mergedCount++
+                            }
+
+                            RestoreConflictPolicy.REPLACE -> {
+                                playlistDao.deletePlaylistSongCrossRefsForPlaylist(matchedExisting.id)
+
+                                val addedIds = mutableSetOf<Long>()
+                                val addedPaths = mutableSetOf<String>()
+                                val addedCompositeKeys = mutableSetOf<String>()
+
+                                val crossRefsToInsert = mutableListOf<PlaylistSongCrossRef>()
+                                for (matchedSong in matchedSongEntities) {
+                                    val normPath = normalizePath(matchedSong.path)
+                                    val compositeKey = createCompositeKey(matchedSong.title, matchedSong.artist, matchedSong.duration)
+
+                                    if (matchedSong.id !in addedIds && normPath !in addedPaths && compositeKey !in addedCompositeKeys) {
+                                        addedIds.add(matchedSong.id)
+                                        addedPaths.add(normPath)
+                                        addedCompositeKeys.add(compositeKey)
+
+                                        crossRefsToInsert.add(
+                                            PlaylistSongCrossRef(
+                                                playlistId = matchedExisting.id,
+                                                songId = matchedSong.id,
+                                                addedAt = now
+                                            )
+                                        )
+                                    }
+                                }
+
+                                if (crossRefsToInsert.isNotEmpty()) {
+                                    playlistDao.insertPlaylistSongCrossRefs(crossRefsToInsert)
+                                    totalTracksAdded += crossRefsToInsert.size
+                                }
+                                replacedCount++
+                            }
+
+                            RestoreConflictPolicy.KEEP_BOTH -> {
+                                val uniqueName = generateUniquePlaylistName(matchedExisting.name, existingPlaylists)
+                                val newPlaylistEntity = PlaylistEntity(
+                                    name = uniqueName,
+                                    createdAt = now,
+                                    uuid = UUID.randomUUID().toString()
+                                )
+                                val newPlaylistId = playlistDao.insertPlaylist(newPlaylistEntity)
+                                existingPlaylists.add(newPlaylistEntity.copy(id = newPlaylistId))
+
+                                val addedIds = mutableSetOf<Long>()
+                                val addedPaths = mutableSetOf<String>()
+                                val addedCompositeKeys = mutableSetOf<String>()
+
+                                val crossRefsToInsert = mutableListOf<PlaylistSongCrossRef>()
+                                for (matchedSong in matchedSongEntities) {
+                                    val normPath = normalizePath(matchedSong.path)
+                                    val compositeKey = createCompositeKey(matchedSong.title, matchedSong.artist, matchedSong.duration)
+
+                                    if (matchedSong.id !in addedIds && normPath !in addedPaths && compositeKey !in addedCompositeKeys) {
+                                        addedIds.add(matchedSong.id)
+                                        addedPaths.add(normPath)
+                                        addedCompositeKeys.add(compositeKey)
+
+                                        crossRefsToInsert.add(
+                                            PlaylistSongCrossRef(
+                                                playlistId = newPlaylistId,
+                                                songId = matchedSong.id,
+                                                addedAt = now
+                                            )
+                                        )
+                                    }
+                                }
+
+                                if (crossRefsToInsert.isNotEmpty()) {
+                                    playlistDao.insertPlaylistSongCrossRefs(crossRefsToInsert)
+                                    totalTracksAdded += crossRefsToInsert.size
+                                }
+                                importedCount++
+                            }
+
+                            RestoreConflictPolicy.SKIP, null -> {
+                                skippedCount++
+                            }
+                        }
+                    } else {
+                        // Non-conflicting new playlist
+                        val newPlaylistEntity = PlaylistEntity(
+                            name = incoming.name,
+                            createdAt = now,
+                            uuid = incoming.uuid ?: UUID.randomUUID().toString()
+                        )
+                        val newPlaylistId = playlistDao.insertPlaylist(newPlaylistEntity)
+                        existingPlaylists.add(newPlaylistEntity.copy(id = newPlaylistId))
+
+                        val addedIds = mutableSetOf<Long>()
+                        val addedPaths = mutableSetOf<String>()
+                        val addedCompositeKeys = mutableSetOf<String>()
+
+                        val crossRefsToInsert = mutableListOf<PlaylistSongCrossRef>()
+                        for (matchedSong in matchedSongEntities) {
+                            val normPath = normalizePath(matchedSong.path)
+                            val compositeKey = createCompositeKey(matchedSong.title, matchedSong.artist, matchedSong.duration)
+
+                            if (matchedSong.id !in addedIds && normPath !in addedPaths && compositeKey !in addedCompositeKeys) {
+                                addedIds.add(matchedSong.id)
+                                addedPaths.add(normPath)
+                                addedCompositeKeys.add(compositeKey)
+
+                                crossRefsToInsert.add(
+                                    PlaylistSongCrossRef(
+                                        playlistId = newPlaylistId,
+                                        songId = matchedSong.id,
+                                        addedAt = now
+                                    )
+                                )
+                            }
+                        }
+
+                        if (crossRefsToInsert.isNotEmpty()) {
+                            playlistDao.insertPlaylistSongCrossRefs(crossRefsToInsert)
+                            totalTracksAdded += crossRefsToInsert.size
+                        }
+                        importedCount++
+                    }
+                }
+            }
         }
+
+        if (database != null) {
+            database.withTransaction { executeBatchImport() }
+        } else {
+            executeBatchImport()
+        }
+
+        PlaylistRestoreResult(
+            totalFiles = totalFiles,
+            successfulFilesCount = successfulFilesCount,
+            failedFiles = failedFiles,
+            importedCount = importedCount,
+            mergedCount = mergedCount,
+            skippedCount = skippedCount,
+            replacedCount = replacedCount,
+            totalTracksAdded = totalTracksAdded
+        )
     }
 
     private fun generateUniquePlaylistName(baseName: String, existingPlaylists: List<PlaylistEntity>): String {
