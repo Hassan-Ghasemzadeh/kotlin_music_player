@@ -42,4 +42,7 @@
     <string name="delete_from_device">Vom Gerät löschen</string>
     <string name="delete_songs_confirm_title">Ausgewählte Titel löschen</string>
     <string name="delete_songs_confirm_msg">Möchten Sie %1$d ausgewählte Titel wirklich löschen?</string>
+    <string name="now_playing">Aktuelle Wiedergabe</string>
+    <string name="close_menu">Menü schließen</string>
+    <string name="expand_menu">Menü öffnen</string>
 </resources>

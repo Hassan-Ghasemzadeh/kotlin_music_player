@@ -42,4 +42,7 @@
     <string name="delete_from_device">Cihazdan sil</string>
     <string name="delete_songs_confirm_title">Seçilen Şarkıları Sil</string>
     <string name="delete_songs_confirm_msg">%1$d seçilen şarkıyı silmek istediğinizden emin misiniz?</string>
+    <string name="now_playing">Şimdi Çalınıyor</string>
+    <string name="close_menu">Menüyü Kapat</string>
+    <string name="expand_menu">Menüyü Genişlet</string>
 </resources>
