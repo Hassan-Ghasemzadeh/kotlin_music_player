@@ -118,6 +118,8 @@ fun AlbumDetailRoute(
         isFavorite = uiState.isFavorite,
         onToggleAlbumFavorite = { fav ->
             viewModel.toggleAlbumFavorite(fav)
-        }
+        },
+        onSelectClick = { viewModel.onEnterSelectionMode() },
+        onShuffleAllClick = { viewModel.onShuffleAll() }
     )
 }

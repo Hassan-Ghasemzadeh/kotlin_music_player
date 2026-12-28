@@ -53,6 +53,8 @@ import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalGlassm
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SelectionBottomActionBar
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SelectionTopBar
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SortByBottomSheet
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.TrackListMenuAction
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.TrackListOverflowMenu
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.accent
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.gradientBrush
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.primaryBackground
@@ -123,7 +125,9 @@ fun AlbumDetailScreen(
     onShareClick: (SongUiModel) -> Unit,
     onDeleteSongClick: (Long) -> Unit,
     isFavorite: Boolean = false,
-    onToggleAlbumFavorite: (Boolean) -> Unit = {}
+    onToggleAlbumFavorite: (Boolean) -> Unit = {},
+    onSelectClick: () -> Unit = {},
+    onShuffleAllClick: () -> Unit = {}
 ) {
     val bottomPadding = rememberPlayerAwareBottomPadding()
     var expandedSongId by remember { mutableStateOf<String?>(null) }
@@ -257,47 +261,23 @@ fun AlbumDetailScreen(
                                 IconButton(onClick = { showOverflowMenu = true }) {
                                     Icon(
                                         imageVector = Icons.Default.MoreVert,
-                                        contentDescription = "More Options",
+                                        contentDescription = stringResource(com.sftwr.cleandevelopment.musicplayer.designsystem.R.string.more_options),
                                         tint = Color.White
                                     )
                                 }
 
-                                DropdownMenu(
+                                TrackListOverflowMenu(
                                     expanded = showOverflowMenu,
                                     onDismissRequest = { showOverflowMenu = false },
-                                    containerColor = Color.Transparent,
-                                    modifier = Modifier
-                                        .background(
-                                            color = LocalColorPalette.current.surfaceCard,
-                                            shape = RoundedCornerShape(16.dp)
-                                        )
-                                        .border(
-                                            width = 1.dp,
-                                            color = accent.copy(alpha = 0.3f),
-                                            shape = RoundedCornerShape(16.dp)
-                                        )
-                                ) {
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                text = stringResource(com.sftwr.cleandevelopment.musicplayer.designsystem.R.string.sort_by),
-                                                color = Color.White,
-                                                fontWeight = FontWeight.Medium
-                                            )
-                                        },
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Filled.Sort,
-                                                contentDescription = null,
-                                                tint = accent
-                                            )
-                                        },
-                                        onClick = {
-                                            showOverflowMenu = false
-                                            showSortBottomSheet = true
+                                    isTracksEmpty = songs.isEmpty(),
+                                    onActionClick = { action ->
+                                        when (action) {
+                                            TrackListMenuAction.SORT_BY -> showSortBottomSheet = true
+                                            TrackListMenuAction.SELECT -> onSelectClick()
+                                            TrackListMenuAction.SHUFFLE_ALL -> onShuffleAllClick()
                                         }
-                                    )
-                                }
+                                    }
+                                )
                             }
                         }
                     }
