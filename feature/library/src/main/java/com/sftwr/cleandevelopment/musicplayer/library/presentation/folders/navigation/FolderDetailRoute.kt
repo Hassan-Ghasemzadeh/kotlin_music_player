@@ -112,6 +112,8 @@ fun FolderDetailRoute(
         onShareClick = { song -> ShareUtils.shareSong(context, song) },
         onDeleteSongClick = { songId ->
             viewModel.deleteSong(songId)
-        }
+        },
+        onSelectClick = { viewModel.onEnterSelectionMode() },
+        onShuffleAllClick = { viewModel.onShuffleAll() }
     )
 }

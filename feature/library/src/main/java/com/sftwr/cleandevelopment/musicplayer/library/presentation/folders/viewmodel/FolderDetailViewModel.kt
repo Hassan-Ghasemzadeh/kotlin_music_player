@@ -12,6 +12,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetFolderSongsUseCa
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetPlaylistsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetSongSortOptionUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SaveSongSortOptionUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.ShuffleTracksUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SortSongsUseCase
 import com.sftwr.cleandevelopment.musicplayer.home.R
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerController
@@ -48,6 +49,7 @@ class FolderDetailViewModel @Inject constructor(
     private val getSongSortOptionUseCase: GetSongSortOptionUseCase,
     private val saveSongSortOptionUseCase: SaveSongSortOptionUseCase,
     private val sortSongsUseCase: SortSongsUseCase,
+    private val shuffleTracksUseCase: ShuffleTracksUseCase,
     private val playlistRepository: PlaylistRepository,
     private val playerManager: PlayerController,
     savedStateHandle: SavedStateHandle,
@@ -233,6 +235,20 @@ class FolderDetailViewModel @Inject constructor(
 
     fun onBatchDeleteClick() {
         _showBatchDeleteDialog.value = true
+    }
+
+    fun onEnterSelectionMode() {
+        _multiSelectState.update { it.enterSelectionMode() }
+    }
+
+    fun onShuffleAll() {
+        val songsToShuffle = uiState.value.songs
+        if (songsToShuffle.isNotEmpty()) {
+            viewModelScope.launch {
+                val shuffled = shuffleTracksUseCase(songsToShuffle)
+                playerManager.setQueue(shuffled, startIndex = 0)
+            }
+        }
     }
 
     fun onDismissBatchDeleteDialog() {

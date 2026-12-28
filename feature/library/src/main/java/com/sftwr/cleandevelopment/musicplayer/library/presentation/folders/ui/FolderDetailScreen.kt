@@ -104,7 +104,9 @@ fun FolderDetailScreen(
     onInfoClick: (Long) -> Unit,
     onTagEditClick: (Long) -> Unit,
     onShareClick: (SongUiModel) -> Unit,
-    onDeleteSongClick: (Long) -> Unit
+    onDeleteSongClick: (Long) -> Unit,
+    onSelectClick: () -> Unit = {},
+    onShuffleAllClick: () -> Unit = {}
 ) {
     val bottomPadding = rememberPlayerAwareBottomPadding()
     var expandedSongId by remember { mutableStateOf<String?>(null) }
@@ -186,6 +188,9 @@ fun FolderDetailScreen(
                         onBackClick = onBackClick,
                         onSearchClick = onSearchClick,
                         onSortByClick = { showSortBottomSheet = true },
+                        onSelectClick = onSelectClick,
+                        onShuffleAllClick = onShuffleAllClick,
+                        isTracksEmpty = songs.isEmpty(),
                         isCentered = false
                     )
                 }
