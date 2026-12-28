@@ -234,9 +234,10 @@ class PlaylistRepositoryImpl @Inject constructor(
     override suspend fun importCustomPlaylists(
         uri: Any,
         defaultPolicy: RestoreConflictPolicy,
-        playlistPolicies: Map<String, RestoreConflictPolicy>
+        playlistPolicies: Map<String, RestoreConflictPolicy>,
+        onProgress: ((current: Int, total: Int) -> Unit)?
     ): PlaylistRestoreResult {
-        return playlistBackupManager.importCustomPlaylists(uri, defaultPolicy, playlistPolicies)
+        return playlistBackupManager.importCustomPlaylists(uri, defaultPolicy, playlistPolicies, onProgress)
     }
 }
 
