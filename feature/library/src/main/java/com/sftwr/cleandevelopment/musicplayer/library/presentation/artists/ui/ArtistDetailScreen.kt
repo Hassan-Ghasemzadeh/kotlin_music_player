@@ -64,6 +64,8 @@ import com.sftwr.cleandevelopment.musicplayer.library.presentation.albums.ui.Alb
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.AddToPlaylistDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.BatchDeleteConfirmationDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.ScrollToTopButton
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.dragToSelect
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.rememberDragSelectSession
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.viewmodel.ArtistDetailUiState
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.TrackItem
@@ -92,6 +94,8 @@ fun ArtistDetailScreen(
     onToggleSortDirection: () -> Unit = {},
     onSongClick: (String) -> Unit,
     onSongLongClick: (String) -> Unit = {},
+    onUpdateSelection: (Set<String>) -> Unit = {},
+    onToggleSelect: (String) -> Unit = {},
     onToggleSelectAll: (List<String>) -> Unit = {},
     onClearSelection: () -> Unit = {},
     onBatchPlaySelected: () -> Unit = {},
@@ -363,11 +367,35 @@ fun ArtistDetailScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Box(modifier = Modifier.fillMaxSize()) {
+                    val dragSelectSession = rememberDragSelectSession(listState)
+                    val isUserScrollEnabled =
+                        !(multiSelectState.isSelectionMode && dragSelectSession.isDragActive)
+
                     LazyColumn(
                         state = listState,
+                        userScrollEnabled = isUserScrollEnabled,
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(end = if (showAlphabetIndex) 28.dp else 0.dp),
+                            .padding(end = if (showAlphabetIndex) 28.dp else 0.dp)
+                            .dragToSelect(
+                                listState = listState,
+                                isSelectionMode = multiSelectState.isSelectionMode,
+                                selectedIds = multiSelectState.selectedIds,
+                                getTrackIdAtIndex = { index ->
+                                    val songIndex = if (albums.isNotEmpty()) index - 1 else index
+                                    if (songIndex in songs.indices) songs[songIndex].id else null
+                                },
+                                onUpdateSelection = { newSelection ->
+                                    onUpdateSelection(newSelection)
+                                },
+                                onLongPressStart = { songId ->
+                                    onSongLongClick(songId)
+                                },
+                                onToggleSelect = { songId ->
+                                    onToggleSelect(songId)
+                                },
+                                session = dragSelectSession
+                            ),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         contentPadding = PaddingValues(bottom = bottomPadding + if (multiSelectState.isSelectionMode) 70.dp else 0.dp)
                     ) {
@@ -389,7 +417,12 @@ fun ArtistDetailScreen(
                                             Box(modifier = Modifier.width(140.dp)) {
                                                 AlbumItemCard(
                                                     album = album,
-                                                    onClick = { onAlbumClick(album.albumId, album.title) }
+                                                    onClick = {
+                                                        onAlbumClick(
+                                                            album.albumId,
+                                                            album.title
+                                                        )
+                                                    }
                                                 )
                                             }
                                         }
@@ -449,7 +482,10 @@ fun ArtistDetailScreen(
                                 onLetterSelected = { targetLetter ->
                                     scrollJob?.cancel()
                                     scrollJob = coroutineScope.launch {
-                                        val songIndex = AlphabetIndexMapper.findSongIndexForLetter(currentSongs, targetLetter) { it.title }
+                                        val songIndex = AlphabetIndexMapper.findSongIndexForLetter(
+                                            currentSongs,
+                                            targetLetter
+                                        ) { it.title }
                                         val leadingHeaderCount = if (albums.isNotEmpty()) 1 else 0
                                         val listIndex = AlphabetIndexMapper.mapSongIndexToListIndex(
                                             songIndex = songIndex,
