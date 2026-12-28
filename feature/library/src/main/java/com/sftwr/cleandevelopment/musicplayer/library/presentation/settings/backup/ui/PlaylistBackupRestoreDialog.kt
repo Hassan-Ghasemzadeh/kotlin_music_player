@@ -84,9 +84,11 @@ fun PlaylistBackupRestoreDialog(
     }
 
     val restoreBackupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri: Uri? ->
-        uri?.let { viewModel.importPlaylists(it) }
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris: List<Uri> ->
+        if (uris.isNotEmpty()) {
+            viewModel.importPlaylists(uris)
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -156,13 +158,23 @@ fun PlaylistBackupRestoreDialog(
                 )
 
                 if (uiState.isLoading) {
-                    Box(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(150.dp),
-                        contentAlignment = Alignment.Center
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
                         CircularProgressIndicator(color = accent)
+                        uiState.restoreProgress?.let { (current, total) ->
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = "Restoring file $current of $total...",
+                                color = Color.White.copy(alpha = 0.85f),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
                     }
                 } else {
                     Column(
@@ -318,17 +330,22 @@ fun PlaylistBackupRestoreDialog(
                                     )
                                 )
                             },
+                            enabled = !uiState.isLoading,
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = Color.White
+                                contentColor = Color.White,
+                                disabledContentColor = Color.White.copy(alpha = 0.4f)
                             ),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, accent.copy(alpha = 0.5f)),
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                if (!uiState.isLoading) accent.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.2f)
+                            ),
                             shape = RoundedCornerShape(12.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Restore,
                                 contentDescription = null,
-                                tint = accent,
+                                tint = if (!uiState.isLoading) accent else Color.White.copy(alpha = 0.4f),
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -337,6 +354,31 @@ fun PlaylistBackupRestoreDialog(
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold
                             )
+                        }
+
+                        uiState.lastRestoreResult?.failedFiles?.takeIf { it.isNotEmpty() }?.let { failed ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color(0x33FF5252))
+                                    .padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = "Failed to import ${failed.size} file(s):",
+                                    color = Color(0xFFFF8A80),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                failed.forEach { f ->
+                                    Text(
+                                        text = "• ${f.fileName}: ${f.errorMessage}",
+                                        color = Color.White.copy(alpha = 0.85f),
+                                        fontSize = 12.sp
+                                    )
+                                }
+                            }
                         }
                     }
                 }
