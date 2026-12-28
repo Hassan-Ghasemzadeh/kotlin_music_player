@@ -18,6 +18,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.ExpandableTrackFab
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.TrackFabAction
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -112,6 +116,7 @@ fun FavoritesScreen(
     val bottomPadding = rememberPlayerAwareBottomPadding()
     var expandedSongId by remember { mutableStateOf<String?>(null) }
     var showSortBottomSheet by remember { mutableStateOf(false) }
+    var isFabExpanded by remember { mutableStateOf(false) }
     val pagerState = rememberPagerState(pageCount = { 4 }, initialPage = uiState.selectedTabIndex)
     val coroutineScope = rememberCoroutineScope()
 
@@ -126,6 +131,7 @@ fun FavoritesScreen(
 
     BackHandler(enabled = uiState.multiSelectState.isSelectionMode) {
         onClearSelection()
+        isFabExpanded = false
     }
 
     val visibleSongIds = remember(uiState.favoriteSongs) { uiState.favoriteSongs.map { it.id } }
@@ -152,33 +158,36 @@ fun FavoritesScreen(
         floatingActionButton = {
             val adjustedBottomPadding = (bottomPadding - 50.dp).coerceAtLeast(8.dp)
             AnimatedVisibility(
-                visible = uiState.selectedTabIndex == 0 && currentPlayingSongId != null && !uiState.multiSelectState.isSelectionMode,
+                visible = uiState.selectedTabIndex == 0 && uiState.favoriteSongs.isNotEmpty() && !uiState.multiSelectState.isSelectionMode,
                 enter = fadeIn() + scaleIn(),
                 exit = fadeOut() + scaleOut()
             ) {
-                currentPlayingSongId?.let { playingId ->
-                    FloatingActionButton(
-                        onClick = {
-                            val targetIndex = uiState.favoriteSongs.indexOfFirst { it.id == playingId }
-                            if (targetIndex != -1) {
-                                coroutineScope.launch {
-                                    listStateTracks.animateScrollToItem(targetIndex)
+                ExpandableTrackFab(
+                    isExpanded = isFabExpanded,
+                    onToggleExpand = { isFabExpanded = !isFabExpanded },
+                    onAction = { action ->
+                        when (action) {
+                            TrackFabAction.NOW_PLAYING -> {
+                                currentPlayingSongId?.let { playingId ->
+                                    val targetIndex = uiState.favoriteSongs.indexOfFirst { it.id == playingId }
+                                    if (targetIndex != -1) {
+                                        coroutineScope.launch {
+                                            listStateTracks.animateScrollToItem(targetIndex)
+                                        }
+                                    }
                                 }
                             }
-                        },
-                        containerColor = accent,
-                        contentColor = Color.Black,
-                        shape = CircleShape,
-                        modifier = Modifier
-                            .padding(bottom = adjustedBottomPadding)
-                            .border(2.dp, Color.White.copy(alpha = 0.5f), CircleShape)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MusicNote,
-                            contentDescription = "Go to Playing Song"
-                        )
-                    }
-                }
+                            TrackFabAction.SHUFFLE_ALL -> {
+                                onShuffleAllClick()
+                            }
+                        }
+                    },
+                    onDismiss = { isFabExpanded = false },
+                    hasActiveTrack = currentPlayingSongId != null,
+                    canShuffle = uiState.favoriteSongs.isNotEmpty(),
+                    modifier = Modifier.padding(bottom = adjustedBottomPadding),
+                    containerColor = accent
+                )
             }
         }
     ) { innerPadding ->
@@ -188,6 +197,19 @@ fun FavoritesScreen(
                 .background(LocalColorPalette.current.gradientBrush)
                 .padding(innerPadding)
         ) {
+            if (isFabExpanded) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.4f))
+                        .clickable(
+                            indication = null,
+                            interactionSource = remember { MutableInteractionSource() }
+                        ) {
+                            isFabExpanded = false
+                        }
+                )
+            }
             Column(
                 modifier = Modifier
                     .fillMaxSize()
