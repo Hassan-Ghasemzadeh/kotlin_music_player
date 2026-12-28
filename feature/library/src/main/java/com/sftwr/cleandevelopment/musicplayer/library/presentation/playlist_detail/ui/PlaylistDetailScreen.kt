@@ -17,6 +17,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.ExpandableTrackFab
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.TrackFabAction
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
@@ -133,6 +137,7 @@ fun PlaylistDetailScreen(
     var expandedSongId by remember { mutableStateOf<String?>(null) }
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
     var showSortBottomSheet by remember { mutableStateOf(false) }
+    var isFabExpanded by remember { mutableStateOf(false) }
 
     val listState = rememberLazyListState()
     val alphabet = remember { ('A'..'Z').map { it.toString() } }
@@ -155,6 +160,7 @@ fun PlaylistDetailScreen(
 
     BackHandler(enabled = multiSelectState.isSelectionMode) {
         onClearSelection()
+        isFabExpanded = false
     }
 
     val visibleSongIds = remember(songs) { songs.map { it.id } }
@@ -170,35 +176,38 @@ fun PlaylistDetailScreen(
             val adjustedBottomPadding = (bottomPadding - 50.dp).coerceAtLeast(8.dp)
 
             AnimatedVisibility(
-                visible = currentPlayingSongId != null && !multiSelectState.isSelectionMode,
+                visible = songsWithAds.isNotEmpty() && !multiSelectState.isSelectionMode,
                 enter = fadeIn() + scaleIn(),
                 exit = fadeOut() + scaleOut()
             ) {
-                currentPlayingSongId?.let { playingSongId ->
-                    FloatingActionButton(
-                        onClick = {
-                            val targetIndex = songsWithAds.indexOfFirst {
-                                it is ListItemWithAd.Item && it.data.id == playingSongId
-                            }
-                            if (targetIndex != -1) {
-                                coroutineScope.launch {
-                                    listState.animateScrollToItem(targetIndex)
+                ExpandableTrackFab(
+                    isExpanded = isFabExpanded,
+                    onToggleExpand = { isFabExpanded = !isFabExpanded },
+                    onAction = { action ->
+                        when (action) {
+                            TrackFabAction.NOW_PLAYING -> {
+                                currentPlayingSongId?.let { playingSongId ->
+                                    val targetIndex = songsWithAds.indexOfFirst {
+                                        it is ListItemWithAd.Item && it.data.id == playingSongId
+                                    }
+                                    if (targetIndex != -1) {
+                                        coroutineScope.launch {
+                                            listState.animateScrollToItem(targetIndex)
+                                        }
+                                    }
                                 }
                             }
-                        },
-                        containerColor = accent,
-                        contentColor = Color.Black,
-                        shape = CircleShape,
-                        modifier = Modifier
-                            .padding(bottom = adjustedBottomPadding)
-                            .border(2.dp, Color.White.copy(alpha = 0.5f), CircleShape)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MusicNote,
-                            contentDescription = "Go to Playing Song"
-                        )
-                    }
-                }
+                            TrackFabAction.SHUFFLE_ALL -> {
+                                onShuffleAllClick()
+                            }
+                        }
+                    },
+                    onDismiss = { isFabExpanded = false },
+                    hasActiveTrack = currentPlayingSongId != null,
+                    canShuffle = songsWithAds.isNotEmpty(),
+                    modifier = Modifier.padding(bottom = adjustedBottomPadding),
+                    containerColor = accent
+                )
             }
         }
     ) { innerPadding ->
@@ -208,6 +217,19 @@ fun PlaylistDetailScreen(
                 .background(gradientBrush)
                 .padding(innerPadding)
         ) {
+            if (isFabExpanded) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.4f))
+                        .clickable(
+                            indication = null,
+                            interactionSource = remember { MutableInteractionSource() }
+                        ) {
+                            isFabExpanded = false
+                        }
+                )
+            }
             Column(
                 modifier = Modifier
                     .fillMaxSize()
