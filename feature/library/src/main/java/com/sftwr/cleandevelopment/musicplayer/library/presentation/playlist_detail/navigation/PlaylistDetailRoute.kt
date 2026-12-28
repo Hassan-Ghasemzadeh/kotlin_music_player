@@ -117,6 +117,8 @@ fun PlaylistDetailRoute(
         onInfoClick = onInfoClick,
         onTagEditClick = onTagEditClick,
         onShareClick = { song -> ShareUtils.shareSong(context, song) },
-        onDeleteSongClick = { songId -> viewModel.deleteSongFromDevice(songId) }
+        onDeleteSongClick = { songId -> viewModel.deleteSongFromDevice(songId) },
+        onSelectClick = { viewModel.onEnterSelectionMode() },
+        onShuffleAllClick = { viewModel.onShuffleAll() }
     )
 }

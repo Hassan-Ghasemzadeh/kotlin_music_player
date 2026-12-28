@@ -13,6 +13,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetPlaylistsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetPlaylistSongsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetSongSortOptionUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SaveSongSortOptionUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.ShuffleTracksUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SortSongsUseCase
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerController
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.ShareUtils
@@ -47,6 +48,7 @@ class PlaylistDetailViewModel @Inject constructor(
     private val getSongSortOptionUseCase: GetSongSortOptionUseCase,
     private val saveSongSortOptionUseCase: SaveSongSortOptionUseCase,
     private val sortSongsUseCase: SortSongsUseCase,
+    private val shuffleTracksUseCase: ShuffleTracksUseCase,
     private val playlistRepository: PlaylistRepository,
     private val playerManager: PlayerController,
     savedStateHandle: SavedStateHandle,
@@ -258,6 +260,20 @@ class PlaylistDetailViewModel @Inject constructor(
 
     fun onClearSelection() {
         _multiSelectState.update { it.clear() }
+    }
+
+    fun onEnterSelectionMode() {
+        _multiSelectState.update { it.enterSelectionMode() }
+    }
+
+    fun onShuffleAll() {
+        val songsToShuffle = uiState.value.songs
+        if (songsToShuffle.isNotEmpty()) {
+            viewModelScope.launch {
+                val shuffled = shuffleTracksUseCase(songsToShuffle)
+                playerManager.setQueue(shuffled, startIndex = 0)
+            }
+        }
     }
 
     fun onBatchPlaySelected() {
