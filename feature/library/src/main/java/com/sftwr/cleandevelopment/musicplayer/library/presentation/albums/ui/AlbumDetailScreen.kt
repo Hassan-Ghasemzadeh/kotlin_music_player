@@ -64,6 +64,8 @@ import com.sftwr.cleandevelopment.musicplayer.library.core.util.rememberPlayerAw
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.AddToPlaylistDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.BatchDeleteConfirmationDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.ScrollToTopButton
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.dragToSelect
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.rememberDragSelectSession
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.TrackItem
 import com.sftwr.cleandevelopment.musicplayer.model.MultiSelectState
@@ -98,6 +100,8 @@ fun AlbumDetailScreen(
     onToggleSortDirection: () -> Unit = {},
     onSongClick: (String) -> Unit,
     onSongLongClick: (String) -> Unit = {},
+    onUpdateSelection: (Set<String>) -> Unit = {},
+    onToggleSelect: (String) -> Unit = {},
     onToggleSelectAll: (List<String>) -> Unit = {},
     onClearSelection: () -> Unit = {},
     onBatchPlaySelected: () -> Unit = {},
@@ -397,11 +401,33 @@ fun AlbumDetailScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Box(modifier = Modifier.fillMaxSize()) {
+                    val dragSelectSession = rememberDragSelectSession(listState)
+                    val isUserScrollEnabled = !(multiSelectState.isSelectionMode && dragSelectSession.isDragActive)
+
                     LazyColumn(
                         state = listState,
+                        userScrollEnabled = isUserScrollEnabled,
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(end = if (showAlphabetIndex) 28.dp else 0.dp),
+                            .padding(end = if (showAlphabetIndex) 28.dp else 0.dp)
+                            .dragToSelect(
+                                listState = listState,
+                                isSelectionMode = multiSelectState.isSelectionMode,
+                                selectedIds = multiSelectState.selectedIds,
+                                getTrackIdAtIndex = { index ->
+                                    if (index in songs.indices) songs[index].id else null
+                                },
+                                onUpdateSelection = { newSelection ->
+                                    onUpdateSelection(newSelection)
+                                },
+                                onLongPressStart = { songId ->
+                                    onSongLongClick(songId)
+                                },
+                                onToggleSelect = { songId ->
+                                    onToggleSelect(songId)
+                                },
+                                session = dragSelectSession
+                            ),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         contentPadding = PaddingValues(bottom = bottomPadding + if (multiSelectState.isSelectionMode) 70.dp else 0.dp)
                     ) {

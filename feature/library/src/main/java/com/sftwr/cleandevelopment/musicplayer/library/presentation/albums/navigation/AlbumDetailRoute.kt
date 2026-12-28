@@ -81,6 +81,8 @@ fun AlbumDetailRoute(
         onToggleSortDirection = { viewModel.onToggleSortDirection() },
         onSongClick = { songId -> viewModel.onSongClicked(songId) },
         onSongLongClick = { songId -> viewModel.onSongLongClick(songId) },
+        onUpdateSelection = { newSelection -> viewModel.onUpdateSelection(newSelection) },
+        onToggleSelect = { songId -> viewModel.onSongSelectToggle(songId) },
         onToggleSelectAll = { visibleIds -> viewModel.onToggleSelectAll(visibleIds) },
         onClearSelection = { viewModel.onClearSelection() },
         onBatchPlaySelected = { viewModel.onBatchPlaySelected() },
