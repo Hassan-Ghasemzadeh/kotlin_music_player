@@ -24,6 +24,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.usecase.AddSongToPlaylistUs
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetPlaylistsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetSongSortOptionUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SaveSongSortOptionUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.ShuffleTracksUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SortSongsUseCase
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerController
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
@@ -164,6 +165,7 @@ class TracksViewModelTest {
             getSongSortOptionUseCase = GetSongSortOptionUseCase(fakeSortRepo),
             saveSongSortOptionUseCase = SaveSongSortOptionUseCase(fakeSortRepo),
             sortSongsUseCase = SortSongsUseCase(),
+            shuffleTracksUseCase = ShuffleTracksUseCase(),
             playerManager = fakePlayerController,
             savedStateHandle = SavedStateHandle(),
             adManager = fakeAdManager

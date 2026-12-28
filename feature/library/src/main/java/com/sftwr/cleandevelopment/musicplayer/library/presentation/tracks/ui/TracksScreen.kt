@@ -258,7 +258,10 @@ fun TracksScreen(
                         title = "${stringResource(com.sftwr.cleandevelopment.musicplayer.home.R.string.tracks)} (${songs.size})",
                         onBackClick = onBackClick,
                         onSearchClick = onSearchClick,
-                        onSortByClick = { showSortBottomSheet = true }
+                        onSortByClick = { showSortBottomSheet = true },
+                        onSelectClick = { viewModel.onEnterSelectionMode() },
+                        onShuffleAllClick = { viewModel.onShuffleAll() },
+                        isTracksEmpty = songs.isEmpty()
                     )
                 }
 
