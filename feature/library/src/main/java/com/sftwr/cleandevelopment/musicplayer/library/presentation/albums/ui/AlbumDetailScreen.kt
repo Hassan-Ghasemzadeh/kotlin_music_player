@@ -17,6 +17,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.ExpandableTrackFab
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.TrackFabAction
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -133,6 +137,7 @@ fun AlbumDetailScreen(
     var expandedSongId by remember { mutableStateOf<String?>(null) }
     var showSortBottomSheet by remember { mutableStateOf(false) }
     var showOverflowMenu by remember { mutableStateOf(false) }
+    var isFabExpanded by remember { mutableStateOf(false) }
 
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
@@ -142,6 +147,7 @@ fun AlbumDetailScreen(
 
     BackHandler(enabled = multiSelectState.isSelectionMode) {
         onClearSelection()
+        isFabExpanded = false
     }
 
     val visibleSongIds = remember(songs) { songs.map { it.id } }
@@ -156,33 +162,36 @@ fun AlbumDetailScreen(
         floatingActionButton = {
             val adjustedBottomPadding = (bottomPadding - 50.dp).coerceAtLeast(8.dp)
             AnimatedVisibility(
-                visible = currentPlayingSongId != null && !multiSelectState.isSelectionMode,
+                visible = songs.isNotEmpty() && !multiSelectState.isSelectionMode,
                 enter = fadeIn() + scaleIn(),
                 exit = fadeOut() + scaleOut()
             ) {
-                currentPlayingSongId?.let { playingId ->
-                    FloatingActionButton(
-                        onClick = {
-                            val targetIndex = songs.indexOfFirst { it.id == playingId }
-                            if (targetIndex != -1) {
-                                coroutineScope.launch {
-                                    listState.animateScrollToItem(targetIndex)
+                ExpandableTrackFab(
+                    isExpanded = isFabExpanded,
+                    onToggleExpand = { isFabExpanded = !isFabExpanded },
+                    onAction = { action ->
+                        when (action) {
+                            TrackFabAction.NOW_PLAYING -> {
+                                currentPlayingSongId?.let { playingId ->
+                                    val targetIndex = songs.indexOfFirst { it.id == playingId }
+                                    if (targetIndex != -1) {
+                                        coroutineScope.launch {
+                                            listState.animateScrollToItem(targetIndex)
+                                        }
+                                    }
                                 }
                             }
-                        },
-                        containerColor = accent,
-                        contentColor = Color.Black,
-                        shape = CircleShape,
-                        modifier = Modifier
-                            .padding(bottom = adjustedBottomPadding)
-                            .border(2.dp, Color.White.copy(alpha = 0.5f), CircleShape)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MusicNote,
-                            contentDescription = "Go to Playing Song"
-                        )
-                    }
-                }
+                            TrackFabAction.SHUFFLE_ALL -> {
+                                onShuffleAllClick()
+                            }
+                        }
+                    },
+                    onDismiss = { isFabExpanded = false },
+                    hasActiveTrack = currentPlayingSongId != null,
+                    canShuffle = songs.isNotEmpty(),
+                    modifier = Modifier.padding(bottom = adjustedBottomPadding),
+                    containerColor = accent
+                )
             }
         }
     ) { innerPadding ->
@@ -192,6 +201,19 @@ fun AlbumDetailScreen(
                 .background(gradientBrush)
                 .padding(innerPadding)
         ) {
+            if (isFabExpanded) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.4f))
+                        .clickable(
+                            indication = null,
+                            interactionSource = remember { MutableInteractionSource() }
+                        ) {
+                            isFabExpanded = false
+                        }
+                )
+            }
             Column(
                 modifier = Modifier
                     .fillMaxSize()
