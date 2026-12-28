@@ -58,19 +58,30 @@ data class PlaylistImportConflict(
     val matchType: ConflictMatchType
 )
 
+data class FailedBackupFile(
+    val uri: String,
+    val fileName: String,
+    val errorMessage: String
+)
+
 data class PlaylistImportAnalysis(
     val uri: String,
-    val totalPlaylistsInBackup: Int,
-    val conflicts: List<PlaylistImportConflict>,
-    val nonConflictingPlaylists: List<ExportedPlaylist>
+    val totalFiles: Int = 1,
+    val failedFiles: List<FailedBackupFile> = emptyList(),
+    val totalPlaylistsInBackup: Int = 0,
+    val conflicts: List<PlaylistImportConflict> = emptyList(),
+    val nonConflictingPlaylists: List<ExportedPlaylist> = emptyList()
 ) {
     val hasConflicts: Boolean get() = conflicts.isNotEmpty()
 }
 
 data class PlaylistRestoreResult(
-    val importedCount: Int,
-    val mergedCount: Int,
-    val skippedCount: Int,
-    val replacedCount: Int,
-    val totalTracksAdded: Int
+    val totalFiles: Int = 1,
+    val successfulFilesCount: Int = 1,
+    val failedFiles: List<FailedBackupFile> = emptyList(),
+    val importedCount: Int = 0,
+    val mergedCount: Int = 0,
+    val skippedCount: Int = 0,
+    val replacedCount: Int = 0,
+    val totalTracksAdded: Int = 0
 )
