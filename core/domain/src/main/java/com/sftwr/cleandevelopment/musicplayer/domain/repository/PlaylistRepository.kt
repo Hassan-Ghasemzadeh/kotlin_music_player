@@ -49,7 +49,8 @@ interface PlaylistBackupRepository {
     suspend fun importCustomPlaylists(
         uri: Any,
         defaultPolicy: RestoreConflictPolicy = RestoreConflictPolicy.MERGE,
-        playlistPolicies: Map<String, RestoreConflictPolicy> = emptyMap()
+        playlistPolicies: Map<String, RestoreConflictPolicy> = emptyMap(),
+        onProgress: ((current: Int, total: Int) -> Unit)? = null
     ): PlaylistRestoreResult
 }
 
