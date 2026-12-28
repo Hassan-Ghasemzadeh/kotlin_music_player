@@ -14,6 +14,8 @@
     <string name="version">Version %1$s</string>
     <string name="ok">OK</string>
     <string name="sort_by">Sortieren nach</string>
+    <string name="select">Auswählen</string>
+    <string name="shuffle_all">Alle zufällig wiedergeben</string>
     <string name="back">Zurück</string>
     <string name="search">Suchen</string>
     <string name="more_options">Weitere Optionen</string>

@@ -1,7 +1,5 @@
 package com.sftwr.cleandevelopment.musicplayer.designsystem.component
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,14 +8,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Sort
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -39,7 +33,8 @@ import com.sftwr.cleandevelopment.musicplayer.designsystem.R
 
 /**
  * Reusable top bar for song list screens featuring a guaranteed centered title slot,
- * optional back button, optional search action, and an overflow menu containing "Sort by".
+ * optional back button, optional search action, and a unified [TrackListOverflowMenu]
+ * containing "Sort by", "Select", and "Shuffle All".
  */
 @Composable
 fun SongListTopBar(
@@ -47,13 +42,14 @@ fun SongListTopBar(
     modifier: Modifier = Modifier,
     onBackClick: (() -> Unit)? = null,
     onSearchClick: (() -> Unit)? = null,
-    onSortByClick: () -> Unit = {},
+    onSortByClick: (() -> Unit)? = null,
+    onSelectClick: (() -> Unit)? = null,
+    onShuffleAllClick: (() -> Unit)? = null,
+    onMenuActionClick: ((TrackListMenuAction) -> Unit)? = null,
+    isTracksEmpty: Boolean = false,
     isCentered: Boolean = true,
 ) {
     var showOverflowMenu by remember { mutableStateOf(false) }
-    val palette = LocalColorPalette.current
-    val accent = palette.accent
-    val surfaceCard = palette.surfaceCard
 
     Box(
         modifier = modifier
@@ -131,42 +127,22 @@ fun SongListTopBar(
                     )
                 }
 
-                DropdownMenu(
+                TrackListOverflowMenu(
                     expanded = showOverflowMenu,
                     onDismissRequest = { showOverflowMenu = false },
-                    containerColor = Color.Transparent,
-                    modifier = Modifier
-                        .background(
-                            color = surfaceCard,
-                            shape = RoundedCornerShape(16.dp)
-                        )
-                        .border(
-                            width = 1.dp,
-                            color = accent.copy(alpha = 0.3f),
-                            shape = RoundedCornerShape(16.dp)
-                        )
-                ) {
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = stringResource(R.string.sort_by),
-                                color = Color.White,
-                                fontWeight = FontWeight.Medium
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Sort,
-                                contentDescription = null,
-                                tint = accent
-                            )
-                        },
-                        onClick = {
-                            showOverflowMenu = false
-                            onSortByClick()
+                    isTracksEmpty = isTracksEmpty,
+                    onActionClick = { action ->
+                        if (onMenuActionClick != null) {
+                            onMenuActionClick(action)
+                        } else {
+                            when (action) {
+                                TrackListMenuAction.SORT_BY -> onSortByClick?.invoke()
+                                TrackListMenuAction.SELECT -> onSelectClick?.invoke()
+                                TrackListMenuAction.SHUFFLE_ALL -> onShuffleAllClick?.invoke()
+                            }
                         }
-                    )
-                }
+                    }
+                )
             }
         }
     }
