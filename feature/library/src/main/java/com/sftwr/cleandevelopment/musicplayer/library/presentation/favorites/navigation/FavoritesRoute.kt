@@ -73,6 +73,8 @@ fun FavoritesRoute(
         onTabSelected = { index -> viewModel.onTabSelected(index) },
         onSongClick = { songId -> viewModel.onSongClicked(songId) },
         onSongLongClick = { songId -> viewModel.onSongLongClick(songId) },
+        onUpdateSelection = { newSelection -> viewModel.onUpdateSelection(newSelection) },
+        onToggleSelect = { songId -> viewModel.onSongSelectToggle(songId) },
         onToggleSelectAll = { visibleIds -> viewModel.onToggleSelectAll(visibleIds) },
         onClearSelection = { viewModel.onClearSelection() },
         onBatchPlaySelected = { viewModel.onBatchPlaySelected() },

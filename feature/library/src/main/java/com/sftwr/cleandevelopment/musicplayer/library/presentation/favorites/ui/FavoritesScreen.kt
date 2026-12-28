@@ -59,6 +59,8 @@ import com.sftwr.cleandevelopment.musicplayer.library.presentation.artists.ui.Ar
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.AddToPlaylistDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.BatchDeleteConfirmationDialog
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.ScrollToTopButton
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.dragToSelect
+import com.sftwr.cleandevelopment.musicplayer.library.presentation.components.ui.rememberDragSelectSession
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.favorites.viewmodel.FavoritesUiState
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.genres.ui.GenreItemCard
 import com.sftwr.cleandevelopment.musicplayer.library.presentation.tracks.ui.SongUiModel
@@ -77,6 +79,8 @@ fun FavoritesScreen(
     onTabSelected: (Int) -> Unit,
     onSongClick: (String) -> Unit,
     onSongLongClick: (String) -> Unit = {},
+    onUpdateSelection: (Set<String>) -> Unit = {},
+    onToggleSelect: (String) -> Unit = {},
     onToggleSelectAll: (List<String>) -> Unit = {},
     onClearSelection: () -> Unit = {},
     onBatchPlaySelected: () -> Unit = {},
@@ -330,11 +334,33 @@ fun FavoritesScreen(
                                         Spacer(modifier = Modifier.height(12.dp))
 
                                         Box(modifier = Modifier.fillMaxSize()) {
+                                            val dragSelectSession = rememberDragSelectSession(listStateTracks)
+                                            val isUserScrollEnabled = !(uiState.multiSelectState.isSelectionMode && dragSelectSession.isDragActive)
+
                                             LazyColumn(
                                                 state = listStateTracks,
+                                                userScrollEnabled = isUserScrollEnabled,
                                                 modifier = Modifier
                                                     .fillMaxSize()
-                                                    .padding(end = if (uiState.showAlphabetIndex) 28.dp else 0.dp),
+                                                    .padding(end = if (uiState.showAlphabetIndex) 28.dp else 0.dp)
+                                                    .dragToSelect(
+                                                        listState = listStateTracks,
+                                                        isSelectionMode = uiState.multiSelectState.isSelectionMode,
+                                                        selectedIds = uiState.multiSelectState.selectedIds,
+                                                        getTrackIdAtIndex = { index ->
+                                                            if (index in uiState.favoriteSongs.indices) uiState.favoriteSongs[index].id else null
+                                                        },
+                                                        onUpdateSelection = { newSelection ->
+                                                            onUpdateSelection(newSelection)
+                                                        },
+                                                        onLongPressStart = { songId ->
+                                                            onSongLongClick(songId)
+                                                        },
+                                                        onToggleSelect = { songId ->
+                                                            onToggleSelect(songId)
+                                                        },
+                                                        session = dragSelectSession
+                                                    ),
                                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                                 contentPadding = PaddingValues(bottom = bottomPadding + if (uiState.multiSelectState.isSelectionMode) 70.dp else 0.dp)
                                             ) {
