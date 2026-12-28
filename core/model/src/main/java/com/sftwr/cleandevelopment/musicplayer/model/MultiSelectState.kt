@@ -15,6 +15,13 @@ data class MultiSelectState<K>(
     fun isSelected(id: K): Boolean = selectedIds.contains(id)
 
     /**
+     * Activates selection mode without selecting any initial ID.
+     */
+    fun enterSelectionMode(): MultiSelectState<K> {
+        return copy(isSelectionMode = true)
+    }
+
+    /**
      * Activates selection mode and selects initial ID on long-press.
      */
     fun enterSelectionMode(initialId: K): MultiSelectState<K> {
