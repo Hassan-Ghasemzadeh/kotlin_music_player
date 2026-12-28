@@ -72,6 +72,17 @@ data class MultiSelectState<K>(
     }
 
     /**
+     * Updates selected IDs during drag-selection.
+     * Retains selection mode active if it was already active or if new set is non-empty.
+     */
+    fun updateSelection(newSelectedIds: Set<K>): MultiSelectState<K> {
+        return copy(
+            selectedIds = newSelectedIds,
+            isSelectionMode = isSelectionMode || newSelectedIds.isNotEmpty()
+        )
+    }
+
+    /**
      * Prunes stale IDs that no longer exist in the underlying list.
      * Retains selection mode active if selection mode was active.
      */

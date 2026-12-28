@@ -88,6 +88,17 @@ class MultiSelectStateTest {
     }
 
     @Test
+    fun `updateSelection updates selected IDs and preserves selection mode`() {
+        val state = MultiSelectState<String>().enterSelectionMode("song_1")
+        val newSelection = setOf("song_1", "song_2", "song_3")
+        val newState = state.updateSelection(newSelection)
+
+        assertTrue(newState.isSelectionMode)
+        assertEquals(3, newState.selectedCount)
+        assertTrue(newState.selectedIds.containsAll(newSelection))
+    }
+
+    @Test
     fun `pruneStale removes IDs no longer present in valid list while preserving selection mode`() {
         val state = MultiSelectState<String>()
             .enterSelectionMode("song_1")
