@@ -6,6 +6,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.model.Artist
 import com.sftwr.cleandevelopment.musicplayer.domain.model.ConflictMatchType
 import com.sftwr.cleandevelopment.musicplayer.domain.model.CustomPlaylistBackupInfo
 import com.sftwr.cleandevelopment.musicplayer.domain.model.ExportedPlaylist
+import com.sftwr.cleandevelopment.musicplayer.domain.model.FailedBackupFile
 import com.sftwr.cleandevelopment.musicplayer.domain.model.GenreItem
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
 import com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistImportAnalysis
@@ -71,6 +72,91 @@ class PlaylistBackupViewModelTest {
     }
 
     @Test
+    fun `importPlaylists with empty list handles gracefully without crashing or changing state`() = runTest {
+        viewModel.importPlaylists(emptyList())
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isLoading)
+        assertNull(state.conflictAnalysis)
+        assertTrue(state.pendingRestoreUris.isEmpty())
+    }
+
+    @Test
+    fun `importPlaylists with multi-select batch processes files and triggers restore`() = runTest {
+        fakeRepository.analysisToReturn = PlaylistImportAnalysis(
+            uri = "content://test/backup1.m3u",
+            totalFiles = 3,
+            failedFiles = emptyList(),
+            totalPlaylistsInBackup = 3,
+            conflicts = emptyList(),
+            nonConflictingPlaylists = listOf(
+                ExportedPlaylist(name = "List 1", createdAt = 1000L, tracks = emptyList()),
+                ExportedPlaylist(name = "List 2", createdAt = 1000L, tracks = emptyList()),
+                ExportedPlaylist(name = "List 3", createdAt = 1000L, tracks = emptyList())
+            )
+        )
+
+        val uris = listOf(
+            TestUri(),
+            TestUri(),
+            TestUri()
+        )
+        viewModel.importPlaylists(uris)
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isLoading)
+        val result = state.lastRestoreResult
+        assertNotNull(result)
+        assertEquals(3, result?.totalFiles)
+        assertEquals(3, result?.successfulFilesCount)
+    }
+
+    @Test
+    fun `importPlaylists with partial failure records failed files in result`() = runTest {
+        fakeRepository.analysisToReturn = PlaylistImportAnalysis(
+            uri = "content://test/backup1.m3u",
+            totalFiles = 3,
+            failedFiles = listOf(
+                FailedBackupFile("content://test/corrupted.m3u", "corrupted.m3u", "Corrupted M3U format")
+            ),
+            totalPlaylistsInBackup = 2,
+            conflicts = emptyList(),
+            nonConflictingPlaylists = emptyList()
+        )
+        fakeRepository.restoreResultToReturn = PlaylistRestoreResult(
+            totalFiles = 3,
+            successfulFilesCount = 2,
+            failedFiles = listOf(
+                FailedBackupFile("content://test/corrupted.m3u", "corrupted.m3u", "Corrupted M3U format")
+            ),
+            importedCount = 2,
+            mergedCount = 0,
+            skippedCount = 0,
+            replacedCount = 0,
+            totalTracksAdded = 10
+        )
+
+        val uris = listOf(
+            TestUri(),
+            TestUri(),
+            TestUri()
+        )
+        viewModel.importPlaylists(uris)
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isLoading)
+        val result = state.lastRestoreResult
+        assertNotNull(result)
+        assertEquals(3, result!!.totalFiles)
+        assertEquals(2, result.successfulFilesCount)
+        assertEquals(1, result.failedFiles.size)
+        assertEquals("corrupted.m3u", result.failedFiles.first().fileName)
+    }
+
+    @Test
     fun `importPlaylists with conflicts sets conflictAnalysis in state`() = runTest {
         fakeRepository.analysisToReturn = PlaylistImportAnalysis(
             uri = "content://test/backup.m3u",
@@ -132,7 +218,15 @@ class PlaylistBackupViewModelTest {
     private class FakePlaylistRepository(
         private val backupInfoFlow: MutableStateFlow<List<CustomPlaylistBackupInfo>>
     ) : PlaylistRepository {
-        var analysisToReturn = PlaylistImportAnalysis("", 0, emptyList(), emptyList())
+        var analysisToReturn = PlaylistImportAnalysis(
+            uri = "",
+            totalFiles = 0,
+            failedFiles = emptyList(),
+            totalPlaylistsInBackup = 0,
+            conflicts = emptyList(),
+            nonConflictingPlaylists = emptyList()
+        )
+        var restoreResultToReturn: PlaylistRestoreResult? = null
         var lastImportDefaultPolicy: RestoreConflictPolicy? = null
 
         override fun getCustomPlaylistsForBackup(): Flow<List<CustomPlaylistBackupInfo>> = backupInfoFlow
@@ -144,11 +238,15 @@ class PlaylistBackupViewModelTest {
         override suspend fun importCustomPlaylists(
             uri: Any,
             defaultPolicy: RestoreConflictPolicy,
-            playlistPolicies: Map<String, RestoreConflictPolicy>
+            playlistPolicies: Map<String, RestoreConflictPolicy>,
+            onProgress: ((current: Int, total: Int) -> Unit)?
         ): PlaylistRestoreResult {
             lastImportDefaultPolicy = defaultPolicy
-            return PlaylistRestoreResult(
-                importedCount = 0,
+            return restoreResultToReturn ?: PlaylistRestoreResult(
+                totalFiles = if (uri is List<*>) uri.size else 1,
+                successfulFilesCount = if (uri is List<*>) uri.size else 1,
+                failedFiles = emptyList<FailedBackupFile>(),
+                importedCount = 3,
                 mergedCount = if (defaultPolicy == RestoreConflictPolicy.MERGE) 1 else 0,
                 skippedCount = if (defaultPolicy == RestoreConflictPolicy.SKIP) 1 else 0,
                 replacedCount = if (defaultPolicy == RestoreConflictPolicy.REPLACE) 1 else 0,

@@ -97,7 +97,7 @@ class SearchViewModelTest {
         override suspend fun exportCustomPlaylists(playlistIds: List<Long>, uri: Any) {}
         override suspend fun analyzeCustomPlaylistsImport(uri: Any): PlaylistImportAnalysis = error("Not implemented")
         override suspend fun importCustomPlaylists(
-            uri: Any, defaultPolicy: RestoreConflictPolicy, playlistPolicies: Map<String, RestoreConflictPolicy>
+            uri: Any, defaultPolicy: RestoreConflictPolicy, playlistPolicies: Map<String, RestoreConflictPolicy>, onProgress: ((current: Int, total: Int) -> Unit)?
         ): PlaylistRestoreResult = error("Not implemented")
     }
 

@@ -66,8 +66,9 @@ class DriveModeViewModelTest {
         override suspend fun importCustomPlaylists(
             uri: Any,
             defaultPolicy: com.sftwr.cleandevelopment.musicplayer.domain.model.RestoreConflictPolicy,
-            playlistPolicies: Map<String, com.sftwr.cleandevelopment.musicplayer.domain.model.RestoreConflictPolicy>
-        ): com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistRestoreResult = com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistRestoreResult(0, 0, 0, 0, 0)
+            playlistPolicies: Map<String, com.sftwr.cleandevelopment.musicplayer.domain.model.RestoreConflictPolicy>,
+            onProgress: ((current: Int, total: Int) -> Unit)?
+        ): com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistRestoreResult = com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistRestoreResult(importedCount = 0, mergedCount = 0, skippedCount = 0, replacedCount = 0, totalTracksAdded = 0)
         override suspend fun createCustomPlaylist(name: String, songIds: List<Long>): Long = 0
         override suspend fun renameCustomPlaylist(playlistId: Long, name: String) {}
         override suspend fun deleteCustomPlaylist(playlistId: Long) {}
