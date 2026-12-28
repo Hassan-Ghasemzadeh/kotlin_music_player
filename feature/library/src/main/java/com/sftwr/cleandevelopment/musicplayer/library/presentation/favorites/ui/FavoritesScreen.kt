@@ -105,7 +105,9 @@ fun FavoritesScreen(
     onShareClick: (SongUiModel) -> Unit,
     onDeleteSongClick: (Long) -> Unit,
     onSortFieldSelected: (SongSortField) -> Unit = {},
-    onToggleSortDirection: () -> Unit = {}
+    onToggleSortDirection: () -> Unit = {},
+    onSelectClick: () -> Unit = {},
+    onShuffleAllClick: () -> Unit = {}
 ) {
     val bottomPadding = rememberPlayerAwareBottomPadding()
     var expandedSongId by remember { mutableStateOf<String?>(null) }
@@ -204,7 +206,10 @@ fun FavoritesScreen(
                         title = stringResource(com.sftwr.cleandevelopment.musicplayer.home.R.string.favorites),
                         onBackClick = onBackClick,
                         onSearchClick = onSearchClick,
-                        onSortByClick = { showSortBottomSheet = true }
+                        onSortByClick = { showSortBottomSheet = true },
+                        onSelectClick = onSelectClick,
+                        onShuffleAllClick = onShuffleAllClick,
+                        isTracksEmpty = uiState.favoriteSongs.isEmpty()
                     )
                 }
 

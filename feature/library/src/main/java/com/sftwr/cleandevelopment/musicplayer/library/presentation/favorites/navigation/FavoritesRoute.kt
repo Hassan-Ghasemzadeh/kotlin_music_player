@@ -111,6 +111,8 @@ fun FavoritesRoute(
             viewModel.deleteSong(songId)
         },
         onSortFieldSelected = { field -> viewModel.onSortFieldSelected(field) },
-        onToggleSortDirection = { viewModel.onToggleSortDirection() }
+        onToggleSortDirection = { viewModel.onToggleSortDirection() },
+        onSelectClick = { viewModel.onEnterSelectionMode() },
+        onShuffleAllClick = { viewModel.onShuffleAll() }
     )
 }

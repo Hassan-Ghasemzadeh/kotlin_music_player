@@ -18,6 +18,7 @@ import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetPlaylistSongsUse
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetPlaylistsUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetSongSortOptionUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SaveSongSortOptionUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.ShuffleTracksUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SortSongsUseCase
 import com.sftwr.cleandevelopment.musicplayer.home.R
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerController
@@ -57,6 +58,7 @@ class FavoritesViewModel @Inject constructor(
     private val getSongSortOptionUseCase: GetSongSortOptionUseCase,
     private val saveSongSortOptionUseCase: SaveSongSortOptionUseCase,
     private val sortSongsUseCase: SortSongsUseCase,
+    private val shuffleTracksUseCase: ShuffleTracksUseCase,
     private val playerManager: PlayerController,
     val adManager: AdManager,
     @param:ApplicationContext private val context: Context,
@@ -315,6 +317,20 @@ class FavoritesViewModel @Inject constructor(
         if (songs.isNotEmpty()) {
             viewModelScope.launch {
                 playerManager.setQueue(songs, startIndex = 0)
+            }
+        }
+    }
+
+    fun onEnterSelectionMode() {
+        _multiSelectState.update { it.enterSelectionMode() }
+    }
+
+    fun onShuffleAll() {
+        val songsToShuffle = uiState.value.favoriteSongs
+        if (songsToShuffle.isNotEmpty()) {
+            viewModelScope.launch {
+                val shuffled = shuffleTracksUseCase(songsToShuffle)
+                playerManager.setQueue(shuffled, startIndex = 0)
             }
         }
     }
