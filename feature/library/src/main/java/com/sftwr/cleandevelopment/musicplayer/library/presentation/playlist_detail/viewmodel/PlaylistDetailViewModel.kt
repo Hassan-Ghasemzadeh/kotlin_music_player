@@ -248,6 +248,10 @@ class PlaylistDetailViewModel @Inject constructor(
         _multiSelectState.update { it.toggle(songId) }
     }
 
+    fun onUpdateSelection(selectedIds: Set<String>) {
+        _multiSelectState.update { it.updateSelection(selectedIds) }
+    }
+
     fun onToggleSelectAll(visibleSongIds: List<String>) {
         _multiSelectState.update { it.toggleSelectAll(visibleSongIds) }
     }
