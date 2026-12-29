@@ -45,6 +45,7 @@ interface PlayerController : PlayerStateProvider, QueueManager {
     fun toggleShuffle() {}
     fun seekTo(positionMs: Long) {}
     fun setVolume(vol: Float) {}
+    fun setStereoVolumeBalance(left: Float, right: Float) {}
     fun setSpeedAndPitch(speed: Float, pitch: Float) {}
     fun setSkipSilenceEnabled(enabled: Boolean) {}
     fun setRepeatMode(repeatMode: Int) {}
