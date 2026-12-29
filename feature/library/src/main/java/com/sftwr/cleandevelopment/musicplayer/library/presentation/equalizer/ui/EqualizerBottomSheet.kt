@@ -169,6 +169,27 @@ fun EqualizerBottomSheet(
                         onBassBoostChanged = { viewModel.setBassBoostStrength(it) },
                         onVirtualizerChanged = { viewModel.setVirtualizerStrength(it) }
                     )
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    com.sftwr.cleandevelopment.musicplayer.library.presentation.equalizer.ui.components.AmplifierSection(
+                        config = uiState.amplifierConfig,
+                        isEnabled = uiState.isEnabled,
+                        accentColor = accent,
+                        onToggle = { viewModel.setAmplifierEnabled(it) },
+                        onGainChange = { viewModel.setAmplifierGainPercent(it) }
+                    )
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    com.sftwr.cleandevelopment.musicplayer.library.presentation.equalizer.ui.components.SoundBalanceSection(
+                        config = uiState.soundBalanceConfig,
+                        isEnabled = uiState.isEnabled,
+                        accentColor = accent,
+                        onToggle = { viewModel.setSoundBalanceEnabled(it) },
+                        onBalanceChange = { viewModel.setSoundBalance(it) },
+                        onReset = { viewModel.resetSoundBalance() }
+                    )
                 }
             }
 
