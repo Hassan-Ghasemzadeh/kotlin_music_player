@@ -73,7 +73,12 @@ class PlaylistUseCasesTest {
         override fun getCustomPlaylistsForBackup(): Flow<List<CustomPlaylistBackupInfo>> = flowOf(emptyList())
         override suspend fun exportCustomPlaylists(playlistIds: List<Long>, uri: Any) {}
         override suspend fun analyzeCustomPlaylistsImport(uri: Any) = error("N/A")
-        override suspend fun importCustomPlaylists(uri: Any, defaultPolicy: com.sftwr.cleandevelopment.musicplayer.domain.model.RestoreConflictPolicy, playlistPolicies: Map<String, com.sftwr.cleandevelopment.musicplayer.domain.model.RestoreConflictPolicy>) = com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistRestoreResult(0, 0, 0, 0, 0)
+        override suspend fun importCustomPlaylists(
+            uri: Any,
+            defaultPolicy: com.sftwr.cleandevelopment.musicplayer.domain.model.RestoreConflictPolicy,
+            playlistPolicies: Map<String, com.sftwr.cleandevelopment.musicplayer.domain.model.RestoreConflictPolicy>,
+            onProgress: ((current: Int, total: Int) -> Unit)?
+        ) = com.sftwr.cleandevelopment.musicplayer.domain.model.PlaylistRestoreResult()
     }
 
     private lateinit var renameUseCase: RenamePlaylistUseCase
