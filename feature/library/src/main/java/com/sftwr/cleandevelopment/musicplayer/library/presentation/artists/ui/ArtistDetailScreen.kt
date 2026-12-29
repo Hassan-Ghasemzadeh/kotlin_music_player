@@ -48,12 +48,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import coil.compose.AsyncImage
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.TrackListMenuAction
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.TrackListOverflowMenu
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.AlphabetIndexMapper
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.AlphabetIndexerBar
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.GlassCard
+import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalAlbumArtworkEnabled
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SelectionBottomActionBar
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SelectionTopBar
@@ -63,6 +65,9 @@ import com.sftwr.cleandevelopment.musicplayer.designsystem.component.gradientBru
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.primaryBackground
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.surfaceCard
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Album
+import com.sftwr.cleandevelopment.musicplayer.library.core.util.extractAlbumArt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.sftwr.cleandevelopment.musicplayer.domain.model.Playlist
 import com.sftwr.cleandevelopment.musicplayer.home.R
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.rememberPlayerAwareBottomPadding
@@ -313,19 +318,42 @@ fun ArtistDetailScreen(
                             .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(80.dp)
-                                .clip(CircleShape)
-                                .background(LocalColorPalette.current.surfaceCard),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Person,
+                        val ctx = LocalContext.current
+                        val sampleUri = songs.firstOrNull()?.uri
+                        val artistArtUri = albums.firstOrNull()?.albumArtUri ?: songs.firstOrNull()?.albumArtUri
+                        val artistArtBitmap by produceState<Bitmap?>(initialValue = null, key1 = sampleUri) {
+                            value = withContext(Dispatchers.IO) {
+                                sampleUri?.toUri()?.extractAlbumArt(ctx)
+                            }
+                        }
+
+                        val isAlbumArtworkEnabled = LocalAlbumArtworkEnabled.current
+
+                        if (isAlbumArtworkEnabled && (artistArtUri != null || artistArtBitmap != null)) {
+                            AsyncImage(
+                                model = artistArtUri ?: artistArtBitmap,
                                 contentDescription = artistName,
-                                tint = accent,
-                                modifier = Modifier.size(44.dp)
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(80.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(LocalColorPalette.current.surfaceCard)
                             )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(80.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(LocalColorPalette.current.surfaceCard),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.ic_default_album_art),
+                                    contentDescription = artistName,
+                                    modifier = Modifier.matchParentSize(),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
                         }
 
                         Spacer(modifier = Modifier.width(16.dp))
@@ -343,7 +371,7 @@ fun ArtistDetailScreen(
                             Text(
                                 text = "${albums.size} albums • ${songs.size} tracks",
                                 color = accent,
-                                fontSize = 13.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium
                             )
                         }
@@ -354,14 +382,27 @@ fun ArtistDetailScreen(
                                 containerColor = accent,
                                 contentColor = LocalColorPalette.current.primaryBackground
                             ),
-                            shape = CircleShape,
-                            contentPadding = PaddingValues(12.dp)
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.PlayArrow,
-                                contentDescription = "Play All",
-                                modifier = Modifier.size(24.dp)
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.PlayArrow,
+                                    contentDescription = stringResource(R.string.play),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.play),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
                         }
                     }
                 }
