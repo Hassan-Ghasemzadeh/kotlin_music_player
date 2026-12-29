@@ -436,4 +436,14 @@
     <string name="search_category_artists">Sanatçılar</string>
     <string name="search_category_genres">Türler</string>
     <string name="search_category_playlists">Çalma Listeleri</string>
+
+    <!-- Amplifier & Sound Balance -->
+    <string name="amplifier">AMPLİFİKATÖR</string>
+    <string name="amplifier_gain">Amplifikatör Kazancı</string>
+    <string name="amplifier_desc">Çıkış ses seviyesi kazancını artırın</string>
+    <string name="sound_balance">SES DENGESİ</string>
+    <string name="sound_balance_desc">Stereo sol ve sağ kanal dengesini ayarlayın</string>
+    <string name="left_channel">Sol</string>
+    <string name="right_channel">Sağ</string>
+    <string name="reset_balance">Sıfırla</string>
 </resources>

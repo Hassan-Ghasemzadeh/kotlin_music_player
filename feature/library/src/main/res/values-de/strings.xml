@@ -436,4 +436,14 @@
     <string name="search_category_artists">Künstler</string>
     <string name="search_category_genres">Genres</string>
     <string name="search_category_playlists">Wiedergabelisten</string>
+
+    <!-- Amplifier & Sound Balance -->
+    <string name="amplifier">VERSTÄRKER</string>
+    <string name="amplifier_gain">Verstärkung</string>
+    <string name="amplifier_desc">Audio-Verstärkung anpassen</string>
+    <string name="sound_balance">KLANGBALANCE</string>
+    <string name="sound_balance_desc">Stereo-Kanal-Balance anpassen</string>
+    <string name="left_channel">Links</string>
+    <string name="right_channel">Rechts</string>
+    <string name="reset_balance">Zurücksetzen</string>
 </resources>

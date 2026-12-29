@@ -436,4 +436,14 @@
     <string name="search_category_artists">Artists</string>
     <string name="search_category_genres">Genres</string>
     <string name="search_category_playlists">Playlists</string>
+
+    <!-- Amplifier & Sound Balance -->
+    <string name="amplifier">AMPLIFIER</string>
+    <string name="amplifier_gain">Amplifier Gain</string>
+    <string name="amplifier_desc">Enhance output loudness target gain</string>
+    <string name="sound_balance">SOUND BALANCE</string>
+    <string name="sound_balance_desc">Adjust stereo left and right channel balance</string>
+    <string name="left_channel">Left</string>
+    <string name="right_channel">Right</string>
+    <string name="reset_balance">Reset</string>
 </resources>

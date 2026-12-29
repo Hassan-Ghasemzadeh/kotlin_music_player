@@ -436,4 +436,14 @@
     <string name="search_category_artists">خوانندگان</string>
     <string name="search_category_genres">سبک‌ها</string>
     <string name="search_category_playlists">لیست‌های پخش</string>
+
+    <!-- Amplifier & Sound Balance -->
+    <string name="amplifier">آمپلی‌فایر</string>
+    <string name="amplifier_gain">گین آمپلی‌فایر</string>
+    <string name="amplifier_desc">افزایش سطح گین خروجی صدا</string>
+    <string name="sound_balance">بالانس صدا</string>
+    <string name="sound_balance_desc">تنظیم بالانس کانال‌های چپ و راست استریو</string>
+    <string name="left_channel">چپ</string>
+    <string name="right_channel">راست</string>
+    <string name="reset_balance">بازنشانی</string>
 </resources>
