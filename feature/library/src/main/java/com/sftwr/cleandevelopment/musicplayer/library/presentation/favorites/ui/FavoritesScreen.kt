@@ -169,7 +169,8 @@ fun FavoritesScreen(
                         when (action) {
                             TrackFabAction.NOW_PLAYING -> {
                                 currentPlayingSongId?.let { playingId ->
-                                    val targetIndex = uiState.favoriteSongs.indexOfFirst { it.id == playingId }
+                                    val targetIndex =
+                                        uiState.favoriteSongs.indexOfFirst { it.id == playingId }
                                     if (targetIndex != -1) {
                                         coroutineScope.launch {
                                             listStateTracks.animateScrollToItem(targetIndex)
@@ -177,6 +178,7 @@ fun FavoritesScreen(
                                     }
                                 }
                             }
+
                             TrackFabAction.SHUFFLE_ALL -> {
                                 onShuffleAllClick()
                             }
@@ -257,7 +259,12 @@ fun FavoritesScreen(
                             onTabSelected(0)
                             coroutineScope.launch { pagerState.animateScrollToPage(0) }
                         },
-                        text = { Text("${stringResource(com.sftwr.cleandevelopment.musicplayer.home.R.string.tracks)} (${uiState.favoriteSongs.size})", fontWeight = FontWeight.Bold) },
+                        text = {
+                            Text(
+                                "${stringResource(com.sftwr.cleandevelopment.musicplayer.home.R.string.tracks)} (${uiState.favoriteSongs.size})",
+                                fontWeight = FontWeight.Bold
+                            )
+                        },
                         selectedContentColor = accent,
                         unselectedContentColor = Color.White.copy(alpha = 0.6f)
                     )
@@ -267,7 +274,12 @@ fun FavoritesScreen(
                             onTabSelected(1)
                             coroutineScope.launch { pagerState.animateScrollToPage(1) }
                         },
-                        text = { Text("${stringResource(com.sftwr.cleandevelopment.musicplayer.home.R.string.albums)} (${uiState.favoriteAlbums.size})", fontWeight = FontWeight.Bold) },
+                        text = {
+                            Text(
+                                "${stringResource(com.sftwr.cleandevelopment.musicplayer.home.R.string.albums)} (${uiState.favoriteAlbums.size})",
+                                fontWeight = FontWeight.Bold
+                            )
+                        },
                         selectedContentColor = accent,
                         unselectedContentColor = Color.White.copy(alpha = 0.6f)
                     )
@@ -277,7 +289,12 @@ fun FavoritesScreen(
                             onTabSelected(2)
                             coroutineScope.launch { pagerState.animateScrollToPage(2) }
                         },
-                        text = { Text("${stringResource(com.sftwr.cleandevelopment.musicplayer.home.R.string.artists)} (${uiState.favoriteArtists.size})", fontWeight = FontWeight.Bold) },
+                        text = {
+                            Text(
+                                "${stringResource(com.sftwr.cleandevelopment.musicplayer.home.R.string.artists)} (${uiState.favoriteArtists.size})",
+                                fontWeight = FontWeight.Bold
+                            )
+                        },
                         selectedContentColor = accent,
                         unselectedContentColor = Color.White.copy(alpha = 0.6f)
                     )
@@ -287,7 +304,12 @@ fun FavoritesScreen(
                             onTabSelected(3)
                             coroutineScope.launch { pagerState.animateScrollToPage(3) }
                         },
-                        text = { Text("${stringResource(com.sftwr.cleandevelopment.musicplayer.home.R.string.genres)} (${uiState.favoriteGenres.size})", fontWeight = FontWeight.Bold) },
+                        text = {
+                            Text(
+                                "${stringResource(com.sftwr.cleandevelopment.musicplayer.home.R.string.genres)} (${uiState.favoriteGenres.size})",
+                                fontWeight = FontWeight.Bold
+                            )
+                        },
                         selectedContentColor = accent,
                         unselectedContentColor = Color.White.copy(alpha = 0.6f)
                     )
@@ -295,74 +317,29 @@ fun FavoritesScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                HorizontalPager(
-                    state = pagerState,
+                Box(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                ) { page ->
-                    when (page) {
-                        0 -> {
-                            if (uiState.favoriteSongs.isEmpty()) {
-                                EmptyFavoritesState(
-                                    title = "No Favorite Tracks",
-                                    subtitle = "Tap the heart icon on any song to add it to your favorites."
-                                )
-                            } else {
-                                Box(modifier = Modifier.fillMaxSize()) {
-                                    Column(modifier = Modifier.fillMaxSize()) {
-                                        GlassCard(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            shape = RoundedCornerShape(16.dp)
-                                        ) {
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(14.dp),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.Favorite,
-                                                        contentDescription = null,
-                                                        tint = Color.White,
-                                                        modifier = Modifier.size(24.dp)
-                                                    )
-                                                    Spacer(modifier = Modifier.width(12.dp))
-                                                    Text(
-                                                        text = "${uiState.favoriteSongs.size} Favorite Tracks",
-                                                        color = Color.White,
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = 15.sp
-                                                    )
-                                                }
-
-                                                Button(
-                                                    onClick = onPlayAllClick,
-                                                    colors = ButtonDefaults.buttonColors(
-                                                        containerColor = accent,
-                                                        contentColor = primary
-                                                    ),
-                                                    shape = RoundedCornerShape(12.dp),
-                                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.PlayArrow,
-                                                        contentDescription = "Play All",
-                                                        modifier = Modifier.size(18.dp)
-                                                    )
-                                                    Spacer(modifier = Modifier.width(4.dp))
-                                                    Text(text = "Play", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                                }
-                                            }
-                                        }
-
-                                        Spacer(modifier = Modifier.height(12.dp))
-
+                ) {
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier.fillMaxSize()
+                    ) { page ->
+                        when (page) {
+                            0 -> {
+                                if (uiState.favoriteSongs.isEmpty()) {
+                                    EmptyFavoritesState(
+                                        title = "No Favorite Tracks",
+                                        subtitle = "Tap the heart icon on any song to add it to your favorites."
+                                    )
+                                } else {
+                                    Box(modifier = Modifier.fillMaxSize()) {
                                         Box(modifier = Modifier.fillMaxSize()) {
-                                            val dragSelectSession = rememberDragSelectSession(listStateTracks)
-                                            val isUserScrollEnabled = !(uiState.multiSelectState.isSelectionMode && dragSelectSession.isDragActive)
+                                            val dragSelectSession =
+                                                rememberDragSelectSession(listStateTracks)
+                                            val isUserScrollEnabled =
+                                                !(uiState.multiSelectState.isSelectionMode && dragSelectSession.isDragActive)
 
                                             LazyColumn(
                                                 state = listStateTracks,
@@ -391,54 +368,50 @@ fun FavoritesScreen(
                                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                                 contentPadding = PaddingValues(bottom = bottomPadding + if (uiState.multiSelectState.isSelectionMode) 70.dp else 0.dp)
                                             ) {
-                                                items(uiState.favoriteSongs, key = { it.id }) { song ->
-                                                    val isMenuExpanded = expandedSongId == song.id
+                                                items(
+                                                    uiState.favoriteSongs,
+                                                    key = { it.id }) { song ->
+                                                    val isMenuExpanded =
+                                                        expandedSongId == song.id
                                                     val isThisSongPlaying =
                                                         (currentPlayingSongId == song.id) && isPlayingGlobal
-                                                    val songIdLong = song.id.toLongOrNull() ?: -1L
-                                                    val isItemSelected = uiState.multiSelectState.isSelected(song.id)
+                                                    val songIdLong =
+                                                        song.id.toLongOrNull() ?: -1L
+                                                    val isItemSelected =
+                                                        uiState.multiSelectState.isSelected(song.id)
 
                                                     TrackItem(
                                                         song = song,
                                                         onClick = { onSongClick(song.id) },
                                                         isMenuExpanded = isMenuExpanded,
-                                                        onMenuClick = { expandedSongId = song.id },
-                                                        onDismissMenu = { expandedSongId = null },
-                                                        onDeleteClick = { onDeleteSongClick(songIdLong) },
+                                                        onMenuClick = {
+                                                            expandedSongId = song.id
+                                                        },
+                                                        onDismissMenu = {
+                                                            expandedSongId = null
+                                                        },
+                                                        onDeleteClick = {
+                                                            onDeleteSongClick(
+                                                                songIdLong
+                                                            )
+                                                        },
                                                         onInfoClick = { onInfoClick(songIdLong) },
-                                                        onTagEditClick = { onTagEditClick(songIdLong) },
+                                                        onTagEditClick = {
+                                                            onTagEditClick(
+                                                                songIdLong
+                                                            )
+                                                        },
                                                         onShareClick = { onShareClick(song) },
-                                                        onAddToPlaylistClick = { onAddToPlaylistClick(song) },
+                                                        onAddToPlaylistClick = {
+                                                            onAddToPlaylistClick(
+                                                                song
+                                                            )
+                                                        },
                                                         onFavoriteClick = { onFavoriteClick(song) },
                                                         isPlaying = isThisSongPlaying,
                                                         isSelectionMode = uiState.multiSelectState.isSelectionMode,
                                                         isSelected = isItemSelected,
                                                         onLongClick = { onSongLongClick(song.id) }
-                                                    )
-                                                }
-                                            }
-
-                                            if (uiState.showAlphabetIndex) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .align(Alignment.CenterEnd)
-                                                        .padding(bottom = bottomPadding)
-                                                        .padding(end = 2.dp)
-                                                ) {
-                                                    val currentSongs by rememberUpdatedState(uiState.favoriteSongs)
-                                                    var scrollJob by remember { mutableStateOf<Job?>(null) }
-
-                                                    AlphabetIndexerBar(
-                                                        letters = alphabet,
-                                                        onLetterSelected = { targetLetter ->
-                                                            scrollJob?.cancel()
-                                                            scrollJob = coroutineScope.launch {
-                                                                val songIndex = AlphabetIndexMapper.findSongIndexForLetter(currentSongs, targetLetter) { it.title }
-                                                                if (songIndex != null) {
-                                                                    listStateTracks.scrollToItem(songIndex)
-                                                                }
-                                                            }
-                                                        }
                                                     )
                                                 }
                                             }
@@ -458,81 +431,118 @@ fun FavoritesScreen(
                                     }
                                 }
                             }
-                        }
 
-                        1 -> {
-                            if (uiState.favoriteAlbums.isEmpty()) {
-                                EmptyFavoritesState(
-                                    title = "No Favorite Albums",
-                                    subtitle = "Favorite albums will appear here."
-                                )
-                            } else {
-                                LazyVerticalGrid(
-                                    columns = GridCells.Fixed(2),
-                                    state = gridStateAlbums,
-                                    modifier = Modifier.fillMaxSize(),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                    contentPadding = PaddingValues(bottom = bottomPadding)
-                                ) {
-                                    items(uiState.favoriteAlbums, key = { it.albumId }) { album ->
-                                        AlbumItemCard(
-                                            album = album,
-                                            onClick = { onAlbumClick(album.albumId, album.title) }
-                                        )
+                            1 -> {
+                                if (uiState.favoriteAlbums.isEmpty()) {
+                                    EmptyFavoritesState(
+                                        title = "No Favorite Albums",
+                                        subtitle = "Favorite albums will appear here."
+                                    )
+                                } else {
+                                    LazyVerticalGrid(
+                                        columns = GridCells.Fixed(2),
+                                        state = gridStateAlbums,
+                                        modifier = Modifier.fillMaxSize(),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                        contentPadding = PaddingValues(bottom = bottomPadding)
+                                    ) {
+                                        items(
+                                            uiState.favoriteAlbums,
+                                            key = { it.albumId }) { album ->
+                                            AlbumItemCard(
+                                                album = album,
+                                                onClick = {
+                                                    onAlbumClick(
+                                                        album.albumId,
+                                                        album.title
+                                                    )
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            2 -> {
+                                if (uiState.favoriteArtists.isEmpty()) {
+                                    EmptyFavoritesState(
+                                        title = "No Favorite Artists",
+                                        subtitle = "Favorite artists will appear here."
+                                    )
+                                } else {
+                                    LazyVerticalGrid(
+                                        columns = GridCells.Fixed(2),
+                                        state = gridStateArtists,
+                                        modifier = Modifier.fillMaxSize(),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                        contentPadding = PaddingValues(bottom = bottomPadding)
+                                    ) {
+                                        items(
+                                            uiState.favoriteArtists,
+                                            key = { it.name }) { artist ->
+                                            ArtistItemCard(
+                                                artist = artist,
+                                                onClick = { onArtistClick(artist.name) }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            3 -> {
+                                if (uiState.favoriteGenres.isEmpty()) {
+                                    EmptyFavoritesState(
+                                        title = "No Favorite Genres",
+                                        subtitle = "Favorite genres will appear here."
+                                    )
+                                } else {
+                                    LazyVerticalGrid(
+                                        columns = GridCells.Fixed(2),
+                                        state = gridStateGenres,
+                                        modifier = Modifier.fillMaxSize(),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                        contentPadding = PaddingValues(bottom = bottomPadding)
+                                    ) {
+                                        items(uiState.favoriteGenres, key = { it.name }) { genre ->
+                                            GenreItemCard(
+                                                genre = genre,
+                                                onClick = { onGenreClick(genre.name) }
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
+                    }
 
-                        2 -> {
-                            if (uiState.favoriteArtists.isEmpty()) {
-                                EmptyFavoritesState(
-                                    title = "No Favorite Artists",
-                                    subtitle = "Favorite artists will appear here."
-                                )
-                            } else {
-                                LazyVerticalGrid(
-                                    columns = GridCells.Fixed(2),
-                                    state = gridStateArtists,
-                                    modifier = Modifier.fillMaxSize(),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                    contentPadding = PaddingValues(bottom = bottomPadding)
-                                ) {
-                                    items(uiState.favoriteArtists, key = { it.name }) { artist ->
-                                        ArtistItemCard(
-                                            artist = artist,
-                                            onClick = { onArtistClick(artist.name) }
-                                        )
+                    if (uiState.selectedTabIndex == 0 && uiState.showAlphabetIndex && uiState.favoriteSongs.isNotEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .padding(bottom = bottomPadding)
+                                .padding(end = 2.dp)
+                        ) {
+                            val currentSongs by rememberUpdatedState(uiState.favoriteSongs)
+                            var scrollJob by remember { mutableStateOf<Job?>(null) }
+
+                            AlphabetIndexerBar(
+                                letters = alphabet,
+                                onLetterSelected = { targetLetter ->
+                                    scrollJob?.cancel()
+                                    scrollJob = coroutineScope.launch {
+                                        val songIndex = AlphabetIndexMapper.findSongIndexForLetter(
+                                            currentSongs,
+                                            targetLetter
+                                        ) { it.title }
+                                        if (songIndex != null) {
+                                            listStateTracks.scrollToItem(songIndex)
+                                        }
                                     }
                                 }
-                            }
-                        }
-
-                        3 -> {
-                            if (uiState.favoriteGenres.isEmpty()) {
-                                EmptyFavoritesState(
-                                    title = "No Favorite Genres",
-                                    subtitle = "Favorite genres will appear here."
-                                )
-                            } else {
-                                LazyVerticalGrid(
-                                    columns = GridCells.Fixed(2),
-                                    state = gridStateGenres,
-                                    modifier = Modifier.fillMaxSize(),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                    contentPadding = PaddingValues(bottom = bottomPadding)
-                                ) {
-                                    items(uiState.favoriteGenres, key = { it.name }) { genre ->
-                                        GenreItemCard(
-                                            genre = genre,
-                                            onClick = { onGenreClick(genre.name) }
-                                        )
-                                    }
-                                }
-                            }
+                            )
                         }
                     }
                 }
