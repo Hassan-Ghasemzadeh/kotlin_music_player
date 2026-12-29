@@ -61,6 +61,8 @@ internal class PlayerCrossfadeCoordinator(
     val volume: StateFlow<Float> = _volume.asStateFlow()
 
     private var userMasterVolume = 1.0f
+    private var leftChannelMultiplier = 1.0f
+    private var rightChannelMultiplier = 1.0f
 
     @Volatile
     var crossfadeDurationSeconds = 0
@@ -77,6 +79,17 @@ internal class PlayerCrossfadeCoordinator(
         }
     }
 
+    fun setStereoVolumeBalance(left: Float, right: Float) {
+        runOnMainThread {
+            leftChannelMultiplier = left.coerceIn(0f, 1f)
+            rightChannelMultiplier = right.coerceIn(0f, 1f)
+            setPlayerVolume(currentPlayer, 1.0f)
+            if (isCrossfading) {
+                setPlayerVolume(nextPlayer, 1.0f)
+            }
+        }
+    }
+
     val replayGainMultiplier: Float
         get() = when (currentReplayGainMode) {
             ReplayGainMode.OFF -> DEFAULT_REPLAY_GAIN_MULTIPLIER
@@ -85,7 +98,8 @@ internal class PlayerCrossfadeCoordinator(
         }
 
     fun setPlayerVolume(player: ExoPlayer, volume: Float) {
-        player.volume = (volume * userMasterVolume * replayGainMultiplier).coerceIn(0f, 1f)
+        val balanceFactor = (leftChannelMultiplier + rightChannelMultiplier) / 2.0f
+        player.volume = (volume * userMasterVolume * replayGainMultiplier * balanceFactor).coerceIn(0f, 1f)
     }
 
     fun pauseAllPlayersInternal() {
