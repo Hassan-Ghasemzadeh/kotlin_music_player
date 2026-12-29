@@ -347,7 +347,6 @@ fun PlayerScreen(
                     showLyricSourceDialog = false
                     val songId = songState?.id?.toLongOrNull() ?: -1L
                     if (songId > 0) {
-                        lyricViewModel.searchOnline(songTitle, artistName)
                         showOnlineSearchDialog = true
                     }
                 },
