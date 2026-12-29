@@ -161,6 +161,10 @@ class PlayerManager @Inject internal constructor(
         crossfadeCoordinator.setVolume(vol)
     }
 
+    override fun setStereoVolumeBalance(left: Float, right: Float) {
+        crossfadeCoordinator.setStereoVolumeBalance(left, right)
+    }
+
     private fun pauseAllPlayersInternal() {
         crossfadeCoordinator.pauseAllPlayersInternal()
     }
