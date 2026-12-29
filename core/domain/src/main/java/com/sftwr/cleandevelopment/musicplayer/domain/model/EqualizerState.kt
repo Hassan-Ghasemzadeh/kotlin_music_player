@@ -251,7 +251,9 @@ data class EqualizerState(
     val unlockedPresetId: Short? = null,
     val unlockedBandCount: Int? = null,
     val isBassBoostSupported: Boolean = true,
-    val isVirtualizerSupported: Boolean = true
+    val isVirtualizerSupported: Boolean = true,
+    val amplifierConfig: AmplifierConfig = AmplifierConfig(),
+    val soundBalanceConfig: SoundBalanceConfig = SoundBalanceConfig()
 )
 
 /**
