@@ -7,7 +7,12 @@ import com.sftwr.cleandevelopment.musicplayer.domain.model.EqualizerPreset
 import com.sftwr.cleandevelopment.musicplayer.domain.model.EqualizerState
 import com.sftwr.cleandevelopment.musicplayer.domain.model.getBandsForCount
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.GetEqualizerSettingsUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.ObserveSoundEffectsConfigUseCase
 import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SaveEqualizerSettingsUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SetAmplifierEnabledUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SetAmplifierGainUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SetSoundBalanceEnabledUseCase
+import com.sftwr.cleandevelopment.musicplayer.domain.usecase.SetSoundBalanceUseCase
 import com.sftwr.cleandevelopment.musicplayer.library.core.equalizer.EqualizerAudioFxManager
 import com.sftwr.cleandevelopment.musicplayer.library.core.manager.PlayerController
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -21,7 +26,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * ViewModel managing reactive audio equalizer states and user effect controls.
+ * ViewModel managing reactive audio equalizer, amplifier, and sound balance controls.
  * Provides immediate UI slider feedback while debouncing persistence and AudioFx updates.
  */
 @OptIn(FlowPreview::class)
@@ -31,7 +36,12 @@ class EqualizerViewModel @Inject constructor(
     private val saveEqualizerSettingsUseCase: SaveEqualizerSettingsUseCase,
     private val equalizerAudioFxManager: EqualizerAudioFxManager,
     private val playerController: PlayerController,
-    val adManager: AdManager
+    val adManager: AdManager,
+    private val setAmplifierEnabledUseCase: SetAmplifierEnabledUseCase,
+    private val setAmplifierGainUseCase: SetAmplifierGainUseCase,
+    private val setSoundBalanceEnabledUseCase: SetSoundBalanceEnabledUseCase,
+    private val setSoundBalanceUseCase: SetSoundBalanceUseCase,
+    private val observeSoundEffectsConfigUseCase: ObserveSoundEffectsConfigUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(EqualizerState())
@@ -40,11 +50,35 @@ class EqualizerViewModel @Inject constructor(
     private val bandLevelUpdates = MutableSharedFlow<Pair<Short, Short>>(extraBufferCapacity = 64)
     private val bassBoostUpdates = MutableSharedFlow<Short>(extraBufferCapacity = 64)
     private val virtualizerUpdates = MutableSharedFlow<Short>(extraBufferCapacity = 64)
+    private val amplifierGainUpdates = MutableSharedFlow<Float>(extraBufferCapacity = 64)
+    private val soundBalanceUpdates = MutableSharedFlow<Float>(extraBufferCapacity = 64)
 
     init {
         viewModelScope.launch {
             getEqualizerSettingsUseCase().collect { state ->
-                _uiState.value = state
+                _uiState.value = _uiState.value.copy(
+                    isEnabled = state.isEnabled,
+                    currentPresetId = state.currentPresetId,
+                    currentPresetName = state.currentPresetName,
+                    bandCount = state.bandCount,
+                    bands = state.bands,
+                    bassBoostStrength = state.bassBoostStrength,
+                    virtualizerStrength = state.virtualizerStrength,
+                    availablePresets = state.availablePresets,
+                    unlockedPresetId = state.unlockedPresetId,
+                    unlockedBandCount = state.unlockedBandCount,
+                    isBassBoostSupported = state.isBassBoostSupported,
+                    isVirtualizerSupported = state.isVirtualizerSupported
+                )
+            }
+        }
+
+        viewModelScope.launch {
+            observeSoundEffectsConfigUseCase().collect { soundEffectsConfig ->
+                _uiState.value = _uiState.value.copy(
+                    amplifierConfig = soundEffectsConfig.amplifierConfig,
+                    soundBalanceConfig = soundEffectsConfig.soundBalanceConfig
+                )
             }
         }
 
@@ -69,6 +103,22 @@ class EqualizerViewModel @Inject constructor(
                 .debounce(150L)
                 .collect { strength ->
                     saveEqualizerSettingsUseCase.setVirtualizer(strength)
+                }
+        }
+
+        viewModelScope.launch {
+            amplifierGainUpdates
+                .debounce(150L)
+                .collect { gainPercent ->
+                    setAmplifierGainUseCase(gainPercent)
+                }
+        }
+
+        viewModelScope.launch {
+            soundBalanceUpdates
+                .debounce(150L)
+                .collect { balance ->
+                    setSoundBalanceUseCase(balance)
                 }
         }
     }
@@ -148,5 +198,43 @@ class EqualizerViewModel @Inject constructor(
     fun setVirtualizerStrength(strength: Short) {
         _uiState.value = _uiState.value.copy(virtualizerStrength = strength)
         virtualizerUpdates.tryEmit(strength)
+    }
+
+    fun setAmplifierEnabled(enabled: Boolean) {
+        val currentAmp = _uiState.value.amplifierConfig
+        _uiState.value = _uiState.value.copy(amplifierConfig = currentAmp.copy(enabled = enabled))
+        viewModelScope.launch {
+            setAmplifierEnabledUseCase(enabled)
+        }
+    }
+
+    fun setAmplifierGainPercent(gainPercent: Float) {
+        val clamped = gainPercent.coerceIn(0f, 100f)
+        val currentAmp = _uiState.value.amplifierConfig
+        _uiState.value = _uiState.value.copy(amplifierConfig = currentAmp.copy(gainPercent = clamped))
+        amplifierGainUpdates.tryEmit(clamped)
+    }
+
+    fun setSoundBalanceEnabled(enabled: Boolean) {
+        val currentBalance = _uiState.value.soundBalanceConfig
+        _uiState.value = _uiState.value.copy(soundBalanceConfig = currentBalance.copy(enabled = enabled))
+        viewModelScope.launch {
+            setSoundBalanceEnabledUseCase(enabled)
+        }
+    }
+
+    fun setSoundBalance(balance: Float) {
+        val clamped = balance.coerceIn(-1f, 1f)
+        val currentBalance = _uiState.value.soundBalanceConfig
+        _uiState.value = _uiState.value.copy(soundBalanceConfig = currentBalance.copy(balance = clamped))
+        soundBalanceUpdates.tryEmit(clamped)
+    }
+
+    fun resetSoundBalance() {
+        val currentBalance = _uiState.value.soundBalanceConfig
+        _uiState.value = _uiState.value.copy(soundBalanceConfig = currentBalance.copy(balance = 0f))
+        viewModelScope.launch {
+            setSoundBalanceUseCase.reset()
+        }
     }
 }
