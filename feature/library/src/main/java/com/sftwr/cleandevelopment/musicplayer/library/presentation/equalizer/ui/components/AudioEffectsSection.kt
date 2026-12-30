@@ -138,8 +138,9 @@ private fun EffectSliderRow(
 
             Text(
                 text = "$percentage%",
-                style = MaterialTheme.typography.titleMedium.copy(
+                style = MaterialTheme.typography.titleSmall.copy(
                     fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
                     color = accentColor
                 )
             )
