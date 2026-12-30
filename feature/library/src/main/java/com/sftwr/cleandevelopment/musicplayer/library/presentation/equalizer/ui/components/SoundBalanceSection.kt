@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.GlassCard
@@ -141,30 +143,14 @@ fun SoundBalanceSection(
                         }
                     }
 
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = readoutText,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = accentColor
-                            )
+                    Text(
+                        text = readoutText,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = accentColor
                         )
-
-                        Spacer(modifier = Modifier.width(4.dp))
-
-                        IconButton(
-                            onClick = onReset,
-                            enabled = effectiveEnabled && abs(balance) > 0.01f,
-                            modifier = Modifier.size(28.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = stringResource(R.string.reset_balance),
-                                tint = if (effectiveEnabled && abs(balance) > 0.01f) accentColor else Color.White.copy(alpha = 0.3f),
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -200,39 +186,57 @@ fun SoundBalanceSection(
                 // Left / Center / Right quick trim buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val buttonModifier = Modifier.weight(1f)
+                    val buttonPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp)
+
                     OutlinedButton(
                         onClick = { onBalanceChange((balance - 0.1f).coerceIn(-1f, 1f)) },
                         enabled = effectiveEnabled,
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = buttonPadding,
+                        modifier = buttonModifier
                     ) {
                         Text(
-                            text = stringResource(R.string.left_channel) + " (-10%)",
-                            style = MaterialTheme.typography.labelSmall.copy(color = Color.White)
+                            text = "${stringResource(R.string.left_channel)} (-10%)",
+                            style = MaterialTheme.typography.labelSmall.copy(color = Color.White),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
                     OutlinedButton(
                         onClick = onReset,
                         enabled = effectiveEnabled,
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = buttonPadding,
+                        modifier = buttonModifier
                     ) {
                         Text(
                             text = stringResource(R.string.reset_balance),
-                            style = MaterialTheme.typography.labelSmall.copy(color = Color.White)
+                            style = MaterialTheme.typography.labelSmall.copy(color = Color.White),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
                     OutlinedButton(
                         onClick = { onBalanceChange((balance + 0.1f).coerceIn(-1f, 1f)) },
                         enabled = effectiveEnabled,
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = buttonPadding,
+                        modifier = buttonModifier
                     ) {
                         Text(
-                            text = stringResource(R.string.right_channel) + " (+10%)",
-                            style = MaterialTheme.typography.labelSmall.copy(color = Color.White)
+                            text = "${stringResource(R.string.right_channel)} (+10%)",
+                            style = MaterialTheme.typography.labelSmall.copy(color = Color.White),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
