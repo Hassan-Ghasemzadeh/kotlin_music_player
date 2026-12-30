@@ -1,13 +1,14 @@
 package com.sftwr.cleandevelopment.musicplayer.music_player.navigation
 
 import android.graphics.Bitmap
-import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -172,12 +173,17 @@ fun AppRootContent(
         var isDrawerOpen by remember { mutableStateOf(false) }
         var selectedDrawerItem by remember { mutableStateOf("Equalizer") }
 
+        BackHandler(enabled = isDrawerOpen) {
+            isDrawerOpen = false
+        }
+
         val drawerProgress by animateFloatAsState(
             targetValue = if (isDrawerOpen) 1f else 0f,
             animationSpec = spring(
                 dampingRatio = Spring.DampingRatioMediumBouncy,
                 stiffness = Spring.StiffnessLow
-            )
+            ),
+            label = "drawerProgress"
         )
 
         var showEqualizerDialog by remember { mutableStateOf(false) }
@@ -195,10 +201,6 @@ fun AppRootContent(
             modifier = Modifier
                 .fillMaxSize()
                 .background(settings.colorPalette.gradientBrush)
-                .clickable(
-                    enabled = isDrawerOpen,
-                    onClick = { isDrawerOpen = false }
-                )
         ) {
             // 1. Drawer Content rendered underneath
             SlantedNavigationDrawerContent(
@@ -215,14 +217,6 @@ fun AppRootContent(
                 onCloseDrawer = { isDrawerOpen = false }
             )
 
-            if (drawerProgress > 0.01f) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = drawerProgress * 0.25f))
-                )
-            }
-
             // 2. Main Content Card on top
             Box(
                 modifier = Modifier
@@ -237,18 +231,13 @@ fun AppRootContent(
                         transformOrigin =
                             if (isRtl) TransformOrigin(1f, 0.15f) else TransformOrigin(0f, 0.15f)
                         cameraDistance = 8f * density.density
-                    }
-                    .clip(
-                        RoundedCornerShape(
+                        shape = RoundedCornerShape(
                             topStart = 24.dp * drawerProgress.coerceAtLeast(0f),
                             topEnd = 24.dp * drawerProgress.coerceAtLeast(0f)
                         )
-                    )
-                    .background(settings.colorPalette.primaryBackground)
-                    .clickable(
-                        enabled = isDrawerOpen,
-                        onClick = { isDrawerOpen = false }
-                    ),
+                        clip = drawerProgress > 0.001f
+                    }
+                    .background(settings.colorPalette.primaryBackground),
                 contentAlignment = Alignment.TopCenter
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -300,6 +289,22 @@ fun AppRootContent(
                                     .clip(RoundedCornerShape(16.dp))
                             )
                         }
+                    }
+
+                    // Scrim overlay on top of main content card when drawer is open
+                    if (drawerProgress > 0f) {
+                        val interactionSource = remember { MutableInteractionSource() }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.Black.copy(alpha = drawerProgress * 0.35f))
+                                .clickable(
+                                    enabled = isDrawerOpen,
+                                    interactionSource = interactionSource,
+                                    indication = null,
+                                    onClick = { isDrawerOpen = false }
+                                )
+                        )
                     }
                 }
             }
