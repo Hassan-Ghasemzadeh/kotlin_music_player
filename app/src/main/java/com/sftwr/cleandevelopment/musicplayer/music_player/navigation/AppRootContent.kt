@@ -50,7 +50,6 @@ import com.sftwr.cleandevelopment.musicplayer.designsystem.component.BottomPlaye
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalAlbumArtworkEnabled
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalGlassmorphicEnabled
-import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SettingsDialog
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.SlantedNavigationDrawerContent
 import com.sftwr.cleandevelopment.musicplayer.domain.model.AppLanguage
 import com.sftwr.cleandevelopment.musicplayer.library.core.util.extractAlbumArt
@@ -188,7 +187,6 @@ fun AppRootContent(
 
         var showEqualizerDialog by remember { mutableStateOf(false) }
         var showSleepTimerDialog by remember { mutableStateOf(false) }
-        var showSettingsDialog by remember { mutableStateOf(false) }
         var showAboutDialog by remember { mutableStateOf(false) }
         var showRateUsBottomSheet by remember { mutableStateOf(false) }
 
@@ -228,7 +226,7 @@ fun AppRootContent(
                 },
                 onSettingsClick = {
                     isDrawerOpen = false
-                    showSettingsDialog = true
+                    navController.navigate(Screen.Settings)
                 },
                 onAboutClick = {
                     isDrawerOpen = false
@@ -339,9 +337,6 @@ fun AppRootContent(
         }
         if (showSleepTimerDialog) {
             SleepTimerDialog(onDismiss = { showSleepTimerDialog = false })
-        }
-        if (showSettingsDialog) {
-            SettingsDialog(onDismiss = { showSettingsDialog = false })
         }
         if (showAboutDialog) {
             AboutDialog(onDismiss = { showAboutDialog = false })
