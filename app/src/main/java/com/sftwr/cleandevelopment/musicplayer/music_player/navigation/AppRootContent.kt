@@ -206,14 +206,38 @@ fun AppRootContent(
             SlantedNavigationDrawerContent(
                 selectedItem = selectedDrawerItem,
                 onItemSelected = { selectedDrawerItem = it },
-                onEqualizerClick = { showEqualizerDialog = true },
-                onDriveModeClick = { navController.navigate(Screen.DriveMode) },
-                onSleepTimerClick = { showSleepTimerDialog = true },
-                onScanMediaClick = { navController.navigate(Screen.ScanLibrary) },
-                onPermissionsClick = { navController.navigate(Screen.Permissions) },
-                onSettingsClick = { navController.navigate(Screen.Settings) },
-                onAboutClick = { showAboutDialog = true },
-                onRateUsClick = { showRateUsBottomSheet = true },
+                onEqualizerClick = {
+                    isDrawerOpen = false
+                    showEqualizerDialog = true
+                },
+                onDriveModeClick = {
+                    isDrawerOpen = false
+                    navController.navigate(Screen.DriveMode)
+                },
+                onSleepTimerClick = {
+                    isDrawerOpen = false
+                    showSleepTimerDialog = true
+                },
+                onScanMediaClick = {
+                    isDrawerOpen = false
+                    navController.navigate(Screen.ScanLibrary)
+                },
+                onPermissionsClick = {
+                    isDrawerOpen = false
+                    navController.navigate(Screen.Permissions)
+                },
+                onSettingsClick = {
+                    isDrawerOpen = false
+                    showSettingsDialog = true
+                },
+                onAboutClick = {
+                    isDrawerOpen = false
+                    showAboutDialog = true
+                },
+                onRateUsClick = {
+                    isDrawerOpen = false
+                    showRateUsBottomSheet = true
+                },
                 onCloseDrawer = { isDrawerOpen = false }
             )
 

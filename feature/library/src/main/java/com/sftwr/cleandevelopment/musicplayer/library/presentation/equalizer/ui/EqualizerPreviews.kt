@@ -2,6 +2,7 @@ package com.sftwr.cleandevelopment.musicplayer.library.presentation.equalizer.ui
 
 import android.content.res.Configuration
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -11,11 +12,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.sftwr.cleandevelopment.musicplayer.designsystem.component.LocalColorPalette
@@ -173,11 +177,33 @@ private val activeEqualizerState = EqualizerState(
     virtualizerStrength = 300,
     amplifierConfig = AmplifierConfig(
         enabled = true,
-        gainPercent = 45f, // Active gain at 45% (within 30%–65% range)
+        gainPercent = 45f,
     ),
     soundBalanceConfig = SoundBalanceConfig(
         enabled = true,
-        balance = -0.3f, // Non-zero stereo balance (-30% L)
+        balance = -0.3f,
+    ),
+)
+
+/**
+ * State matching screenshot 1000050277.jpg:
+ * 3D Virtualizer = 0%, Amplifier Gain = 0%, Sound Balance = Center (0.0f balance).
+ */
+private val centerEqualizerState = EqualizerState(
+    isEnabled = true,
+    currentPresetId = EqualizerPreset.FLAT.id,
+    currentPresetName = EqualizerPreset.FLAT.displayName,
+    bandCount = 5,
+    bands = EqualizerPreset.DEFAULT_BANDS_5,
+    bassBoostStrength = 0,
+    virtualizerStrength = 0,
+    amplifierConfig = AmplifierConfig(
+        enabled = true,
+        gainPercent = 0f,
+    ),
+    soundBalanceConfig = SoundBalanceConfig(
+        enabled = true,
+        balance = 0f, // Center readout text
     ),
 )
 
@@ -221,11 +247,12 @@ fun EqualizerPocoF3Preview() {
 }
 
 /**
- * Focused/scrolled preview variant anchored directly to the Amplifier and Sound Balance sections
- * on a Poco F3 hardware profile, ensuring they are immediately visible without manual scrolling.
+ * Focused Sound Balance & Amplifier Preview matching screenshot 1000050277.jpg.
+ * Renders 3D Virtualizer, AMPLIFIER (Amplifier Gain + switch + slider), and SOUND BALANCE
+ * (SOUND BALANCE + switch + slider + Left / Reset / Right trim row) directly in view with 'Center' readout.
  */
 @Preview(
-    name = "Poco F3 - Amplifier & Sound Balance (Focused)",
+    name = "Poco F3 - Focused Sound Balance & Amplifier (Center Readout)",
     widthDp = 412,
     heightDp = 915,
     showSystemUi = true,
@@ -233,14 +260,163 @@ fun EqualizerPocoF3Preview() {
     device = "spec:width=412dp,height=915dp,dpi=440",
 )
 @Composable
-fun EqualizerAmplifierAndBalancePreview() {
+fun EqualizerFocusedSoundBalancePreview() {
     val scrollState = rememberScrollState(1200)
 
     EqualizerPreviewTheme {
         EqualizerPreviewContent(
-            uiState = activeEqualizerState,
+            uiState = centerEqualizerState,
             scrollState = scrollState,
         )
+    }
+}
+
+/**
+ * State & Locale Variant: Large Font Scale (fontScale = 1.3f).
+ * Verifies that 'Center' readout text stays on a single line (maxLines = 1, softWrap = false)
+ * without wrapping character-by-character into 'C / e / n / t / e / r' under scaled system fonts.
+ */
+@Preview(
+    name = "Poco F3 - Font Scale 1.3x (Center Text Verification)",
+    fontScale = 1.3f,
+    widthDp = 412,
+    heightDp = 915,
+    showSystemUi = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+    device = "spec:width=412dp,height=915dp,dpi=440",
+)
+@Composable
+fun EqualizerFontScale130Preview() {
+    val scrollState = rememberScrollState(1200)
+
+    EqualizerPreviewTheme {
+        EqualizerPreviewContent(
+            uiState = centerEqualizerState,
+            scrollState = scrollState,
+        )
+    }
+}
+
+/**
+ * State & Locale Variant: Persian locale (fa).
+ * Confirms RTL layout, single-line labels, and equal-width quick trim buttons under Persian localization.
+ */
+@Preview(
+    name = "Poco F3 - Persian Locale (fa)",
+    locale = "fa",
+    widthDp = 412,
+    heightDp = 915,
+    showSystemUi = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+    device = "spec:width=412dp,height=915dp,dpi=440",
+)
+@Composable
+fun EqualizerPersianLocalePreview() {
+    val scrollState = rememberScrollState(1200)
+
+    EqualizerPreviewTheme {
+        EqualizerPreviewContent(
+            uiState = centerEqualizerState,
+            scrollState = scrollState,
+        )
+    }
+}
+
+/**
+ * State & Locale Variant: English locale (en).
+ * Confirms LTR layout, single-line labels, and equal-width quick trim buttons under English localization.
+ */
+@Preview(
+    name = "Poco F3 - English Locale (en)",
+    locale = "en",
+    widthDp = 412,
+    heightDp = 915,
+    showSystemUi = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+    device = "spec:width=412dp,height=915dp,dpi=440",
+)
+@Composable
+fun EqualizerEnglishLocalePreview() {
+    val scrollState = rememberScrollState(1200)
+
+    EqualizerPreviewTheme {
+        EqualizerPreviewContent(
+            uiState = centerEqualizerState,
+            scrollState = scrollState,
+        )
+    }
+}
+
+/**
+ * State & Locale Variant: German locale (de).
+ * Confirms LTR layout, single-line labels, and equal-width quick trim buttons under German localization.
+ */
+@Preview(
+    name = "Poco F3 - German Locale (de)",
+    locale = "de",
+    widthDp = 412,
+    heightDp = 915,
+    showSystemUi = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+    device = "spec:width=412dp,height=915dp,dpi=440",
+)
+@Composable
+fun EqualizerGermanLocalePreview() {
+    val scrollState = rememberScrollState(1200)
+
+    EqualizerPreviewTheme {
+        EqualizerPreviewContent(
+            uiState = centerEqualizerState,
+            scrollState = scrollState,
+        )
+    }
+}
+
+/**
+ * Opaque Root Check Preview.
+ * Renders mock background list items underneath an opaque Surface (color = palette.primaryBackground)
+ * to verify 0% ghosting or background bleed-through.
+ */
+@Preview(
+    name = "Poco F3 - Opaque Root & Bleed-Through Check",
+    widthDp = 412,
+    heightDp = 915,
+    showSystemUi = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+    device = "spec:width=412dp,height=915dp,dpi=440",
+)
+@Composable
+fun EqualizerOpaqueRootCheckPreview() {
+    val palette = LocalColorPalette.current
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Mock background screen content (list of tracks / drawer items)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFF1E1E2C))
+                .padding(24.dp)
+        ) {
+            Text("TRACKS", style = MaterialTheme.typography.titleLarge.copy(color = Color.White))
+            Spacer(modifier = Modifier.height(16.dp))
+            Text("Recently Added", style = MaterialTheme.typography.bodyLarge.copy(color = Color.Yellow))
+            Text("14 Tracks", style = MaterialTheme.typography.bodyMedium.copy(color = Color.Cyan))
+            Spacer(modifier = Modifier.height(16.dp))
+            Text("Recently Played", style = MaterialTheme.typography.bodyLarge.copy(color = Color.Green))
+            Text("Most Played", style = MaterialTheme.typography.bodyLarge.copy(color = Color.Magenta))
+            Text("Favorite Tracks", style = MaterialTheme.typography.bodyLarge.copy(color = Color.Red))
+        }
+
+        // Equalizer root container wrapped in opaque Surface matching palette.primaryBackground
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = palette.primaryBackground,
+        ) {
+            EqualizerPreviewContent(
+                uiState = centerEqualizerState,
+                scrollState = rememberScrollState(1200),
+            )
+        }
     }
 }
 

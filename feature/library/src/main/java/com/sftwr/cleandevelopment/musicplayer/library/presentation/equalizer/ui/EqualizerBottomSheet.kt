@@ -56,7 +56,7 @@ fun EqualizerBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        containerColor = palette.primaryBackground.copy(alpha = 0.96f),
+        containerColor = palette.primaryBackground,
         scrimColor = Color.Black.copy(alpha = 0.6f),
         dragHandle = {
             Box(
@@ -71,6 +71,7 @@ fun EqualizerBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(palette.primaryBackground)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 12.dp)
         ) {
