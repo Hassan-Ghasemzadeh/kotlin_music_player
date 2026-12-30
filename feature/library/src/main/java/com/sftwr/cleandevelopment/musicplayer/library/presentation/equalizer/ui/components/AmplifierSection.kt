@@ -132,8 +132,9 @@ fun AmplifierSection(
 
                     Text(
                         text = "${gainPercent.toInt()}%",
-                        style = MaterialTheme.typography.titleMedium.copy(
+                        style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
                             color = accentColor
                         )
                     )
@@ -163,7 +164,8 @@ fun AmplifierSection(
                     modifier = Modifier
                         .fillMaxWidth()
                         .semantics {
-                            contentDescription = "Amplifier Gain Slider ${gainPercent.toInt()} percent"
+                            contentDescription =
+                                "Amplifier Gain Slider ${gainPercent.toInt()} percent"
                         }
                 )
             }
