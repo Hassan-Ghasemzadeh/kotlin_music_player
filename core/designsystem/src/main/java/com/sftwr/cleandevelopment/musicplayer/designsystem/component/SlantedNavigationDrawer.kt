@@ -224,9 +224,9 @@ fun SlantedNavigationDrawerContent(
             val context = LocalContext.current
             val versionName = remember(context) {
                 try {
-                    context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "3.5.0"
+                    context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "3.5.1"
                 } catch (_: Exception) {
-                    "3.5.0"
+                    "3.5.1"
                 }
             }
             Text(
